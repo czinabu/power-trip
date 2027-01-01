@@ -59,7 +59,7 @@ function stationFor(N, hub){
 }
 
 // every arrival in a hub (game/hub-welcome.js): makes sure this hero's list exists, so a brand new hero's first run counts
-export function primeNews(fresh){ if (hubOf(G.hero) === G.hubId){ noted(G.hero, fresh); primeGrowth(); } }   // (only at home: a guest's first look at a partner's hub says nothing of their own story)
+export function primeNews(fresh){ if (hubOf(G.hero) === G.hubId){ noted(G.hero, fresh); primeGrowth(fresh); } }   // (only at home: a guest's first look at a partner's hub says nothing of their own story)
 /* home from a run (game/hub-quests.js): the next piece of news to tell, marked told, or null
    (primeNews has made the list by now) */
 export function takeNews(people = true){

@@ -201,9 +201,13 @@ export const JEDI_CHAPTERS = {
            { by: 'tarn', struck: [SERA, 'Then keep yours up. I am not putting mine down.'] }] },
     lines: {
       // (Hoth first: Ataru came from the enclave's holocron, data/forms.js FORM_PATH, so Sera sharpens it instead)
-      clear: [{ by: 'actTwo', lothal: 'Sera laughs for the first time in a year. She teaches you Ataru the only way she knows: at full speed.',
-                hoth: 'Sera laughs for the first time in a year. The holocron taught you Ataru\'s shapes. She teaches you its speed.' },
-              say(SERA, 'I will fly with you. Not for Vael. For the kids in that Ledger.')] } },
+      clear: { by: 'sera',
+        struck: ['The children on that ship are asking where she is, Knight.', say(HERO, 'Tell them to sit down. We are leaving.'),
+                 { by: 'actTwo', lothal: 'She came at you at full speed, and you kept up with her. That was Ataru. You have it now, and she does not.',
+                   hoth: 'The holocron taught you Ataru\'s shapes. She showed you its speed tonight, and nobody will ever see hers again.' }],
+        else: [{ by: 'actTwo', lothal: 'Sera laughs for the first time in a year. She teaches you Ataru the only way she knows: at full speed.',
+                  hoth: 'Sera laughs for the first time in a year. The holocron taught you Ataru\'s shapes. She teaches you its speed.' },
+               say(SERA, 'I will fly with you. Not for Vael. For the kids in that Ledger.')] } } },
   hoth: {
     harder: 'lothal',   // left for second (the pens picked first): its foes are dug in
     guests: [KAST_LINE],   // (she holds the trench beside you, from the first of them to the last)
@@ -233,9 +237,11 @@ export const JEDI_CHAPTERS = {
     talk: { where: 'HOTH, THE ENCLAVE\'S HANGAR',
       lines: [[KAST, 'Vael wants the masters back together. Why? So we can hide better?'],
            [HERO, 'So Vexis does not find the rest of the children before we do.'],
-           { by: 'tarn', struck: [KAST, 'That is a reason. Tarn Odo is dead, and Vael would not tell me how.'], else: [KAST, 'That is a reason. Let us see if you are one.'] },
-           { by: 'tarn', struck: [HERO, 'He yielded to me. I killed him.'] },
-           { by: 'tarn', struck: [KAST, 'Then I know what I am looking for. Draw.'] }] },
+           { by: 'tarn',
+             struck: { by: 'sera', struck: [KAST, 'That is a reason. Tarn Odo is dead. So is Sera Quill. Vael would not tell me how.'], else: [KAST, 'That is a reason. Tarn Odo is dead, and Vael would not tell me how.'] },
+             else: { by: 'sera', struck: [KAST, 'That is a reason. Sera Quill got out of that prison alive, and she is not with you. Vael would not tell me why.'], else: [KAST, 'That is a reason. Let us see if you are one.'] } },
+           { by: 'tarn', struck: { by: 'sera', struck: [HERO, 'They yielded to me. I killed them both.'], else: [HERO, 'He yielded to me. I killed him.'] }, else: { by: 'sera', struck: [HERO, 'She yielded to me. I killed her.'] } },
+           { by: 'tarn', struck: [KAST, 'Then I know what I am looking for. Draw.'], else: { by: 'sera', struck: [KAST, 'Then I know what I am looking for. Draw.'] } }] },
     lines: {
       clear: ['Kast lowers her blade, and teaches you Djem So, the form she breaks a blade with. Form V has another road, she says. She never had the patience for it.',
               { by: 'actTwo', hoth: say(KAST, 'Sixty troopers come with me. Where I go, they go. Tell Vael that.'),
@@ -292,7 +298,7 @@ export const JEDI_CHAPTERS = {
   'open-door': {
     voice: { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' },
     title: 'THE OPEN DOOR', world: 'LONGWATER, THE HIDDEN PATH\'S LAST PORT',
-    guests: [{ ...SERA_FIGHTS, joins: { at: 2, from: [3.4, 33] } }],
+    guests: [{ ...SERA_FIGHTS, unless: { sera: 'struck' }, joins: { at: 2, from: [3.4, 33] } }],
     brief: { by: 'chips',
       stand: ['Longwater is the last door the Path has, General, and the Empire has found it. Three ships are loading. They need the morning.', 'Every man I have is on that dyke, the thirty-one as well. Come and stand with us.'],
       keep: ['Longwater is the last door the Path has, General, and the Empire has found it. Three ships are loading. They need the morning.', 'The thirty-one are aboard, as you asked. It leaves the dyke thin. Come and stand with us.'] },
@@ -305,10 +311,10 @@ export const JEDI_CHAPTERS = {
   return: {
     voice: JEDI_VOICE_LATE,
     brief: { by: 'ilsa',
-      spared: [{ by: 'tarn', struck: 'Sera found it in the archive\'s ashes.', else: 'Tarn found it in the archive\'s ashes.' }, 'Vexis never came to Jedha for the Ledger. He came for the old Sith gate under the dais, his own road to Exegol.', 'Ilsa knows it. She stood watch over it the night she opened the temple. Go back, and open it.'],
-      struck: [{ by: 'tarn', struck: 'Sera found it in the archive\'s ashes.', else: 'Tarn found it in the archive\'s ashes.' }, 'Vexis never came to Jedha for the Ledger. He came for the old Sith gate under the dais, his own road to Exegol.', 'Nobody living knows how to open it. Go back to the temple and find out.'] },
+      spared: [{ by: 'tarn', struck: { by: 'sera', struck: 'I went through the archive\'s ashes myself. This was in them.', else: 'Sera found it in the archive\'s ashes.' }, else: 'Tarn found it in the archive\'s ashes.' }, 'Vexis never came to Jedha for the Ledger. He came for the old Sith gate under the dais, his own road to Exegol.', 'Ilsa knows it. She stood watch over it the night she opened the temple. Go back, and open it.'],
+      struck: [{ by: 'tarn', struck: { by: 'sera', struck: 'I went through the archive\'s ashes myself. This was in them.', else: 'Sera found it in the archive\'s ashes.' }, else: 'Tarn found it in the archive\'s ashes.' }, 'Vexis never came to Jedha for the Ledger. He came for the old Sith gate under the dais, his own road to Exegol.', 'Nobody living knows how to open it. Go back to the temple and find out.'] },
     talk: { where: 'JEDHA, THE TEMPLE\'S GREAT HALL AT NIGHT',
-      lines: [{ by: 'tarn', struck: [SERA, 'I learned to fall on these steps. I never once wondered what was under the dais.'], else: [TARN, 'I grew up on these steps. I never once wondered what was under the dais.'] },
+      lines: [{ by: 'tarn', struck: { by: 'sera', struck: [HERO, 'I grew up on these steps. I never once wondered what was under the dais.'], else: [SERA, 'I learned to fall on these steps. I never once wondered what was under the dais.'] }, else: [TARN, 'I grew up on these steps. I never once wondered what was under the dais.'] },
            [KAST, 'An old Sith gate. Exegol is on no chart, and no fleet has ever found it. This is his road there, and the Empire has kept it for him.'],
            { by: 'ilsa',
              spared: [ILSA, 'He made me stand watch over it the night I opened the temple. I never asked where it went. I should have.'],
@@ -324,13 +330,15 @@ export const JEDI_CHAPTERS = {
         struck: rival('THE ECHO', 'You struck her down on the dock. You will finish what he started. You already have.') },
         say(HERO, 'I know what I did.')],
       clear: [{ by: 'ilsa', spared: say(ILSA, 'It is open. Exegol is on the other side, and so is Vael.'), struck: 'The gate is open. Exegol is on the other side, and so is Vael.' },
-              { by: 'tarn', struck: say(SERA, 'Something else is on the other side too. I felt it look at us.'), else: say(TARN, 'Something else is on the other side too. I felt it look at us.') },
+              { by: 'tarn', struck: { by: 'sera', struck: 'Something else is on the other side too. I felt it look at us.', else: say(SERA, 'Something else is on the other side too. I felt it look at us.') }, else: say(TARN, 'Something else is on the other side too. I felt it look at us.') },
               { by: 'tarn', struck: 'The Temple Guards who held this dais left their staffs here when the temple fell. Take one through with you.', else: say(TARN, 'The Temple Guards who held this dais left their staffs here when the temple fell. Take one through with you.') }] } },
   spearhead: {
     voice: JEDI_VOICE_LATE,
     brief: { by: 'ilsa',
-      spared: [{ by: 'tarn', struck: 'Almost everyone you found is here: Sera, my troopers, your Doorkeepers. And Ilsa, which I still cannot believe. Nobody has said Tarn\'s name today.', else: 'Everyone you found is here: Tarn, Sera, my troopers, your Doorkeepers. And Ilsa, which I still cannot believe.' }, 'She knows the Citadel. Break the line in front of its door, and she will open it for us.'],
-      struck: [{ by: 'tarn', struck: 'Sera is here, with my troopers and your Doorkeepers. There should have been two more.', else: 'Everyone you found is here: Tarn, Sera, my troopers and your Doorkeepers.' }, 'Break their line before the Citadel\'s door. With Ilsa gone, we open it the hard way.'] },
+      spared: [{ by: 'tarn', struck: { by: 'sera', struck: 'My troopers are here, and your Doorkeepers. And Ilsa, which I still cannot believe. I kept two places for the others. I do not know why.', else: 'Almost everyone you found is here: Sera, my troopers, your Doorkeepers. And Ilsa, which I still cannot believe. Nobody has said Tarn\'s name today.' },
+                 else: { by: 'sera', struck: 'Almost everyone you found is here: Tarn, my troopers, your Doorkeepers. And Ilsa, which I still cannot believe. Nobody has said Sera\'s name today.', else: 'Everyone you found is here: Tarn, Sera, my troopers, your Doorkeepers. And Ilsa, which I still cannot believe.' } }, 'She knows the Citadel. Break the line in front of its door, and she will open it for us.'],
+      struck: [{ by: 'tarn', struck: { by: 'sera', struck: 'My troopers are here, and your Doorkeepers. There should have been three more.', else: 'Sera is here, with my troopers and your Doorkeepers. There should have been two more.' },
+                 else: { by: 'sera', struck: 'Tarn is here, with my troopers and your Doorkeepers. There should have been two more.', else: 'Everyone you found is here: Tarn, Sera, my troopers and your Doorkeepers.' } }, 'Break their line before the Citadel\'s door. With Ilsa gone, we open it the hard way.'] },
     says: [{ by: 'roll',
       whole: 'My troopers on either side of you, Knight, and your Doorkeepers in the middle, every man who stood at Longwater. Something holds each stretch of their line together: an officer, a gun, a shield. Break it, and we will take the ground.',
       few: 'My troopers on either side of you, Knight, and your Doorkeepers in the middle. They have left gaps where the others would stand. Something holds each stretch of their line together: an officer, a gun, a shield. Break it, and we will take the ground.',
@@ -340,7 +348,11 @@ export const JEDI_CHAPTERS = {
     talk: { where: 'THROUGH THE GATE, ON THE ROAD TO EXEGOL',
       lines: { by: 'ilsa',
         spared: [[ILSA, 'Why did you spare me?'], [HERO, 'Because you were scared, not cruel. And I need someone who knows the Citadel.'], [ILSA, 'Then I will get you inside it. And after that, I will find out if I can still be a Jedi.']],
-        struck: [[SERA, 'Was it the right thing, with Ilsa?'], [HERO, 'It was the thing that had to happen.'], [SERA, 'That is what Vexis would say.']] } },
+        struck: { by: 'sera',
+          struck: { by: 'tarn',
+            struck: [[KAST, 'Tarn. Sera. Ilsa. Was there one of them you could have let live?'], [HERO, 'All of them.'], [KAST, 'Then remember that, when he is the one on his knees.']],
+            else: [[TARN, 'Sera, and then Ilsa. Was it the right thing?'], [HERO, 'It was the thing that had to happen.'], [TARN, 'That is what Vexis would say.']] },
+          else: [[SERA, 'Was it the right thing, with Ilsa?'], [HERO, 'It was the thing that had to happen.'], [SERA, 'That is what Vexis would say.']] } } },
     lines: {
       clear: { by: 'ilsa', spared: [say(ILSA, 'The door is open. He is through there, and so is Vael.')], struck: ['The door is down. Vael is through there.'] } } },
   chains: {
@@ -368,11 +380,14 @@ export const JEDI_CHAPTERS = {
     lines: {
       wave: [
         ['This is where the Sith once ruled. Do not listen to the voices in the stone.'],
-        [{ by: 'tarn', struck: 'Sera has the sky, my troopers the right, and your Doorkeepers the way out. The left was Tarn\'s. Nobody has it. Keep moving forward.', else: 'Tarn holds the left, Sera the sky, my troopers the right, and your Doorkeepers have the way out. Keep moving forward.' }],
+        [{ by: 'tarn', struck: { by: 'sera', struck: 'My troopers have the right, and your Doorkeepers the way out. I have nobody for the left, and nobody for the sky. Keep moving forward.', else: 'Sera has the sky, my troopers the right, and your Doorkeepers the way out. The left was Tarn\'s. Nobody has it. Keep moving forward.' },
+           else: { by: 'sera', struck: 'Tarn holds the left, my troopers the right, and your Doorkeepers have the way out. The sky was Sera\'s. Nobody has it. Keep moving forward.', else: 'Tarn holds the left, Sera the sky, my troopers the right, and your Doorkeepers have the way out. Keep moving forward.' } }],
         ['He is sending everything now.', say(HERO, 'He is afraid.')],
         [{ by: 'ilsa', spared: say(ILSA, 'Vael is at the gate with the children, and he can hear us. Keep Vexis looking at you, and he will never reach them.'), struck: 'The last of his guard. Vael is at the gate with the children, on my comlink. Nothing gets past you.' }] ],
       boss: [rival(VEXIS, { by: 'ilsa', spared: 'Ilsa. You brought them here. Then you can watch them die, the way you watched the temple burn.', struck: 'You killed Ilsa. Oren\'s Knight, killing a girl on her knees. You will make a fine Sith.' }),
-             { by: 'tarn', struck: rival(VEXIS, 'And the old man at the refuge. He let go of his lightsaber, and you cut him down. I never even asked you to.') },
+             { by: 'tarn',
+               struck: { by: 'sera', struck: rival(VEXIS, 'And the old man at the refuge. And Sera Quill. They let go of their lightsabers, and you cut them down. I never even asked you to.'), else: rival(VEXIS, 'And the old man at the refuge. He let go of his lightsaber, and you cut him down. I never even asked you to.') },
+               else: { by: 'sera', struck: rival(VEXIS, 'And Sera Quill. A year in my prison could not finish her. You did it in an afternoon, with her hands empty.') } },
              say(VAEL, 'Catch his lightning, and do not let him make you angry. He is better at anger than you.')],
       storm: [rival(VEXIS, 'No more blades. Burn!'), say(VAEL, 'Hold your blade to it, and walk. He has nothing left but this.')],   // (his last storm: boss/vexis-storm.js)
       phase2: [rival(VEXIS, { by: 'ilsa', spared: 'You think the girl will save you? She opened one door for me already. She will open another.', struck: 'Do you feel it? The part of you that struck her down on the dock. Let it out.' }),
@@ -400,6 +415,12 @@ export const JEDI_CHOICES = [
     options: [
       { key: 'spared', label: 'LOWER YOUR BLADE', line: 'It was a test. He comes home with you, and he teaches.', short: 'He comes home with you.' },
       { key: 'struck', label: 'KILL HIM', line: 'He has yielded, and you kill him anyway. He is gone for the rest of the story.', short: 'He is gone for the rest of the story.' } ] },
+  { id: 'sera', after: 'trial-acrobat', default: 'spared', inFight: true, title: 'THE ONE WHO STAYED WITH THEM', stake: 'Sera Quill is beaten. She let go of her lightsaber.',
+    who: VAEL,
+    lines: ['A year in a cell, and she still wanted to see what you were. Now she has.', 'She is on her knees, Knight, and there is a ship full of children behind her.'],
+    options: [
+      { key: 'spared', label: 'LOWER YOUR BLADE', line: 'It was a test. She flies with you, and she teaches.', short: 'She flies with you.' },
+      { key: 'struck', label: 'KILL HER', line: 'She has yielded, and you kill her anyway. She is gone for the rest of the story.', short: 'She is gone for the rest of the story.' } ] },
   { id: 'ilsa', after: 'chase', default: 'spared', title: 'ILSA VENN', stake: 'Ilsa opened the temple gate to the Empire. Now she is beaten.',
     who: 'GENERAL KAST',
     lines: ['She is on her knees, and her saber is out of reach.', 'Whatever you choose, I will stand by it. But you are the one who has to live with it.'],
@@ -414,7 +435,8 @@ export const JEDI_CHOICES = [
     options: [
       { key: 'stand', label: 'LET THEM STAND WITH YOU', line: 'The whole battalion on the line. If the order comes, thirty-one rifles are on it too.' },
       { key: 'keep', label: 'KEEP THEM OFF THE LINE', line: 'They wait aboard the last ship, with the families. You will be short of men all morning.' } ] },
-  { id: 'hilt', after: 'open-door', default: 'his', title: 'HIS GENERAL\'S LIGHTSABER', stake: 'The lightsaber you carry belonged to Sexton\'s General, who trained Sera.',
+  // (unless: never asked when that is how it went. There is only one of them left to give it to, and the scene does)
+  { id: 'hilt', after: 'open-door', unless: { sera: 'struck' }, default: 'his', title: 'HIS GENERAL\'S LIGHTSABER', stake: 'The lightsaber you carry belonged to Sexton\'s General, who trained Sera.',
     who: { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' },
     lines: { by: 'sexton', lost: ['You still have his General\'s lightsaber on your belt. He looked at it every day.'], else: ['You still wear it. I can look at it now. I did not think I would.'] },
     options: [
@@ -443,7 +465,8 @@ const DOOR_LINE = { by: 'roll',
 export const JEDI_ENDINGS = {
   'spared-vael': { title: 'THE LONG ROAD HOME', world: 'JEDHA, ONE YEAR LATER',
     lines: ['Vexis sits in a cell under the temple, and every evening Oren Vael sits outside it and talks. Some nights Vexis answers.',
-            { by: 'tarn', struck: 'Ilsa teaches the younglings what the Order got wrong. Sera teaches them to fall and get up again. Nobody teaches them to hold.', else: 'Ilsa teaches the younglings what the Order got wrong. Tarn teaches them to hold. Sera teaches them to fall and get up again.' },
+            { by: 'tarn', struck: { by: 'sera', struck: 'Ilsa teaches the younglings what the Order got wrong. There is nobody to teach them to hold, or to fall and get up again. They ask her why. She sends them to you.', else: 'Ilsa teaches the younglings what the Order got wrong. Sera teaches them to fall and get up again. Nobody teaches them to hold.' },
+              else: { by: 'sera', struck: 'Ilsa teaches the younglings what the Order got wrong. Tarn teaches them to hold. Nobody teaches them to fall and get up again.', else: 'Ilsa teaches the younglings what the Order got wrong. Tarn teaches them to hold. Sera teaches them to fall and get up again.' } },
             DOOR_LINE, LEDGER_LINE, GATE_LINE] },
   'spared-ended': { title: 'THE ORDER ENDURES', world: 'JEDHA, ONE YEAR LATER',
     lines: ['Vexis is gone. Vael mourns him anyway. That is the difference between them.',

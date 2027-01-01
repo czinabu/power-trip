@@ -10,6 +10,7 @@
 //   charge    the call goes with it, the line goes the whole way, the walker comes
 //   roll      nobody lost: the saber to Sera, the chapter closing in its own words, the wall at home written
 //   names     some lost, the Commander with them: Hinge calls it, and the saber is laid with him
+//   nosera    Sera dead since her trial: who comes, who charges, and nothing asked
 //   past      F held in both scenes, and SKIP OBJECTIVE from every one of them
 //   again     another mission after it has nothing of it left over
 //   sandbox   the place by itself, from the map list
@@ -58,7 +59,7 @@ const install = () => {
     ask(){
       for (const way of ['stand', 'keep']){
         G.mode = 'play'; G.storyHero = null; G.actTwo = 'lothal'; G.story = { ilsa: 'spared' }; const at = GAME.chapters().findIndex(c => c.id === 'chase'); GAME.startChapter(at); let calm = 0; need(until(() => { const b = page(); if (b) b.click(); calm = b || G.cardUp || G.cutscene || !M().o ? 0 : calm + 1; return calm > 30; }, 2400), 'the chase never began');
-        GAME.nextChapter(); step(5); const c = q('#chapcard.open'), opts = c ? [...c.querySelectorAll('.cc-opt')].map(b => b.dataset.go) : []; need(opts.join() === 'stand,keep' && G.chapter === at, 'the night before asks nothing: ' + opts); c.querySelector('[data-go="' + way + '"]').click(); need(until(() => G.chapter === at + 1, 300), 'and then nothing'); need(G.story.chips === way, 'it kept ' + G.story.chips);
+        G.homeDone = at; GAME.nextChapter(); step(5); const c = q('#chapcard.open'), opts = c ? [...c.querySelectorAll('.cc-opt')].map(b => b.dataset.go) : []; need(opts.join() === 'stand,keep' && G.chapter === at, 'the night before asks nothing: ' + opts); c.querySelector('[data-go="' + way + '"]').click(); need(until(() => G.chapter === at + 1, 300), 'and then nothing'); need(G.story.chips === way, 'it kept ' + G.story.chips);
         calm = 0; need(until(() => { const b = page(); if (b) b.click(); calm = b || G.cardUp || G.cutscene || !M().o ? 0 : calm + 1; return calm > 30; }, 2400), 'it never began'); need(N().leads.some(l => l.who === 'WICK') === (way === 'stand'), way + ': Wick');
       }
     },
@@ -88,6 +89,12 @@ const install = () => {
     },
     names(){
       roll({ chips: 'stand', fallen: ['BRACKET', 'LINTEL'], sexton: 'lost', wick: 'lost' }, 'his'); const B = GAME.battalionGrows.profile('jedi').battalion; need(B.wall.join() === 'LATCH,INDEX,BRACKET,LINTEL,WICK,SEXTON' && B.gone.sexton && !B.gone.needle, 'the wall at home: ' + JSON.stringify(B));
+    },
+    // Sera killed at her own trial: she never comes, the Commander goes with you, and there is nobody to ask about the saber for
+    nosera(){
+      chapter(2, { chips: 'stand' }); need(names().includes('SERA QUILL'), 'alive, and she doesn\'t come: ' + names());
+      chapter(2, { chips: 'stand', sera: 'struck' }); need(!names().includes('SERA QUILL'), 'dead, and she comes'); need(until(() => heard.some(h => /After you, General/.test(h)), 60 * 40, tick()) && !heard.some(h => /Master Quill/.test(h)), 'the charge: ' + heard.join(' / '));
+      chapter(4, { chips: 'stand', sera: 'struck' }); put(0, 34); need(until(() => H().id === 'theroll', 300, tick()), 'nobody calls it'); need(until(() => H().id !== 'theroll', 60 * 90, tick()), 'it waits for an answer nobody is asked for'); need(!G.story.hilt, 'it asked'); lines(D.ROLL.then({})['his']); need(until(() => M().won || /aftermath|chapterdone/.test(shared.levelPhase), 60 * 12, tick()), 'it never closes'); step(60 * 8, tick()); need(!/hilt|SERA/i.test((q('#chapcard.open') || {}).textContent || ''), 'the close asks it'); free('its close');
     },
     past(){
       chapter(1, { chips: 'keep' }); const a = OD.openDoorSpot({ kind: 'tone' }); step(140, tick()); put(a[0], a[1] - 6.4); need(until(() => H().id === 'thetone', 240, tick()), 'he isn\'t there'); past('thetone'); need(until(() => i() === 2, 300, tick()), 'they never go'); step(60); need([0, 1, 2].every(aloft) && !N().set, 'the last ship is still there'); free('the tone');

@@ -169,17 +169,18 @@ export const wingWaiting = (st, hub, wing) => growthList(hub).find(R => R.wing =
 
 /* ---------- the homecoming news (game/hub-news.js asks first): a wing newly restored, or a new trophy ---------- */
 const NKEY = (h) => 'sw_hubgrow_' + recordOf(h);
-function told(h){
+function told(h, fresh){
   let n = null; try { n = JSON.parse(get(NKEY(h))); } catch(e){}
   if (n && typeof n === 'object'){ if (primeHome(n, hubOf(h))) saveTold(h, n); return n; }
   // (the first time: what a player already has is known, nothing to walk them to)
   n = {}; for (const id of restoredOf(h)) n['g:' + id] = 1; for (const id in trophiesOf(h)) n['t:' + id] = 1;
-  primeHome(n, hubOf(h)); saveTold(h, n); return n;
+  if (fresh) n.home = 1; else primeHome(n, hubOf(h));   // (fresh: this home has never been walked into, so whoever is in it is still to be met)
+  saveTold(h, n); return n;
 }
 // a small thing this hero has been told once and for all (game/home-talk.js: who has spoken up first)
 export function toldOnce(h, id){ const n = told(h); if (n[id]) return false; n[id] = 1; saveTold(h, n); return true; }
 function saveTold(h, n){ try { localStorage.setItem(NKEY(h), JSON.stringify(n)); } catch(e){} }
-export function primeGrowth(){ if (hubOf(G.hero) === G.hubId) told(G.hero); }
+export function primeGrowth(fresh){ if (hubOf(G.hero) === G.hubId) told(G.hero, fresh); }
 // (people: there is room on the list for somebody the story has moved)
 export function takeGrowthNews(people = true){
   const h = G.hero, hub = G.hubId;

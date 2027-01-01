@@ -11,7 +11,7 @@ import { G, player, asSix } from '../state.js';
 import { LEVELS } from '../data/levels.js';
 import { missionById, isArcadeId } from '../data/arcade.js';
 import { switchStance } from '../player/jedi/stance.js';
-import { resumeChapter, resumeAtClose, chapterLabel } from './campaign.js';
+import { resumeChapter, resumeAtClose, resumeFromHome, chapterLabel } from './campaign.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
 import { AUTO, slotKey, clone, readSlot, placeOf, runPos, runKey, keptRuns, canResume, latestRun, savedChapter, clearParked, NEWGAME_AT } from './saved-runs.js';
 import { DEFAULT_LOADOUT, STARTING_FORMS, cleanLoadout, migrateForm } from '../data/forms.js';
@@ -50,7 +50,7 @@ function snapshotRun(){
     stats: G.stats ? { ...clone({ ...G.stats, summary: null }), elapsed: G.gt - (G.stats.startGt || 0) } : null,
     // saved as its chapter closes (the unlock screen's TRAIN, game/meditation.js): the trial is won, so the run picks up at
     // that close (its upgrade page, then the next chapter) instead of fighting it again; waveTotal already counts it
-    closed: G.chapter >= 0 && G.chapterClosed === G.chapter, quiet: G.chapter >= 0 && G.quietDone === G.chapter || undefined, waveTotal: G.waveTotal,
+    closed: G.chapter >= 0 && G.chapterClosed === G.chapter, quiet: G.chapter >= 0 && G.quietDone === G.chapter || undefined, home: G.chapter >= 0 && G.homeDone === G.chapter || undefined, /* (gone home since: game/go-home.js) */ waveTotal: G.waveTotal,
     kitDue: G.gateKitDue || undefined,   // (Act IV's upgrade page, still owed: left from its first card, game/gate.js)
     ng: G.ngPlus || 0,   // NEW GAME+'s tier (data/ngplus.js): 0 on a first run
   };
@@ -125,7 +125,7 @@ export function resumeRun(){
     if (run.checkpoint && run.checkpoint.ch === was) run.checkpoint.ch = run.chapter;   // (its checkpoint is that chapter's)
   }
   restoreRun(run);
-  if (run.closed && run.chapter >= 0){ if (run.waveTotal != null) G.waveTotal = run.waveTotal; resumeAtClose(run); }   // the trial is behind it: on from its close
+  if (run.closed && run.chapter >= 0){ if (run.waveTotal != null) G.waveTotal = run.waveTotal; (run.home ? resumeFromHome : resumeAtClose)(run); }   // the trial is behind it: on from its close
   else resumeChapter(run);   // (a save from before the chapters picks up on the chapter that opens its level)
   switchStance(runStance(run), true);
 }

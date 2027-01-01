@@ -76,7 +76,7 @@ export function beginHeld(e, lone){
   if (e.token) dropToken(e, true);
   hideIndicators(e);
   open(e, by, choiceHere());
-  tell({ s: 'won', by, ask: H.ch ? 1 : 0 });
+  tell({ s: 'won', by, ask: H.ch ? H.ch.id : 0 });
 }
 shared.beatHeld = beginHeld;   // (enemies/damage.js asks for it here, or the two would load each other)
 function open(e, by, ch){
@@ -302,7 +302,7 @@ on('hs', (m) => {
   if (net.role !== 'guest' || !G.coopGuest) return;
   if (m.s === 'won'){
     const e = enemies.find(o => o.net && o.nid === m.n); if (!e) return;
-    open(e, m.by, m.ask ? storyChoices(storyHero()).find(c => c.inFight) || null : null); return;
+    open(e, m.by, m.ask ? storyChoices(storyHero()).find(c => c.id === m.ask) || null : null); return;
   }
   if (!H || !H.guest || H.e.nid !== m.n) return;
   if (m.s === 'hold'){ if (H.stage !== 'hold') to('hold'); }

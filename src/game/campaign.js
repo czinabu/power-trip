@@ -31,7 +31,7 @@ import { storyBeat, clearComms, comms, commsBusy } from './story.js';
 import { stageHolds } from '../ui/hud-stage.js';
 import { playOpening, resetScenes, playScene } from './cutscene.js';
 import { recordChapters } from './sandbox-unlocks.js';
-import { choiceAfter, choose, resetStory, storyChoices, answer, answered, storyWords } from './choices.js';
+import { choiceAfter, stands, choose, resetStory, storyChoices, answer, answered, storyWords } from './choices.js';
 import { inHand } from './in-hand.js';
 import { sideTag, wordsFor } from '../ui/side-mark.js';
 import { alignChoice, askGuests, setOwnChoice } from './alignment.js';
@@ -63,6 +63,8 @@ import { staysHome } from '../allies/apprentice.js';
 import { track } from './profile.js';
 import { toBeContinuedCard } from './six-run.js';
 import { lastKeepsakes } from './keepsakes.js';
+import { homeDue, flyHome } from './go-home.js';
+import { leaveBy, hopBy } from './ship-trips.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV'];   // (IV: the Sith gate, game/gate.js)
 export const chapters = () => chapterOrder(G.actTwo);
@@ -94,7 +96,7 @@ export function startChapter(pos, opts = {}){
   if (run) runInBuild();
   MUSIC.setAct(c.act, c.id);   // how much of the hero's theme the story has earned (audio/music.js grown)
   payoffBegin('ch:' + storyHero() + ':' + c.id, !!opts.retry);   // what this chapter pays (game/payoff.js): a retry keeps what it has paid
-  G.chapter = pos; G.chapterClosed = null; G.quietDone = null;   // (set again when it closes: game/flow.js chapterClosed)
+  G.chapter = pos; G.chapterClosed = null; G.quietDone = null; G.homeDone = null;   // (set again when it closes: game/flow.js chapterClosed)
   shared.askFirst = null;   // (a co-op guest whose host moved on before it was asked)
   G.ngMuts = chapterMutators(c.id, G.ngPlus);   // a NEW GAME+ chapter's mutators (data/ngplus.js): the same for a retry, a reload and every co-op player
   refreshWorn();   // the looks the last chapter unlocked go on as this one starts (the trooper's ARC kit: game/look-unlocks.js)
@@ -104,10 +106,10 @@ export function startChapter(pos, opts = {}){
   const title = chapterTitle(c), no = chapterNo(pos), name = no + ' — ' + title, sub = 'ACT ' + ROMAN[c.act] + ' · ' + c.world;
   if (opts.retry && G.checkpoint && G.checkpoint.ch === pos) G.waveTotal = G.checkpoint.waveTotal;
   if (c.kind === 'waves'){
-    startLevel(c.level, { level: { ...LEVELS[c.level], ...c.arena, name, sub }, waves: c.waves, resume: !opts.fresh, retry: opts.retry, chapter: true, foeLook: c.foeLook, guests: c.guests, coopGuest: !!opts.guest });   // (a story can dress the level's foes in its own uniform)
+    startLevel(c.level, { level: { ...LEVELS[c.level], ...c.arena, name, sub }, waves: c.waves, resume: !opts.fresh, retry: opts.retry, chapter: true, foeLook: c.foeLook, guests: c.guests && c.guests.filter(stands), coopGuest: !!opts.guest });   // (a story can dress the level's foes in its own uniform)
   } else {
     if (!opts.retry){ G.checkpoint = { idx: G.levelIdx, ch: pos, waveTotal: G.waveTotal, boss: false }; autosave('chapter'); }
-    startMission(c.mission, 0, !!opts.guest, { retry: !!opts.retry, chapter: { name, sub, arena: c.arena, fresh: !!opts.fresh, guests: c.guests, leaves: c.leaves, evacuees: c.evacuees, shipGone: !!c.shipGone, straight: run, from: run && runInState().from, harder: !!(c.harder && G.actTwo && c.harder === G.actTwo), kicker: no + ' · ' + title, clear: () => { const k = chapterAt(pos); return (k && k.lines && forHero(k.lines.clear, G.hero)) || null; }, done: chapterCleared } });
+    startMission(c.mission, 0, !!opts.guest, { retry: !!opts.retry, chapter: { name, sub, arena: c.arena, fresh: !!opts.fresh, guests: c.guests && c.guests.filter(stands), leaves: c.leaves, evacuees: c.evacuees, shipGone: !!c.shipGone, straight: run, from: run && runInState().from, harder: !!(c.harder && G.actTwo && c.harder === G.actTwo), kicker: no + ' · ' + title, clear: () => { const k = chapterAt(pos); return (k && k.lines && forHero(k.lines.clear, G.hero)) || null; }, done: chapterCleared } });
   }
   if (opts.guest){ G.coopGuest = true; G.coopWasGuest = true; G.coopJoin = false; setPhase(G.mission ? 'mission' : 'between', 0, { sync: true }); }
   if ((!opts.retry && !run) || opts.card) showCard(pos);
@@ -147,6 +149,13 @@ export function resumeAtClose(run){
   setPhase('chapterdone', 0.4, { enter: true, why: 'resume at close' });
   askAtClose();   // (its choice, if the game was closed before it was made)
   showBanner('', 'BACK TO THE STORY', 1.6);
+}
+// a run that went home at the end of its chapter (game/go-home.js): nothing of that close is left to see, so on to the next one
+export function resumeFromHome(run){
+  G.actTwo = run.actTwo || null; G.storyHero = run.tale || null;
+  G.chapter = G.chapterClosed = G.quietDone = G.homeDone = run.chapter;
+  if (run.chapter + 1 === actTwoAt() && !G.actTwo) standOnField(chapterAt(run.chapter));   // (the pick is asked over the field it was left from)
+  nextChapter();
 }
 // co-op: a guest joins the host's campaign on its chapter, with the kit that far into a run earns
 export function joinCampaign(pos, actTwo, wave, waveTotal){
@@ -235,6 +244,10 @@ export function nextChapter(){
   // a story's choice that follows the chapter just cleared, if its close never got to ask it (askAtClose above)
   const done = chapterAt(G.chapter), choice = !G.coopGuest && done && choiceAfter(done.story, done.id, true);
   if (choice) return void showChoice(choice, nextChapter);
+  // home, or straight on: asked aboard the ship, where the story has a home to go to (game/go-home.js, game/ship-trips.js)
+  const next = pos === actTwoAt() && !G.actTwo ? null : chapterAt(pos);
+  if (homeDue(done)) return void leaveBy(done, next, flyHome, () => { G.homeDone = G.chapter; nextChapter(); });
+  if (hopBy(done, next, () => startChapter(pos))) return;
   if (pos === actTwoAt() && !G.actTwo) return void showPick(pos, recordChapters(pos));
   startChapter(pos);
 }
@@ -420,7 +433,7 @@ export const fateChoice = (id) => (LAST_BLOW.fates[id] && ((runEnds() && storyCh
 export function settleFate(ch, key){ alignChoice(ch.id, key); choose(ch.id, key); autosave('choice', { finished: ch.after === 'end' }); }
 /* and one that a chapter ends on can be answered in a scene of it, before its close comes to ask (game/dock.js): the choice, if
    it is this chapter's and still open; settled alone (settleFate's way); or put to the party over the scene (shared.sceneAsk) */
-export const sceneChoice = (id) => { const c = G.chapter >= 0 && chapterAt(G.chapter); return c && !answered(id) && storyChoices(storyHero()).find(ch => ch.id === id && ch.after === c.id) || null; };
+export const sceneChoice = (id) => { const c = G.chapter >= 0 && chapterAt(G.chapter); return c && !answered(id) && storyChoices(storyHero()).find(ch => ch.id === id && ch.after === c.id && stands(ch)) || null; };
 export const settleChoice = settleFate;
 export function askInScene(ch, done){
   (function wait(){ if (shared.sceneAsk !== ch.id && shared.sceneAsk !== null) return; if (screenClear()) showChoice(ch, () => done(answer(ch.id)), false, true); else setTimeout(wait, 300); })();
@@ -457,7 +470,7 @@ export function askChoice(q, onPick, resume = false){
 }
 // the epilogue's line under its number: what this run chose (LEDGER SAVED · ILSA SPARED…)
 function choicesRecap(){
-  const list = storyChoices(storyHero()).filter(ch => ch.options.length);
+  const list = storyChoices(storyHero()).filter(ch => ch.options.length && stands(ch));
   return list.map(ch => { const o = ch.options.find(o => o.key === answer(ch.id)); return o ? o.label : ''; }).filter(Boolean).join(' · ');
 }
 // THE END: the last chapter's boss is down. The epilogue's card, then the victory screen (game/summary.js victory)

@@ -51,10 +51,12 @@ const ID = Q();
 const small = () => qualityLevel() === 'low' || (navigator.hardwareConcurrency || 8) <= 4;
 const bodyHere = name => { const def = castOf(name); return !!def && !!def.body && isHere(bodied(def)); };
 const roomFor = () => [...worn.values()].filter(F => F && F.target.man).length < (small() ? FIGURE.few : FIGURE.full);
-// (full: on the new body, if theirs is one and its files are here)
-function build(name, full = true){
+// (full: on the new body, if theirs is one and its files are here. anew: nobody is fighting, so there is time to build it. In a fight the one that
+// was built behind the loader does, also if the files came after it)
+function build(name, full = true, anew = false){
   full = full && bodyHere(name);
-  const i = spare.findIndex(F => F.name === name && !!F.target.man === full);
+  let i = spare.findIndex(F => F.name === name && !!F.target.man === full);
+  if (i < 0 && full && !anew) i = spare.findIndex(F => F.name === name);
   if (i >= 0) return spare.splice(i, 1)[0];
   const def = castOf(name); if (!def || def.kind !== 'hero') return null;
   const target = heroFigure(def, { unmirrored: true }, full), marks = markable(target);
@@ -74,7 +76,7 @@ export function readyFigures(objectives, mid){
   const names = new Set(), look = o => { if (!o || typeof o !== 'object') return; if (typeof o.name === 'string') names.add(o.name); for (const k in o) look(o[k]); };
   look(objectives);
   const want = new Set([...names].map(n => (lookById(castId(n, mid)) || namedDress(n) || {}).figure).filter(Boolean));
-  for (const name of want) if (![...worn.values()].some(F => F && F.name === name) && !spare.some(F => F.name === name)){ const F = build(name); if (F){ through(sendSlowly(F.root)); spare.push(F); } }
+  for (const name of want) if (![...worn.values()].some(F => F && F.name === name) && !spare.some(F => F.name === name && !!F.target.man === bodyHere(name))){ const F = build(name, true, true); if (F){ through(sendSlowly(F.root)); spare.push(F); } }
   while (spare.length > Math.max(FIGURE.spare, want.size)) disposeTree(spare.shift().root);
 }
 function put(g, name, full = true){

@@ -58,7 +58,7 @@ function figures(){
   const out = [];
   for (const a of allies){
     const name = a.name || (a.def && a.def.name);
-    if (!name || a.state === 'down' || !a.group) continue;
+    if (!name || a.state === 'down' || a.aboard || !a.group) continue;
     out.push({ key: 'ally:' + name, name, pos: a.group.position, h: 2.3 * ((a.t && a.t.scale) || 1), ally: true });
   }
   for (const f of missionFigures()) out.push(f);

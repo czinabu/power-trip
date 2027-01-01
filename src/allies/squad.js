@@ -1848,8 +1848,8 @@ function taviLevelSpot(a,w,pp,medic){
   }
   const q=a.catchLevel.q||p;return {x:q.x,z:q.z,r:.55,padawanPlatform:true};
 }
-// no marker on them: in a scene played in your hands (game/held.js), or coming over to talk to you (game/run-in.js)
-const plain = (a) => !!shared.handsFull || a.def.name === shared.meeting;
+// no marker on them: in a scene played in your hands (game/held.js), inside a ship that is leaving (game/all-aboard.js), or coming over to talk to you (game/run-in.js)
+const plain = (a) => !!shared.handsFull || !!a.aboard || a.def.name === shared.meeting;
 function updateAlly(a, dt, medic, pp){
   const g = a.group, u = g.userData, p = g.position;
   if (a.hb && a.hb.applied){ p.y -= a.hb.applied; a.hb.applied = 0; }   // (a flip's or hop's height last frame: off again before the squad moves it)

@@ -20,5 +20,5 @@ export const MOPUP_WORDS = {
   as: 'CLEAR THE FIELD', left: (n) => n === 1 ? 'ONE LEFT' : n + ' LEFT',
   tell: ['CLEAR THE FIELD', 'No more of them are coming. Finish the ones who are here.'],
   gone: 'THE LAST OF THEM RUN',
-  aboard: 'THE LAST OF THEM ARE GOING ABOARD', first: 'LET THEM ABOARD FIRST',
+  aboard: 'THE LAST OF THEM ARE GOING ABOARD', first: 'LET THEM ABOARD FIRST', squad: 'YOUR SQUAD IS COMING ABOARD',
 };

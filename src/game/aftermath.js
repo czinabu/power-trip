@@ -184,6 +184,7 @@ export function calmHud(){
   const home = homeHud() || dawnHud() || docksHud(); if (home) return home;   // (the last walk of all: game/homecoming.js, game/dawn.js, game/docks.js)
   if (!A.on && !trailAside() || runInDue()) return null;   // (two people meeting need no waypoint: game/run-in.js)
   const find = trailHud(); if (find) return trailTelling() ? { title: find.title, status: A.guest ? '' : skipping() } : { title: find.title, status: find.status + (A.guest ? '' : ' · ' + skipping()) };
+  if (aloft()) return { title: 'ON THE WAY', status: A.guest || A.t < CALM_CFG.markAt ? '' : skipping() };
   const d = A.door, st = d ? (A.guest ? A.doorSt || 0 : doorState()) : 0;
   let status = !A.at ? 'TAKE A BREATH' : d ? (st ? d.through || 'WALK THROUGH THE DOORS' : d.to || 'WALK TO THE MARKER') : A.reached ? 'REGROUPED' : 'NO RUSH · WALK TO THE MARKER';
   if (A.t >= CALM_CFG.markAt && !A.guest && st < 2) status += ' · ' + skipping();
@@ -208,6 +209,11 @@ export function updateAftermath(dt){
   if (A.door && A.door.into && runInDue()){   // (nothing to walk to: they come to you, and it goes on from there)
     if (A.t >= CALM_CFG.markAt && skipHeld(dt)){ skipNow(); return; }
     if (doorState() < 2 && markDue() && ((aloft() || runInMet()) && !commsBusy() || A.t >= CALM_CFG.meet)) onward();
+    return;
+  }
+  if (aloft()){   // (up in the hatch of the ship that took you off: nowhere to walk to. The last words are said up there, and then it goes dark)
+    if (!A.said && markDue()){ const voice = storyVoice(undefined, chapterNow()); say(exchange().map(([who, line]) => ({ who: who || voice, say: line }))); A.said = true; A.up = A.t; }
+    if (doorState() < 2 && (A.t >= CALM_CFG.markAt && skipHeld(dt) || A.said && !commsBusy() && A.t > A.up + 1.2 || A.t >= CALM_CFG.max)) goThrough(() => endCalm(false));
     return;
   }
   if (!A.at && markDue()){
@@ -251,7 +257,7 @@ function updateDoor(){
 // net/foes.js: what the host's snapshot carries while a calm is up ([x, z] of the rally point; 1 before it has one)
 export function calmSnap(){
   if (!A.on || A.guest) return undefined;
-  if (!A.at) return runInDue() && doorState() >= 2 ? 2 : 1;   // (2: gone dark, on the way into the trial: game/run-in.js)
+  if (!A.at) return (runInDue() || aloft()) && doorState() >= 2 ? 2 : 1;   // (2: gone dark, on the way into the trial: game/run-in.js, or up in the ship)
   const at = [Math.round(A.at.x * 10) / 10, Math.round(A.at.z * 10) / 10];
   return A.door ? [...at, doorState()] : at;   // (a doorway calm: whether the doors are open, or the host has gone through)
 }

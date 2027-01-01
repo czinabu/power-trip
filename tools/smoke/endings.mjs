@@ -9,6 +9,7 @@
 //   again      a retry in the middle of each starts it clean; another mission after it has nothing left over
 //   aboard     a story chapter that ends on a ship, twice in one sitting: the foes left on the ground go both times (and so does
 //              one who turns up late), so the forms and powers it hands over come up and the chapter closes
+//   squad      your squad walks up the ramp before it goes, one who was far off and one who was down with them
 //   dealt      the arcade deals an extraction and a contract with one starts; remixes and par times build
 // HERO=jedi|mando|trooper (all three by turns if not given), ONLY=pens,forge runs just those.
 //   npm run build && npm run smoke:endings
@@ -201,6 +202,25 @@ const aboard = () => {
   }
   return { ok: true, say: out.join(', then ') + ', and it closed both times' };
 };
+// everybody who fights beside you is on the ship before it goes (game/all-aboard.js): one far off, one down, and the Mandalorian in chapter ten
+const squad = () => {
+  const { G, shared } = GAME, M = T.M, E = GAME.endings(), A = GAME.squad.allies, B = GAME.aboard, out = [];
+  for (const id of ['graveyard', 'pens']){
+    const fail = (s) => ({ ok: false, say: id + ': ' + s + ' ' + JSON.stringify(B()) });
+    if (!T.start(id, 3)) return fail('no start'); const o = M().o, [x, z] = o.pickup.at, f = o.pickup.yaw ? 1 : -1, foot = z + f * 7.4;
+    while (A.length < 3){ const n = A.length; GAME.squad.addSquadmate({ x: T.P().x + n, z: T.P().z }, { cap: 3 }); if (A.length === n) return fail('only ' + n + ' came'); }
+    T.put(o.prize.at[0] + 1, o.prize.at[1]); if (!T.until(() => M().s.phase === 'run', 300)) return fail('the prize could not be taken');
+    M().s.t = o.time - 6; if (!T.until(() => { T.clear(); T.put(x, foot + f * 8); return E.st === 2; }, 900)) return fail('no ship');
+    A.forEach((a, n) => a.group.position.set(x + (n - 1) * 3, 0, foot + f * (6 + n * 4))); GAME.squad.hurtAlly(A[2], 99999); if (A[2].state !== 'down') return fail('he would not go down');
+    T.put(x, foot + f * 5); T.step(60); if (B().men.length) return fail('they go without you');
+    const t0 = G.gt; let seen = 0, near = 9; if (!T.until(() => { T.clear(); T.put(x, foot); for (const a of A) if (a.group.visible){ const p = a.group.position; near = Math.min(near, Math.hypot(p.x - x, p.z - foot)); if (p.y > 0.3) seen++; } return E.st === 3; }, 900)) return fail('it never left');
+    if (B().men.length < 3 || B().men.some(m => m.leg !== 2)) return fail('it left without somebody'); if (!seen) return fail('nobody was seen on the ramp'); if (near < 0.55) return fail('one of them walked through you (' + near.toFixed(2) + ' m)');
+    const secs = G.gt - t0; T.step(120); const up = A.filter(a => a.group.visible), S = E.ship.group.position; if (up.length !== 2 || up.some(a => a.group.position.distanceTo(T.P()) > 1.2)) return fail(up.length + ' beside you in the hatch'); if (A.some(a => !a.aboard)) return fail('a marker is still on them');
+    out.push(id + ' ' + secs.toFixed(1) + ' s'); if (!T.until(() => M().won || G.mode === 'victory', 400)) return fail('it was never won');
+    GAME.startMission('refuge', 0); G.mode = 'play'; T.step(20); if (A.some(a => a.hand || a.aboard || !a.group.visible)) return fail('the next mission has them still aboard');
+  }
+  return { ok: true, say: 'all in: ' + out.join(', ') };
+};
 const dealt = () => {
   let id = null, kinds = {}; for (let k = 1; k < 900; k++){ const d = GAME.missionById('arcade:' + k); d.kinds.forEach(q => kinds[q] = (kinds[q] || 0) + 1); if (!id && d.kinds[0] === 'extract') id = d.id; }
   if (!id) return { ok: false, say: 'no contract opens with one' };
@@ -209,14 +229,14 @@ const dealt = () => {
   return { ok: !T2.some(x => /NONE/.test(x)), say: JSON.stringify(kinds) + ' · ' + T2.join(' · ') };
 };
 
-const heroes = process.env.HERO ? process.env.HERO.split(',') : ['jedi', 'mando', 'trooper'], names = [...Object.keys(PLAN), 'caught', 'aboard', 'dealt'].filter(n => !ONLY || ONLY.includes(n));
+const heroes = process.env.HERO ? process.env.HERO.split(',') : ['jedi', 'mando', 'trooper'], names = [...Object.keys(PLAN), 'caught', 'aboard', 'squad', 'dealt'].filter(n => !ONLY || ONLY.includes(n));
 let k = 0;
-const work = names.flatMap(n => PLAN[n] && process.env.HERO ? heroes.map(h => [n, h]) : [[n, n === 'meltworks' ? 'mando' : n === 'pens' || n === 'aboard' ? 'jedi' : heroes[k++ % heroes.length]]]);
+const work = names.flatMap(n => PLAN[n] && process.env.HERO ? heroes.map(h => [n, h]) : [[n, n === 'meltworks' ? 'mando' : n === 'pens' || n === 'aboard' || n === 'squad' ? 'jedi' : heroes[k++ % heroes.length]]]);
 const pages = {};
 async function lane(list){
   for (const [n, h] of list){
     const page = pages[h] || (pages[h] = await open(h));
-    const r = n === 'caught' ? await page.evaluate(caught) : n === 'aboard' ? await page.evaluate(aboard) : n === 'dealt' ? await page.evaluate(dealt) : await page.evaluate(run, [n, PLAN[n]]);
+    const r = n === 'caught' ? await page.evaluate(caught) : n === 'aboard' ? await page.evaluate(aboard) : n === 'squad' ? await page.evaluate(squad) : n === 'dealt' ? await page.evaluate(dealt) : await page.evaluate(run, [n, PLAN[n]]);
     console.log((r.ok ? 'ok   ' : 'FAIL ') + n + ' (' + h + '): ' + r.say); if (!r.ok) failed = true;
   }
 }

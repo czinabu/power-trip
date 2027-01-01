@@ -313,6 +313,7 @@ import { makeFigure } from './game/cast.js';
 import { crowdOf } from './fx/crowd.js';
 import { updateMood, moodDraw, moodInfo } from './fx/mood-light.js';   // the blade lights a big moment
 import { endingState } from './game/endings.js';
+import { aboardState } from './game/all-aboard.js';
 import { woodOn, woodWanted, setWood } from './game/wood.js';
 import { woodInfo } from './fx/wood-blade.js';
 import { S as WOOD_S } from './audio/sfx.js';
@@ -536,7 +537,7 @@ Object.assign(window.GAME, { TAVI: { startLesson, lessonState, clearLesson, play
 Object.assign(window.GAME, { APPRENTICE, padawanNow });   // the Padawan, the foundling, the trooper's second (allies/apprentice.js), for tests
 Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs
 Object.assign(window.GAME, { hearing: spaceInfo });   // the room as the echo has it (audio/space.js), for tests
-Object.assign(window.GAME, { endings: endingState, missionHud: { list: missionChecklist, target: objectiveTarget, retry: retryMission } });   // the ship, the prize and the gunships (game/endings.js), for tests
+Object.assign(window.GAME, { endings: endingState, aboard: aboardState, missionHud: { list: missionChecklist, target: objectiveTarget, retry: retryMission } });   // the ship, the prize and the gunships (game/endings.js), for tests
 Object.assign(window.GAME, { persons: { standing, civilian: buildCivilian, figure: makeFigure, crowd: crowdOf, scene } });   // whoever takes up room (world/persons.js), for tests
 Object.assign(window.GAME, { work: workInfo });   // the handwork prompt (game/handwork.js), for tests
 import { frontState, setupFront, clearFront, frontSec, frontPush } from './game/front.js';

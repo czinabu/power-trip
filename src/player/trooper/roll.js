@@ -10,7 +10,7 @@ import { TROOPER } from '../../data/trooper.js';
 import { V3 } from '../../utils.js';
 import { sfx, S } from '../../audio/sfx.js';
 import { fwd, rightV, playerPos } from '../helpers.js';
-import { burst } from '../../fx/particles.js';
+import { throwFx } from '../../fx/dash-fx.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { leaveCover } from './cover.js';
 
@@ -66,7 +66,7 @@ export function trooperRoll(){
   player.aiming = Math.max(player.aiming || 0, D.time + 0.2);   // up out of it with the gun already on the target
   tutEvent('dash');
   const pp = playerPos();
-  burst(V3(pp.x, (player.groundY ?? pp.y) + 0.2, pp.z), 0xb9c2cc, 7, 3, 1.2, 0.8);
+  throwFx(pp, dir.x, dir.z);
   S.dash(); sfx(170, 0.09, 'triangle', 0.05, 90);
   return true;
 }

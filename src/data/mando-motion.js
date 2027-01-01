@@ -40,6 +40,7 @@ export const MANDO_MOTION = {
     tap: 0.1,                                // s the pack is lit before a jump becomes a flight
     fallFrom: 0.8, fallFull: 1.3,            // s of a plain fall before it stops being a jump
     kick: 0.5,                               // how far an air dodge gathers him up
+    thrown: { lean: 0.72, legs: 0.42, hold: 0.09, gone: 0.2, spring: [19, 0.72], ebb: 0.72 },   // ...and throws him over the way he dodges (rad), his legs left behind (rad): for how long (s), and how quickly he goes · how much less he leans on the speed dying away after it
   },
   legs: {
     light:  [-0.62, 1.15, -0.4, 1.0, 0.06, 0.2, 0.2],

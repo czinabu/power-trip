@@ -21,6 +21,7 @@ import { V3, clamp } from '../../utils.js';
 import { playerPos, fwd, rightV } from '../helpers.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
+import { throwFx } from '../../fx/dash-fx.js';
 import { sfx } from '../../audio/sfx.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { findLedge, startMantle } from '../parkour.js';
@@ -230,7 +231,7 @@ export function slideIntoCover(g, sp){
   player.slideT = v.slideDur;
   player.flip = { kind: 'slide', t: prev ? Math.min(prev.t / prev.dur, 0.3) * v.slideDur : 0, dur: v.slideDur, face: Math.atan2(g.x - pp.x, g.z - pp.z) };
   player.cds.slide = v.slideDur + 0.3;
-  burst(V3(pp.x, 0.15, pp.z), 0x9a9288, 8, 4, 1, 0.9);
+  throwFx(pp, Math.sin(player.flip.face), Math.cos(player.flip.face));
   sfx(200, 0.07, 'triangle', 0.05, 110); sfx(140, 0.18, 'sawtooth', 0.025, 60);
   tutEvent('slide');
   return true;

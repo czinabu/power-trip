@@ -15,7 +15,7 @@ import { heroCut } from '../allies/hero-ally.js';
 import { bringMate, sendOff } from '../allies/company.js';
 import { findClearSpawn } from '../world/collision.js';
 import { chapterAt } from './campaign.js';
-import { answer } from './choices.js';
+import { answer, stands } from './choices.js';
 import { comms, commsBusy } from './story.js';
 import { tell, onTold } from './story-wire.js';
 import { floater } from '../fx/floaters.js';
@@ -26,7 +26,7 @@ import { OPENS as D } from '../data/friend-opens.js';
 const ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 const W = { t: 0, n: 0, last: 0, a: null, name: '', from: null, out: 0, after: null };
 export const friendState = () => W;
-const who = () => G.mode === 'play' && G.chapter >= 0 && storyHero() === 'jedi' && (chapterAt(G.chapter) || {}).id === 'exegol' ? D[answer(D.by)] || null : null;
+const who = () => { const w = G.mode === 'play' && G.chapter >= 0 && storyHero() === 'jedi' && (chapterAt(G.chapter) || {}).id === 'exegol' && D[answer(D.by)]; return w && stands(w) ? w : null; };
 export function friendDrop(){ if (W.name) sendOff(W.name); Object.assign(W, { t: 0, n: 0, last: 0, a: null, name: '', from: null, out: 0, after: null }); }
 
 // boss/finale.js, between his moves, once he is in his last phase: the move to make now, or null

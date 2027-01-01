@@ -15,7 +15,7 @@ import { scene } from '../engine/renderer.js';
 import { sceneBook, playInHand, inHand } from './in-hand.js';
 import { sceneChoice, settleChoice, askInScene } from './campaign.js';
 import { groupVote } from './group-choice.js';
-import { answer } from './choices.js';
+import { answer, storyWords } from './choices.js';
 import { inFrame } from './beats.js';
 import { clearComms } from './story.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
@@ -46,7 +46,7 @@ export function playDock(){
 export const dockOn = () => inHand() === ID;
 
 sceneBook(ID, (_, S) => {
-  const C = D.scene, A = D.at, ch = sceneChoice(D.choice), W = ch && twoWays(ch, D.ways);
+  const C = { ...D.scene, beats: storyWords(D.scene.beats) }, A = D.at, ch = sceneChoice(D.choice), W = ch && twoWays(ch, D.ways);
   const at = inFrame(A, ...D.her).clone(), ilsa = makeFigure('ILSA VENN', at.x, at.z, A.yaw, { scene: true }), hilt = new THREE.Group(), book = new THREE.Group();
   if (ilsa && ilsa.target.saberHand) ilsa.target.saberHand.visible = false;   // (it is on the ground)
   let reach = 0, st = 'down', up = 0, fall = 0, asked = false, said = null, flash = 0;

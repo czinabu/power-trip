@@ -132,7 +132,7 @@ export function buildPlace(id, heading, under = 0){
   const solid = (p, rad) => { const s = { p, r: rad }; P.solids.push(s); return s; };
   const N = F.near || {};
   // freighters on their lanes, and a pair of fighters round the destroyer: each goes round a long loop
-  const loop = (kind, mid, ra, rb, speed, o, big = 1) => { const g = craftMesh(kind, o || {}, true); g.traverse(m => { m.castShadow = false; }); g.scale.setScalar(big); P.group.add(g); P.movers.push({ g, mid, ra, rb, w: speed / Math.max(ra, rb), a: R() * 6.28, tilt: (R() - 0.5) * 0.2, s: solid(g.position, 20 * big) }); };
+  const loop = (kind, mid, ra, rb, speed, o, big = 1) => { const g = craftMesh(kind, o || {}, true); g.traverse(m => { m.castShadow = false; }); g.scale.setScalar(big); P.group.add(g); P.movers.push({ kind, g, mid, ra, rb, w: speed / Math.max(ra, rb), a: R() * 6.28, tilt: (R() - 0.5) * 0.2, s: solid(g.position, 20 * big) }); };
   for (let i = 0; i < (N.traffic || 0); i++) loop(i % 2 ? 'lighter' : 'freighter', at(1900 + R() * 900, -80 + R() * 260, 500 + R() * 700), 900 + R() * 900, 500 + R() * 500, 45 + R() * 30, null, 1.2);
   for (let i = 0; i < (N.empire || 0); i++){
     const g = capital('destroyer'), p = at(2700 + i * 900, 260 + i * 330, -1250 + i * 2600); g.scale.setScalar(4.4); g.position.copy(p); g.rotation.y = Math.atan2(f.x, f.z) + 2.0 + i * 0.9; P.group.add(g);
@@ -173,9 +173,10 @@ export function stepPlace(dt, px){
 }
 export const hidePlace = (off) => { if (place){ place.group.visible = place.sky.visible = place.sunS.visible = !off; } stars.visible = !off; space.userData.dust.visible = !off; };
 /* metres of clear space from p along d (a unit vector), as far as `look`; pad: how wide she is */
-export function clearAhead(p, d, look, pad){
+/* ...with `round`: also the way past whatever that is, straight across d (left alone when nothing is in the way) */
+export function clearAhead(p, d, look, pad, round = null){
   let best = look; const P = place; if (!P) return best;
-  const hit = (c, r) => { _a.copy(c).sub(p); const b = _a.dot(d), q = _a.lengthSq() - b * b, R = r + pad; if (b <= 0 || q > R * R) return; best = Math.min(best, Math.max(0, b - Math.sqrt(R * R - q))); };
+  const hit = (c, r) => { _a.copy(c).sub(p); const b = _a.dot(d), q = _a.lengthSq() - b * b, R = r + pad; if (b <= 0 || q > R * R) return; const at = Math.max(0, b - Math.sqrt(R * R - q)); if (at < best){ best = at; if (round) round.copy(d).multiplyScalar(b).sub(_a); } };
   for (const s of P.solids) hit(s.p, s.r);
   if (P.world) hit(P.centre, P.radius + SPACE.floor);
   return best;

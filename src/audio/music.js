@@ -812,6 +812,7 @@ export const MUSIC = (function(){
       if (G.mode === 'victory') s = 'victory';
       else if (G.mode === 'dead') s = 'dead';
       else if (G.mode !== 'play') s = 'menu';
+      else if (G.flying && G.dogfight) s = G.dogfight;   // (a fight out in space: flight/fight.js)
       else if (bossUp()) s = 'boss';
       else { let warb = false, host = 0, beasts = 0, near = 1e9, foe = null; const pp = player.group && player.group.position;
         for (const e of enemies){ if (e.dead || (e.t.beast && !e.riled) || e.converted || (G.zone && unaware(e))) continue; host++; foe = e; if (e.t.beast) beasts++; if (e.warbringer) warb = true;

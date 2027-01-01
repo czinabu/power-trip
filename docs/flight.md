@@ -7,13 +7,16 @@ the world the ship is at is drawn in its place. Leaving (`G`) puts you back in t
 | --- | --- |
 | `src/data/flight.js` | every number: the flight model, each hero's hull, the camera, the jump, each world's look from space |
 | `src/flight/model.js` | the flight model, a plain function of a ship and what the pilot asks. Taken from Kiru Gate, with its numbers |
+| `src/data/dogfight.js` | every number of a fight in space: the enemy's ships, the waves, their pilots, each hero's guns |
+| `src/flight/fight.js`, `fight-foes.js`, `fight-fx.js` | the fight, the enemy's pilots, the shots and the fire |
 | `src/flight/flight.js` | the phases, the jump, the camera, what stops her, the frame |
 | `src/flight/space.js` | the scene: stars, dust, tunnel, ship, and the place round a world (`buildPlace`) |
 | `src/flight/ground.js` | taking off: the world under her, the pad, the dust, the cloud |
 | `src/flight/worlds.js` | the planets and the nebula, baked once on the graphics card into pictures |
 | `src/flight/keys.js`, `pad.js` | mouse and keys, and a controller |
 | `src/ui/flight-hud.js`, `styles/flight.css` | the crosshair, the course, the one line that says what the next key does |
-| `src/audio/flight.js` | the drive, the wind-up, the jump |
+| `src/ui/fight-hud.js`, `styles/dogfight.css` | what a fight adds to the crosshair: shield, hull, heat, the lead mark, who is where |
+| `src/audio/flight.js`, `dogfight.js` | the drive, the wind-up, the jump; the guns and the hits |
 
 ## How it goes
 
@@ -33,13 +36,36 @@ deep space) starts in space.
 way, then `F` jumps. The next world is built under the flash. Near a world `F` opens the helm's page for landing, and
 launching from there is the helm's ordinary launch. The quick jump at the helm (`ui/hyperspace.js`) is still there.
 
+## A fight
+
+![The last wave, over Jedha](flight/dogfight.jpg)
+
+`DOGFIGHT` at the helm starts her in space (no take-off) with an Imperial patrol on its way: three waves (`PATROL`), the last
+with a leader. `beginFight`, `stepFight` and `dropFight` are all `flight.js` knows of it, inside its own `fly` phase. The fight
+has a small table of its own (`NEXT` in `fight.js`): `wait` to `on`, and from there `wait` again, `won` or `lost`. While
+`fightOn()` there is no map, no landing and no jump. Shot down, `F` tries again from the same wave; nothing is lost or saved.
+
+What makes it playable is Kiru Gate's, so change it with a reason:
+
+- **Ships have weight** (`FLY.weight`, and `nose`, `roll`, `spool`, `retro`, `side` on each hull): a big swing has to build and be
+  stopped, a small correction is answered at once. The limit is the weight, the quick small correction is what keeps aiming easy.
+- **Hands off the throttle she keeps pace** with the enemy ahead (`FLY.match`), and with it held she closes in without overrunning
+  (`FLY.close`). With a rock in her way she slides out round it (`slipPast`).
+- **The enemy can be followed** (`fight-foes.js`): only a few press the attack at once, none brushes past, and one with you on its
+  tail runs weaving at about your speed. A new manoeuvre sets `des`, where it wants to go, never its heading.
+- **Shots go to the lead mark** once it is within `AIM.cone` of the crosshair.
+
+Difficulty's `hp` and `dmg` apply. `tools/shots/dogfight.mjs` flies it with a person's delay and says how each fight went: a
+change should leave all three heroes at about a minute, and a slower hand (`LAG=0.45`) able to win.
+
 ## Rules
 
 - `main.js` runs `updateFlight` instead of the hub's whole frame, so flying costs less than walking. Anything that must
   keep going meanwhile (co-op, music, sound) is called in that branch.
 - `keys.js` is imported right behind `engine/rebind.js`: its listeners come before the fight's and keep what they take. It
   may import nothing heavier than `state.js`.
-- Everything solid is a ball in `P.solids`. Nothing hurts the ship: she is pushed off and slides past.
+- Everything solid is a ball in `P.solids`. Nothing hurts the ship out of a fight: she is pushed off and slides past. In one,
+  a hard knock costs shield and hull (`fightCrash`).
 - A new world on the map needs an entry in `FROM_SPACE` (without one it looks like deep space) and one in `STANDS` (without
   one there is no take-off). `GAME.flight.clear()` in the console, while she stands there, says how near she passes to
   anything for each way out: pick the clearest.
@@ -48,5 +74,5 @@ launching from there is the helm's ordinary launch. The quick jump at the helm (
 
 ## Tests
 
-`npm run smoke:flight` (`HEROES=`, `SHOTS=dir`) and `npm run smoke:coop-flight`. They run the clock by hand with
+`npm run smoke:flight` (`HEROES=`, `SHOTS=dir`), `npm run smoke:dogfight` (`HEROES=`) and `npm run smoke:coop-flight`. They run the clock by hand with
 `GAME.flight.run(seconds, picture)`.

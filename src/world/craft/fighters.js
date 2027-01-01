@@ -1,13 +1,15 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-/* FIGHTERS (nose along +z, half as big again as in the films, like everything here): the TIE and the X-wing. */
+/* FIGHTERS (nose along +z, half as big again as in the films, like everything here): the TIE, its interceptor and the X-wing. */
 
 import * as THREE from 'three';
 import { ball, band, bar, box, fin, lathe, loft, plate, rod, yard } from './kit.js';
 
 const PI = Math.PI;
 
-/* TIE (11 m): a ball with a spoked window, two pylons, two tall six-sided panels in a pale frame */
-export function tie(){
+/* TIE (11 m): a ball with a spoked window, two pylons, two tall six-sided panels in a pale frame. fast: the interceptor, whose
+   panels are each two blades swept forward to a point, with a gun at every tip */
+export const interceptor = () => tie(true);
+export function tie(fast = false){
   const Y = yard(11), O = [[-2.0, 5.0], [2.0, 5.0], [4.3, 0], [2.0, -5.0], [-2.0, -5.0], [-4.3, 0]];   // the panel's corners [z, y]
   Y.add(ball(1.75, 16, 10), 'hull');
   Y.add(new THREE.TorusGeometry(1.12, 0.17, 5, 16), 'trim', 0, 0, 1.34);                              // the window's ring, its glass, its spokes
@@ -20,6 +22,12 @@ export function tie(){
     Y.add(lathe([[0, 1.0], [0.5, 0.95], [1.6, 0.5], [2.4, 0.5], [2.8, 0.95], [3.0, 0.95]], 10), 'hull', s * 1.4, 0, 0, { ry: s * PI / 2 });   // a pylon
     Y.fine(box(1.5, 0.16, 1.5), 'trim', s * 2.5, 0.42, 0);
     const x = s * 4.4;
+    if (fast){
+      for (const u of [1, -1]){ const B = [[-3.6, 0.3 * u], [-3.0, 4.3 * u], [5.9, 2.5 * u], [1.5, 0.3 * u]];
+        Y.add(fin(B, 0.16), 'panel', x); B.forEach((a, i) => { const b = B[(i + 1) % 4]; Y.add(bar([x, a[1], a[0]], [x, b[1], b[0]], 0.36, 0.36), 'trim'); });
+        for (const k of [0.3, 0.6]) Y.fine(bar([x, 0.4 * u, -3.4 + 4.9 * k], [x, (4.3 - 1.8 * k) * u, -3.0 + 8.9 * k], 0.24, 0.07), 'rib'); Y.fine(rod(0.12, 0.09, 1.5, 6), 'dark', x, 2.5 * u, 6.3); }
+      Y.add(lathe([[-0.4, 0.8], [-0.4, 1.25], [0, 1.4], [0.4, 1.25], [0.4, 0.8]], 6), 'hull', x, 0, 0, { ry: PI / 2 }); continue;
+    }
     Y.add(fin(O, 0.16), 'panel', x);
     O.forEach((a, i) => { const b = O[(i + 1) % 6]; Y.add(bar([x, a[1], a[0]], [x, b[1], b[0]], 0.42, 0.42), 'trim'); Y.fine(bar([x, 0, 0], [x, a[1], a[0]], 0.34, 0.26), 'trim');
       for (const k of [0.45, 0.72]) Y.fine(bar([x, a[1] * k, a[0] * k], [x, b[1] * k, b[0] * k], 0.24, 0.07), 'rib'); });            // the collectors' grid

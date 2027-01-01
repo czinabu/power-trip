@@ -62,6 +62,7 @@
     "smoke:black-ships": "node tools/smoke/black-ships.mjs",
     "smoke:twenty-seven": "node tools/smoke/twenty-seven.mjs",
     "smoke:middle-road": "node tools/smoke/middle-road.mjs",
+    "smoke:door-six": "node tools/smoke/door-six.mjs",
     "smoke:empty-chair": "node tools/smoke/empty-chair.mjs",
     "smoke:last-lamp": "node tools/smoke/last-lamp.mjs",
     "smoke:vaels-night": "node tools/smoke/vaels-night.mjs",

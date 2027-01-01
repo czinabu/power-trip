@@ -304,7 +304,7 @@ function wireTip(el){
    hidden until the story has reached it, so the page doesn't name what's still to come. A fork's two halves arrive
    together, so a row may name the other half. */
 const POWER_ROWS = {
-  'Pull · hold to Grasp': ['pull'], 'The Force path': ['path'], 'Barrier': ['barrier', 'throw'], 'Jump attack': ['jslam', 'mend'], 'Judgement': ['judge', 'repulse'],
+  'Pull · hold to Grasp': ['pull'], 'The Force path': ['path'], 'Force Jump': ['fj1'], 'Dive strike': ['fj1'], 'Barrier': ['barrier', 'throw'], 'Jump attack': ['jslam', 'mend'], 'Judgement': ['judge', 'repulse'],
   'Jetpack thrust': ['jet1'], 'Jet dive / rocket boost': ['jet1'], 'Air dodge': ['jet1'], 'Jet charge': ['jet1'],
   'Boost in the air': ['jet1'], 'Swoop': ['jet1'], 'Flare': ['jet1'], 'Hover': ['jet1'],   // (the jetpack: forged at the close of Act I)
   'Flamethrower': ['flame'], 'Grappling hook': ['grapple', 'mslam'], 'Whistling Birds': ['birds', 'deto'], 'Bacta stim': ['bacta'], 'Jetpack missile': ['jetmissile'],

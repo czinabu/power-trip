@@ -175,7 +175,7 @@ export function startEndlessWave(){
   setPhase('fighting');
   G.waveHits = 0; G.waveDmg = 0;   // how cleanly this wave is fought (payWaveClear)
   beginWave('WAVE ' + n);
-  checkUnlocks(1600);   // survival earns the same auto-kit (stances, Force jump/pull, dual blasters, jetpack tiers) as waves climb
+  checkUnlocks(1600);   // survival earns the same auto-kit (stances, Force pull, dual blasters, jetpack tiers) as waves climb
   const mut = G.mut ? MUTATORS.find(m => m.id === G.mut) : null;
   const head = milestone ? (n % 10 === 0 ? '◈ CHAMPION ◈' : '◈ ELITE SURGE ◈') : '';
   if (!milestone) showBanner(head, 'WAVE ' + n + (mut ? '  ·  ' + mut.name : ''), 1.6);

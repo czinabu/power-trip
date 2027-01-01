@@ -138,6 +138,9 @@ mode starts with `carryForms`, a loaded run takes them out of what it has learne
 back, so code that slots forms for its own ends (a lesson) uses `setLoadout` and a silent `switchStance`, which don't. The
 sandbox opens with the chosen side of each pair of powers; the other can be tried there for the visit. The campaign
 still teaches powers, forms and Force Levels chapter by chapter, and a duel between players stays level.
+Nothing hands the Force Jump out ahead of the hero's own story, survival's waves included (`story: true` on `fj1` and `fj2` in
+`src/data/store.js`): until the chapter that teaches it closes, a held SPACE is a plain jump (`forceJumpKnown`, `src/data/mando.js`).
+So nothing in a mission before that may need more than a double jump to reach.
 `npm run smoke:one-save` checks all of it.
 
 **The Jedi's paths.** Guardian, Consular and Sentinel are soft: nobody picks one and nothing locks. `src/data/jedi-paths.js`

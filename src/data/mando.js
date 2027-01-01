@@ -230,12 +230,14 @@ export const JUMP_HOLD_THRESH = 0.14;   // hold space longer than this (airborne
 export const DJUMP_FORCE = 14;   // the Jedi double-jump spends this much Force (no Force → no second jump)
 export const WALLKICK_FORCE = 8;   // kicking off a wall-run (SPACE) spends this much Force, so chaining kicks between two walls self-limits
 export const MELEE_WINDUP_GAP = 0.25;   // min seconds between two hostile melee foes starting a windup on the player
-export function forceJumpPow(){   // scales with the auto-leveled Force-jump tier (weak early, strong late)
-  const t = player.up.fjTier || 0;
-  return { takeoff:  [10.5, 12, 13.5][t] || 10.5,  // the climb he is lifted to (m/s): four metres up at the first tier, against a plain jump's under two, and further than a double jump goes at any. The top tier's is what the maps' perches are built to
-           initCost: [24, 22, 20][t]   || 24,      // the up-front Force cost (the majority of a leap), for a full lift: see fullLift
-           holdCost: [9, 7.5, 6][t]    || 9,       // slow drain/sec while still rising
-           glideCost:[4, 3.5, 3][t]    || 4 };     // even slower drain/sec while gliding down
+// has he learned it? Not until the story hands him FORCE JUMP I (data/store.js 'fj1'): until then a held SPACE is a plain jump, in every mode
+export const forceJumpKnown = () => (player.up.fjTier || 0) >= 1;
+export function forceJumpPow(){   // scales with the auto-leveled Force-jump tier, I and II
+  const t = player.up.fjTier >= 2 ? 1 : 0;
+  return { takeoff:  [12, 13.5][t],  // the climb he is lifted to (m/s), further than a double jump goes at either. The top tier's is what the maps' perches are built to
+           initCost: [22, 20][t],    // the up-front Force cost (the majority of a leap), for a full lift: see fullLift
+           holdCost: [7.5, 6][t],    // slow drain/sec while still rising
+           glideCost:[3.5, 3][t] };  // even slower drain/sec while gliding down
 }
 // the hero can draw this gun right now: owned, and (for a sidearm or primary) carried in the loadout. Each gunner holds
 // only its own guns: the trooper's are its two, always drawn (data/trooper.js)

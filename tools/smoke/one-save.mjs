@@ -10,6 +10,7 @@
 //   · the campaign still teaches powers, forms and the Force Level chapter by chapter
 //   · the Mando's and the trooper's picks come along the same way, with no clone called into the hub
 //   · another save file has none of it
+//   · the Force Jump is in no mode, and on no controls page, until the story has taught it
 //   npm run build && npm run smoke:one-save
 
 import { chromium } from 'playwright';
@@ -169,6 +170,25 @@ await page.evaluate(() => { const m = JSON.parse(localStorage.getItem('sw_files'
 await boot();
 k = await enter('hub');
 check(k.lv === 1 && !k.powers.includes('pull') && !k.power.push && !k.makashi, 'another save file has none of it ' + JSON.stringify([k.lv, k.powers, k.power]));
+
+// THE FORCE JUMP waits for the story (data/store.js 'fj1'): with nothing cleared a held SPACE is a plain jump in every mode, however
+// deep the run, and no page names it. Once THE BURNING ARCHIVE is behind them it is in hand in all of them
+const held = () => page.evaluate(() => { const { G, player: p } = GAME; G.mode = 'play'; G.paused = false; p.force = 100;
+  return new Promise(done => { document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); let leapt = false, flew = false, n = 0;
+    const t = setInterval(() => { leapt = leapt || !!p.leap || !!p.gliding; flew = flew || !p.grounded; if (leapt || ++n > 40){ clearInterval(t); document.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true })); done({ leapt, flew, tier: p.up.fjTier || 0 }); } }, 50); }); });
+const controls = (d) => page.evaluate((d) => { document.querySelector('#ctltoggle').click(); document.querySelector(`#howto [data-dev="${d}"]`).click();
+  const t = document.getElementById('ctl').textContent; document.querySelector('#howtoclose').click(); return /Force Jump|Dive strike/i.test(t); }, d);
+const MODES = ['survival', 'mission', 'hub', 'sandbox', 'training'];
+for (const d of ['kb', 'pad']) check(!(await controls(d)), 'before the archive the controls do not name the Force Jump (' + d + ')');
+for (const m of MODES){
+  await enter(m);
+  if (m === 'survival') await page.evaluate(() => { GAME.G.waveTotal = 12; GAME.checkUnlocks(); });
+  const j = await held(); check(j.flew && !j.leapt && j.tier === 0, m + ': before the archive a held SPACE is a plain jump ' + JSON.stringify(j));
+}
+await page.evaluate(() => { localStorage.setItem('sw_camp_ch_jedi', JSON.stringify(['last-lesson', 'siege', 'archive'])); localStorage.removeItem('sw_sandbox_kit_jedi'); });
+await boot();
+for (const d of ['kb', 'pad']) check(await controls(d), 'after it they do (' + d + ')');
+for (const m of MODES){ await enter(m); const j = await held(); check(j.leapt && j.tier === 1, m + ': after it he leaps ' + JSON.stringify(j)); }
 
 check(!errors.length, 'no page or console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();

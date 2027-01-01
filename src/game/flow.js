@@ -383,7 +383,7 @@ export function checkUnlocks(bannerDelay, closing){
     syncMandoChips();
   } else {
     const meditates = formsTaught();
-    const modeReached = (u) => (G.endless || (G.mission && G.chapter < 0)) ? ((G.waveTotal || 0) >= u.stage)   // (a campaign chapter keeps the campaign's level/wave gates)
+    const modeReached = (u) => (G.endless || (G.mission && G.chapter < 0)) ? (!u.story && (G.waveTotal || 0) >= u.stage)   // (a campaign chapter keeps the campaign's level/wave gates)
                                 : (u.chapter && G.chapter >= 0) ? chapterClosed(u.chapter)           // a form or a power: the chapter that teaches it, at its close
                                 : (G.levelIdx > u.level || (G.levelIdx === u.level && G.wave >= u.wave));
     const jediReached = (u) => storyOnly ? zoneReached(u) : modeReached(u) || story(u);   // (an open zone: what this Jedi's story has handed out, game/zone-gate.js)

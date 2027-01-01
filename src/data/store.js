@@ -77,10 +77,11 @@ export const JEDI_AUTO = [
     hud: '', name: FORMS[p.form].name + (FORMS[p.form].no ? ' · FORM ' + FORMS[p.form].no : ''), fork: !!FORMS[p.form].fork,
     has: () => stanceUnlocked(p.form) || (FORMS[p.form].fork && !!G.formFork),
     grant(){ if (!FORMS[p.form].fork){ (G.stanceUnlocked = G.stanceUnlocked || {})[p.form] = true; setStanceHud(); } } })),
-  // FORCE JUMP gets stronger automatically as the legend grows (like the Mando jetpack)
-  { key:'fj1', force:3, level:0, wave:3, stage:3, chapter:'archive', hud:'HOLD SPACE', name:'FORCE JUMP I',
+  // FORCE JUMP: learned as the archive closes, and not before (data/mando.js forceJumpKnown), then stronger by itself as the legend grows.
+  // `story`: no mode hands it out ahead of this hero's own story, survival's waves included (game/flow.js checkUnlocks)
+  { key:'fj1', story:true, force:3, level:0, wave:3, stage:3, chapter:'archive', hud:'HOLD SPACE', name:'FORCE JUMP I',
     has:()=>(player.up.fjTier||0) >= 1, grant(){ player.up.fjTier = 1; } },
-  { key:'fj2', force:5, level:1, wave:2, stage:6, chapter:'trial-knight', hud:'HOLD SPACE', name:'FORCE JUMP II',
+  { key:'fj2', story:true, force:5, level:1, wave:2, stage:6, chapter:'trial-knight', hud:'HOLD SPACE', name:'FORCE JUMP II',
     has:()=>(player.up.fjTier||0) >= 2, grant(){ player.up.fjTier = 2; } },
   // THE FORCE PATH (game/routes/forcepath.js): tearing the ground up to run on takes a Force nearly at its height, so it comes after the
   // ultimate, with Form VII

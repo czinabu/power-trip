@@ -106,7 +106,7 @@ const BASE = ['shiicho', null, null];   // the basics teach in Shii-Cho, Form I,
 export const LESSONS = {
   jedi: [
     /* ---------------- THE BASICS ---------------- */
-    { id: 'steps', group: 'basics', name: 'FIRST STEPS', sub: 'Walk, jump, dash, sprint, slide and glide', loadout: BASE, atEase: true,
+    { id: 'steps', group: 'basics', name: 'FIRST STEPS', sub: 'Walk, jump, dash, sprint and slide', loadout: BASE, atEase: true,
       done: 'Good. Your feet know the Force now. Next, the lanes.',
       steps: [
         { sec: 'THE TERRACE', say: 'Every lesson begins with a single step. Come to the circle.',
@@ -119,7 +119,7 @@ export const LESSONS = {
           keys: 'W', do: 'Sprint: hold W to run forward (you run by default; Q switches to a walk and back, so tap it again if you are walking)', poll: 'sprint', need: 1.5 },
         { say: 'Now drop low and let the Force carry you, far past where your legs would. The dash is for dodging; the slide is for distance, and it bowls over whoever stands in the way.',
           keys: 'W · CTRL', do: 'Force-slide: press Left Ctrl during a sprint (not while strafing with ALT or walking)', ev: 'slide', need: 2 },
-        { say: 'Reach for the Force as you leave the ground, and it will hold you.',
+        { needs: 'fj1', say: 'Reach for the Force as you leave the ground, and it will hold you.',
           keys: 'HOLD SPACE', do: 'Force-leap and glide', poll: 'glide', need: 1.2 },
         { say: 'In a fight, never turn your back. Keep your eyes on the foe and let your feet circle.',
           keys: 'ALT + A / D / S', do: 'Strafe: press ALT (or hold it, with Settings · STRAFE on HOLD) and sidestep or backpedal while you keep facing the crosshair (hold LB on a controller)', poll: 'strafe', need: 1.5 },
@@ -192,7 +192,7 @@ export const LESSONS = {
           toast: 'push' },
         { needs: 'pull', say: 'What you push away, you may also draw near. Tap to pull a foe to you. In time, you will hold them.',
           keys: 'C', do: 'Pull 3 times', use: ['cd', 'pull'], need: 3, respawn: true, spawn: dummies([[0, -8], [-3, -9], [3, -9]]) },
-        { sec: 'FROM ABOVE', say: 'Reach for the Force as you leap, and hold it. High up, look down: the ring is where you will fall.',
+        { needs: 'fj1', sec: 'FROM ABOVE', say: 'Reach for the Force as you leap, and hold it. High up, look down: the ring is where you will fall.',
           keys: 'HOLD SPACE · LMB', do: 'Force Jump, then press LMB while a target is ringed: a Dive Strike', ev: 'diveStrike', need: 2, respawn: true, spawn: dummies([[0, -7], [-2.6, -8], [2.6, -8]]) },
         { sec: 'HOLSTERED', say: 'Put the blade away. A Jedi is never unarmed: with both hands free, the Force flows through them harder.',
           keys: '4', do: 'Holster your saber', poll: 'holstered', need: 0.3 },
@@ -731,7 +731,7 @@ export const DRILLS = {
     pull:    { say: 'What you push away, you may also draw near. Hold it, and you hold them.', key: 'C', use: ['cd', 'pull'] },
     ataru:   { say: 'Ataru, the form of the acrobat. Strike from everywhere at once.', key: '1', use: ['stance', 'ataru'] },
     djemso:  { say: 'Djem So. Meet force with greater force.', key: '3', use: ['stance', 'djemso'] },
-    fj1:     { say: 'The Force carries you higher now.', key: 'HOLD SPACE' },
+    fj1:     { say: 'Hold the jump as you leave the ground. The Force will carry you.', key: 'HOLD SPACE' },
     fj2:     { say: 'Higher still. Trust it.', key: 'HOLD SPACE' },
     path:    { say: 'The ground itself will carry you now. Find where it is cracked, and call it up.', key: 'F · HOLD W', use: ['flag', 'stoneLeap'] },
     barrier: { say: 'Raise your hand and their fire stops. Again, and it goes back.', key: 'V', use: ['cd', 'barrier'] },

@@ -4,6 +4,7 @@
 //     lesson, and skipping through it lands on the lesson board, where every form and gear lesson is still sealed;
 //   · a beaten campaign: the board opens every lesson, and a few of them run through to the end (each step set up:
 //     its foes, its loadout, its gear) and back to the board.
+// ONLY='jedi (fresh)' plays just the runs whose name holds that.
 // Fails on any page error or console error, or a board or a Before the Fight page that shows what it shouldn't.
 //   npm run build && npm run smoke:training
 
@@ -24,6 +25,7 @@ const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (
 const RUNS = [['jedi', false, []], ['jedi', true, ['formv', 'niman', 'formvii']], ['mando', false, []], ['mando', true, ['dual', 'signature']], ['trooper', true, ['close']]];
 for (const [hero, full, lessons] of RUNS){
   const label = hero + (full ? ' (story done)' : ' (fresh)');
+  if (process.env.ONLY && !label.includes(process.env.ONLY)) continue;
   const errors = [];
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   await page.addInitScript(([full, hero]) => {
@@ -66,6 +68,10 @@ for (const [hero, full, lessons] of RUNS){
       if (hero === 'jedi'){
         const forms = await page.evaluate(() => ({ loadout: GAME.G.loadout.filter(Boolean), known: Object.keys(GAME.G.stanceUnlocked).filter(k => GAME.G.stanceUnlocked[k]) }));
         check(forms.loadout.join() === 'shiicho' && !forms.known.some(k => k !== 'shiicho'), `${label}: trains in Shii-Cho alone (${forms.loadout.join()})`);
+      }
+      if (hero === 'jedi'){
+        const L = await page.evaluate(() => { const all = GAME.lessonList()[0].L.steps; return { total: GAME.trainingProgress().total, all: all.length, waits: all.filter(s => s.needs).length, page: document.body.innerText }; });
+        check(L.waits === 1 && L.total === L.all - 1 && !/force[- ]leap|glide/i.test(L.page), `${label}: the Force Jump is not taught before the story has (${L.total} of ${L.all} steps)`);
       }
       check(await runOut(), `${label}: the lesson runs through to the board`);
     } else {

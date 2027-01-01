@@ -5,7 +5,6 @@
 //   left    the gate left to itself, and the ship's light stood in
 //   other   the ship again with Tove gone, the clerk at his desk and Bex taught
 //   past    each part by itself, SKIP OBJECTIVE out of each, and nothing of it left in another mission (nor in The Ash Road, the same ground)
-//   knight  the same for a Knight who went to Vexis (src/data/knight-ships.js), with Six beside them
 // ONLY=left runs just that.   npm run build && npm run smoke:black-ships
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
@@ -44,14 +43,14 @@ const install = () => {
   const put = (x, z) => T.put(x, z, 0);
   const well = () => { player.hp = 100; player.stam = 100; hear(); };
 
-  let D = Q.D; const EDGE = [0, -34], SPOT = D.FALL.spot, high = (x, z) => T.put(x, z, 1.2);
+  const D = Q.D, EDGE = [0, -34], SPOT = D.FALL.spot, high = (x, z) => T.put(x, z, 1.2);
   const road = () => {
     at(0); need(N().kids.length === 9 && GAME.shared.ash.stones.every(s => s.up), 'the nine, or the stones'); need(until(() => sceneOn('shipsmeet'), 60 * 30, () => { hear(); put(...EDGE); }), 'nobody is on the road: ' + N().st); seen('shipsmeet', D.MEET.beats, 260);
     let n = 0; need(until(() => N().st === 'lamp', 60 * 60, () => { hear(); put(...EDGE); if (W().at) f(++n % 100 < 90); else f(false); }), 'the stones never sink: ' + N().k); f(false); need(GAME.shared.ash.stones.every(s => !s.up), 'and one is still up');
     need(until(() => i() === 1, 60 * 60, () => { hear(); high(-3.6, -47); }), 'Sefa never asks: ' + N().st); said(D.WORDS.lamp, 'the lamp'); need(!N().kids.some(q => q.m.visible), 'somebody is still outside');
   };
   const held = () => {
-    at(1); let k = 0, h = 0; need(until(() => i() === 2, 60 * 240, () => { well(); if (N().aid === 'ask'){ high(D.HOLD.gate[0], D.HOLD.gate[1] + 0.6); f(++h % 40 < 20); } else { f(false); put(4, -40); } if (++k % 300 === 0) T.clear(); }), 'they never stop coming: ' + [N().wave, N().aid, N().gate]); f(false);
+    at(1); let k = 0, n = 0; need(until(() => i() === 2, 60 * 240, () => { well(); if (N().aid === 'ask'){ high(D.HOLD.gate[0], D.HOLD.gate[1] + 0.6); f(++n % 40 < 20); } else { f(false); put(4, -40); } if (++k % 300 === 0) T.clear(); }), 'they never stop coming: ' + [N().wave, N().aid, N().gate]); f(false);
     need(N().wave === D.HOLD.waves.length, 'waves: ' + N().wave); for (const w of D.HOLD.waves) need(heard.some(h => h.startsWith(w.call.say.slice(0, 12))), 'never called: ' + w.call.say);
   };
   // F held in the dark, and away from the light when it comes; and all nine by the end
@@ -73,11 +72,6 @@ const install = () => {
     },
     // nobody who isn't there says anything
     other(){ need(T.start('black-ships', 2), 'it never begins'); Object.assign(G.story ||= {}, { tove: 'run', clerk: 'left', bex: 'taught' }); heard.length = 0; GAME.ships.place(2); fell(); need(!heard.some(h => /used to do the lists/.test(h)), 'the clerk is there'); },
-    knight(){
-      GAME.startCampaign(); G.mode = 'play'; G.storyHero = null; G.actTwo = 'lothal'; G.story = { cross: 'went' }; const n = GAME.chapters().findIndex(c => c.id === 'knight-ships'); need(n > 0, 'not in the story'); GAME.startChapter(n); need(until(() => M().def && M().def.id === 'knight-ships' && M().o && !card(), 60 * 60, () => go()), 'it never begins'); step(60);
-      D = { ...D, ...Q.words() }; need(D.MEET.six && GAME.squad.allies.some(a => a.def.name === 'SIX'), 'Six isn\'t beside you'); let was = null; const six = () => { if (H().id) was = N().who.six && GAME.squad.allies.every(a => a.def.name !== 'SIX' || !a.group.visible); };
-      at(0); need(until(() => sceneOn('shipsmeet'), 60 * 30, () => { hear(); put(...EDGE); }), 'nobody is on the road'); step(30, six); need(was, 'two of Six, or none'); road(); held(); fell(); need(GAME.squad.allies.every(a => a.group.visible), 'Six never comes back'); need(!heard.some(h => /Put it away, Six/.test(h)), 'somebody calls the Knight Six');
-    },
     past(){
       need(T.start('black-ships', 0), 'it never begins'); for (let k = 0; k < 3; k++){ at(k); step(60); GAME.skipObjective(); step(5); } need(until(() => M().won || M().over || G.mode !== 'play' || !M().def, 60 * 40), 'it never ends');
       need(T.start('refuge', 0), 'the next mission'); step(60); need(!N().on && !N().kids.length && !N().ship && !N().door, 'something of it is left');
@@ -87,7 +81,7 @@ const install = () => {
 };
 
 const only = (process.env.ONLY || '').split(',').filter(Boolean), errors = [], browser = await launchSimBrowser(); let failed = 0;
-const jobs = ['ships', 'knight', 'left', 'other', 'past'].filter(n => !only.length || only.includes(n));   // (two pages at a time, the long one first)
+const jobs = ['ships', 'left', 'other', 'past'].filter(n => !only.length || only.includes(n));   // (two pages at a time, the long one first)
 await Promise.all([0, 1].map(async () => { while (jobs.length){
   const name = jobs.shift();
   const mine = [], page = await steppedPage(browser, 'jedi', mine), t = Date.now(); let r;

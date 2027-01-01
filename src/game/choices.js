@@ -21,8 +21,8 @@ const CHOICES = { jedi: JEDI_CHOICES, mando: MANDO_CHOICES, trooper: TROOPER_CHO
 const CHOICE = {};
 for (const s in CHOICES) for (const c of CHOICES[s]) CHOICE[c.id] = c;
 // the side each answer is on, from what it is worth (data/alignment.js): what the option says before you pick it (ui/side-mark.js sideTag)
-// (not in Six's story, where nothing is marked as either: two stories can ask the same thing, such as `vexis`)
-for (const s in CHOICES) if (s !== 'six') for (const c of CHOICES[s]) for (const o of c.options){ const w = (CHOICE_WEIGHT[c.id] || {})[o.key]; if (w) o.side = w > 0 ? 'light' : 'dark'; }
+// (every story's own options: two stories may ask about the same man, as the Jedi's and Six's both do about Vexis)
+for (const s in CHOICES) for (const c of CHOICES[s]) for (const o of c.options){ const w = (CHOICE_WEIGHT[c.id] || {})[o.key]; if (w) o.side = w > 0 ? 'light' : 'dark'; }
 let swordSaid = () => 'own';
 export const onSword = (fn) => { swordSaid = fn; };
 export const answered = (id) => !!(G.story && G.story[id]);
@@ -41,6 +41,8 @@ let chosen = null;
 export const onChoose = (fn) => { chosen = fn; };   // (game/keepsakes.js: what it leaves behind is told by it)
 export function choose(id, key){ G.story = { ...(G.story || {}), [id]: key }; if (chosen) chosen(id, key); }
 export const resetStory = () => { G.story = {}; };
+// (Six's story marks no answer as either)
+for (const c of SIX_CHOICES) for (const o of c.options) delete o.side;
 
 // words with the run's choices filled in, all the way down: `{ by }` picks its answer's entry (or `else`), lists drop
 // what resolves to nothing (but keep their places when `keep`: a list indexed by wave or objective)

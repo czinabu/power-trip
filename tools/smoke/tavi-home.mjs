@@ -24,7 +24,7 @@ const install = () => {
     need(n === list.filter(b => b.ask).length, 'asked, and answered ' + n + ' times'); let at = -1; for (const b of list.filter(b => b.say)){ const k = heard.findIndex((h, j) => j > at && h.startsWith(b.say.slice(0, 16))); need(k > at, 'never read, or out of turn: ' + b.say + ' / ' + heard.join(' | ')); at = k; }
     need(!player.touch && !player.kneel && !document.body.classList.contains('handsfull'), 'their hands are still full'); return list;
   };
-  const said = (re) => heard.some(h => re.test(h)), door = () => GAME.shared.arenaGroup.userData.door, toDoor = () => { need(T.start(ID, 2), 'no duel'); need(until(() => T.M().s && T.M().s.foe, 600), 'he never comes'); T.M().s.over = true; };
+  const said = (re) => heard.some(h => re.test(h)), door = () => GAME.shared.arenaGroup.userData.door, toDoor = () => { need(T.start(ID, 2), 'no duel'); need(until(() => T.M().s && T.M().s.foe, 600), 'he never comes'); T.M().s.over = true; need(until(() => { T.clear(); return !T.live().length; }, 600), 'he never falls'); };   // (the door waits for an empty field: game/tavi-meet.js)
   const PLAYS = {
     lock(){
       const lock = (h) => GAME.PROFILE.sideLock(GAME.taviHome.def, h); sides(); grown(1, { braid: 1 }); need(/HEAR TAVI OUT/.test(lock('jedi')), 'open before Tavi has asked: ' + lock('jedi')); need(A.dayDue() === 'tune' && !A.homeState(), 'and Tavi has nothing to ask');

@@ -179,7 +179,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   clearMission();
   if (!ch) payoffBegin('m:' + def.id, !!opts.retry);   // what this mission pays, for its results (game/payoff.js); a chapter's opens with the chapter
   if (!opts.retry) rageCk = null;   // (a fresh start fights every duel from the top: retryMission)
-  if (!opts.retry) forgetRise();
+  if (!opts.retry){ forgetRise(); M.owed = false; }
   if (!opts.retry) resetScenes();   // a fresh start plays the mission's scenes again (a retry after a death or an escape doesn't)
   if (!opts.retry) M.wayTold = false;   // (the hero's own way with a console is taught once a mission: data/slice-ways.js)
   const sub = def.level.sub && typeof def.level.sub === 'object' ? heroKey(def.level.sub) : def.level.sub;
@@ -259,7 +259,8 @@ export function retryMission(){
   medalNote('fell');   // (a retry is a fall: the bonus goal that asks for none is missed)
   const phase = retryPhase(), s = M.s, o = M.o;
   rageCk = phase > 1 || (M.def && o && o.kind === 'duel' && s && s.raged && o.rage && diffBossCheckpoint()) ? { id: M.def.id, i: M.i, phase } : null;
-  const past = M.def && !M.guest && mopping() && !(o && o.kind === 'extract') && M.i + 1 < M.def.objectives.length ? 1 : 0;   // (it was done, and only the last of them were left: on to the next one)
+  M.owed = !!(M.def && !M.guest && mopping() && s && s.tavi === 'clear' && o.kind !== 'duel');   // (...but somebody still has something to ask him: back to that, with the rest of it done)
+  const past = M.def && !M.guest && !M.owed && mopping() && !(o && o.kind === 'extract') && M.i + 1 < M.def.objectives.length ? 1 : 0;   // (it was done, and only the last of them were left: on to the next one)
   startMission(M.def ? M.def.id : (G.missionId || 'refuge'), M.def ? M.i + past : 0, false, { chapter: M.chapter, retry: true }); }
 // the phase a retry of this objective would start a final boss at (1: from the top, or no final boss)
 export function retryPhase(){
@@ -479,7 +480,8 @@ const KINDS = {
     },
     update(o, s, dt){
       if (inHand()) return;   // (a scene in his hands on the hold itself, game/twists/getup.js: nothing comes, and no time goes by)
-      if (s.tavi === 'on' && taviAsks(o, s)) return;
+      if (s.tavi === 'clear' && s.kids) updateEvacuees(evac(o), s, dt, 1, 1);   // (the last of the line goes on aboard meanwhile)
+      if ((s.tavi === 'clear' || s.tavi === 'on') && taviAsks(o, s, dt)) return;
       if (o.twist && o.twist.zones) fallBack(o, s);
       if (o.twist && o.twist.zones && s.laneAt !== o.at){ s.laneAt = o.at; s.lanes = pickLanes(o, o.evacuees ? evac(o).path : null); setLanes(s.lanes); }   // (the stand moved: so do its lanes)
       if (s.escort) followLine(o, s, dt);
@@ -559,7 +561,7 @@ const KINDS = {
         setObjectiveHud({ kicker: M.kick, title: o.title, frac: 1, status: MOPUP_WORDS.aboard }); return;
       }
       if (s.prog >= o.time){
-        if (taviAsks(o, s)) return;   // (one of them has something to ask you first)
+        if (taviAsks(o, s, dt)) return;   // (one of them has something to ask you first)
         for (const e of enemies) e.civHunt = false;
         showBanner(o.doneLine || 'TRANSPORT AWAY', o.doneLine ? (o.doneSub || '') : 'Its guns clear the field as it climbs.', 2.4);
         G.shake = Math.max(G.shake, 0.6);
@@ -1851,10 +1853,11 @@ function joining(i){
 }
 function beginObjective(){
   const o = forHero(M.def.objectives[M.i]);
+  const owed = M.owed; M.owed = false;
   M.o = o; M.s = {};
   if (M.straight && !o.tellAt) o.tellAt = 1.4;   // (its name comes up once the entrance is over)
-  if (!o.tellAt) tellObjective(o);
-  say(o, { told: M.told === M.i });
+  if (!o.tellAt && !owed) tellObjective(o);
+  say(o, { told: owed || M.told === M.i });
   if (o.doors != null) setDoorsOpen(o.doors);   // the arena's doors as this objective finds them (a retry rebuilds them shut)
   if (o.squad != null && !M.guest){   // the squad as it stands by now (someone freed on the way joined it)
     G.squadCap = Math.min(SQUAD.max, Math.max(G.squadCap || 0, o.squad));
@@ -1865,6 +1868,13 @@ function beginObjective(){
   if (o.twist) beginTwist(o, false, twistCtx);   // its signature hook (game/twists.js)
   if (o.kind === 'duel' && !o.quarry && G.chapter >= 0) o.called = (chapterAt(G.chapter) || {}).called;   // (a story that knows who this is: data/campaign-jedi.js)
   beginHerRun(o);   // (and a blade with a string of its own: game/her-run.js)
+  if (owed) allButTavi(M.o, M.s);
+}
+// he fell while the field was being cleared for a scene with Tavi: the objective is done already, and only that is left of it
+function allButTavi(o, s){
+  sweepField();
+  if (o.kind !== 'hold'){ s.over = true; return; }
+  s.prog = o.time; for (const k of s.kids || []){ k.d = s.len; k.m.visible = false; }   // (a hold still has its own way to end: the transport lifts)
 }
 // a hold that falls back as its twist presses in (the forge's heat): the zone steps to its next stand at each step of
 // the clock, and the troops marching on it turn for the new spot
@@ -1926,13 +1936,15 @@ const guestCtx = { guest: true, frac: 0, get o(){ return M.o; }, s: null, get vi
   if (!best) for (const e of enemies) if (!e.dead && e.type === M.o.foe && (!best || e.maxHp > best.maxHp)) best = e;
   return best;
 } };
-// meeting Tavi, as an objective ends (game/tavi-meet.js): its marks are put out for as long as that takes
-const taviAsks = (o, s) => { const w = taviWaits(o, s); if (w) for (const m of M.markers) m.visible = false; return w; };
+// meeting Tavi, as an objective ends (game/tavi-meet.js): once the field is clear, and its marks are put out for as long as that takes
+const taviAsks = (o, s, dt) => { const w = taviWaits(o, s, () => s.skipped || clearing(dt)); if (w) for (const m of M.markers) m.visible = false; return w; };
 // the last of the fight is finished before the mission is won or a duel begins (game/mopup.js)
 function fieldClear(dt){
-  const o = M.o;
-  if (M.s.skipped || !clearsAfter(o, M.def.objectives[M.i + 1])) return true;
-  const was = mopping(), n = mopUp(dt); if (!n) return true;
+  return M.s.skipped || !clearsAfter(M.o, M.def.objectives[M.i + 1]) || clearing(dt);
+}
+function clearing(dt){
+  const o = M.o, was = mopping(), n = mopUp(dt);
+  if (!n) return true;
   if (!was){   // the objective's own things are put away: only the ones left are pointed at
     endTwist(); endHerRun(); clearLanes();
     for (const m of M.markers) removeMarker(m);
@@ -2147,7 +2159,7 @@ function updateMissionHost(dt){
   escortFocus(dt);
   const K = KINDS[M.o.kind];
   if (M.o.tellAt && !M.s.over && (M.s.since = (M.s.since || 0) + dt) >= M.o.tellAt && M.s.since - dt < M.o.tellAt) tellObjective(M.o);
-  if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (!taviAsks(M.o, M.s) && journeyAfter(M.o) && endingAfter(M.o) && fieldClear(dt)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
+  if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (!taviAsks(M.o, M.s, dt) && journeyAfter(M.o) && endingAfter(M.o) && fieldClear(dt)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
   else { const d = K.music && K.music(M.o, M.s); MUSIC.setCue((d && d.cue) || M.o.music || K.cue || 'battle', d); }   // the score follows the objective
 }
 /* ESCORT FOCUS: an escort points you at the one you're walking first, not at where they're going. Until this screen's

@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // MEETING TAVI (data/tavi-meet.js has the words, the lenses and the places): the child at the foot of the ramp in Act I, and the same
 // child in a cell on Tessaril when you come back for them. Each comes at the end of an objective marked `tavi`, before anything
-// that objective does as it ends: the transport doesn't lift until Tavi is on it (game/mission.js asks taviWaits).
+// that objective does as it ends: the transport doesn't lift until Tavi is on it (game/mission.js asks taviWaits). Nobody asks
+// anything in the middle of a fight: whoever is still standing is beaten first (game/mopup.js).
 //
 // Co-op: a scene in your hands (game/in-hand.js), so every screen plays it, with the host's hero in it and the others stood by.
 
@@ -26,12 +27,18 @@ import { TAVI_MEET } from '../data/tavi-meet.js';
 const ID = 'tavimeet', OTHER = { home: 'tavihome' },   // (OTHER: scenes of their own that wait the same way: game/tavi-home.js)
   v3 = () => new THREE.Vector3(), ease = (k) => k * k * (3 - 2 * k), near = (v, to, by) => v + Math.max(-by, Math.min(by, to - v));
 
-// the host, as an objective is done: true for as long as it has to wait. s: the objective's own state (a retry has a new one)
-export function taviWaits(o, s){
+// the host, as an objective is done: true for as long as it has to wait. s: the objective's own state (a retry has a new one).
+// clear: asked every frame until the field is (true: it is)
+export function taviWaits(o, s, clear){
   const D = o && (TAVI_MEET[o.tavi] || OTHER[o.tavi]), id = o && OTHER[o.tavi] || ID; if (!D || s.tavi === 'met') return false;
   if (!s.tavi){
-    s.tavi = 'on'; if (G.hero !== 'jedi' || D.story && !(G.chapter >= 0 && storyHero() === 'jedi')){ s.tavi = 'met'; return false; }
-    for (const e of [...enemies]) removeEnemy(e); enemies.length = 0; G.spawnQueue.length = 0; clearComms();   // (nobody shoots at a goodbye)
+    if (G.hero !== 'jedi' || D.story && !(G.chapter >= 0 && storyHero() === 'jedi')){ s.tavi = 'met'; return false; }
+    s.tavi = 'clear';
+  }
+  if (s.tavi === 'clear'){
+    if (!clear()) return true;
+    s.tavi = 'on';
+    for (const e of [...enemies]) removeEnemy(e); enemies.length = 0; G.spawnQueue.length = 0; clearComms();   // (a guard who never saw you, a beast: nobody walks into a goodbye)
     if (!playInHand(id, o.tavi)){ s.tavi = 'met'; return false; }
   }
   if (inHand() === id) return true;

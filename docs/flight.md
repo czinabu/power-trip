@@ -38,6 +38,8 @@ launching from there is the helm's ordinary launch. The quick jump at the helm (
 
 ## A fight
 
+![The last wave, over Jedha](flight/dogfight.jpg)
+
 `DOGFIGHT` at the helm starts her in space (no take-off) with an Imperial patrol on its way: three waves (`PATROL`), the last
 with a leader. `beginFight`, `stepFight` and `dropFight` are all `flight.js` knows of it, inside its own `fly` phase. The fight
 has a small table of its own (`NEXT` in `fight.js`): `wait` to `on`, and from there `wait` again, `won` or `lost`. While

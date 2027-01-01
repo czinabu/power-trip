@@ -26,6 +26,7 @@ export const KEEPSAKE_WORDS = {
   build: 'BUILD IT BY HAND',
   again2: 'BUILD IT AGAIN',
   unbuilt: 'The one on your belt was put together in a hurry. A Jedi builds their own, once, on their knees, with nothing but the Force to hold the pieces.',
+  notYet: 'You build it in the Jedi\'s story, at the end of The Burning Archive.',
   notNow: 'Build it between runs, here or at the saber forge.',
   head: 'Six places, for what your story leaves in your hands. Each one keeps how you came by it.',
   many: 'What your story left you',   // (the hub's guide, of more than one at once: `… stands on your shelf now.`)
@@ -40,10 +41,10 @@ export const KEEPSAKES = {
         { after: 'archive', line: 'You knew her in the vault, mask and all, by the way she stood. You learned to fight against this blade.' },
         { after: 'chase', line: { by: 'ilsa', spared: 'She saw it on your shelf and said nothing. She has not asked for it back.', struck: 'Nobody will come and ask for it back.' } },
         { after: 'exegol', line: { by: 'ilsa', spared: 'You gave it back to her on the temple steps, a year late. She hung it up here again. She says it is a loan.', struck: 'You showed the class her run with it. Two of them can nearly wait for the third.' } } ] },
-    { id: 'saber', made: true, gear: 'saber', name: 'YOUR LIGHTSABER', where: 'The temple dojo, Jedha',
-      lines: ['You built it yourself, on your knees on the dojo floor, with no hand on it but your own.', 'Master Vael watched from the door. He only spoke when it was lit.'],
+    { id: 'saber', made: true, gear: 'saber', name: 'YOUR LIGHTSABER', where: 'Jedha',
+      lines: ['You built it yourself, on your knees on the bare floor, with no hand on it but your own.', 'Master Vael stood by. He only spoke when it was lit.'],
       later: [
-        { after: 'siege', line: 'It held the temple steps before it was a day old.' },
+        { after: 'refuge', line: 'It held the last ship\'s ramp before it was a day old.' },
         { after: 'exegol', line: { by: 'vexis', vael: 'It put Darth Vexis on his knees, and then you switched it off.', ended: 'It ended Darth Vexis on his own throne.', else: 'It broke Darth Vexis in front of his own throne.' } } ] },
     { id: 'ledger', after: 'archive', gear: { by: 'ledger', burned: 'corner', else: 'page' }, where: 'The vault under the archive, Jedha',
       name: { by: 'ledger', burned: 'THE LEDGER\'S LAST CORNER', else: 'A PAGE OF THE LEDGER' },
@@ -53,7 +54,7 @@ export const KEEPSAKES = {
         else: ['One leaf of the Ledger of Names, torn loose the night the archive burned.', 'Fourteen children, hidden before you were a Knight. Every name can still be read.'] },
       later: [
         { after: 'chase', line: { by: 'ledger', saved: 'Ilsa stole the book from the refuge. She never knew it was a page short.', burned: 'Vexis searched for it for months. He never read one name.' } },
-        { after: 'exegol', line: { by: 'ledger', saved: 'The book is in Tarn\'s keeping. You have started with the names on this page.', burned: 'Somewhere there are children nobody is looking for. You keep this so that somebody remembers them.' } } ] },
+        { after: 'exegol', line: { by: 'ledger', saved: 'The book is back in the archives. You have started with the names on this page.', burned: 'Somewhere there are children nobody is looking for. You keep this so that somebody remembers them.' } } ] },
     { id: 'doll', after: 'lothal', gear: 'doll', name: 'A RAG LOTH-CAT', where: 'The pens, Tessaril',
       lines: ['Sera counted the children twice, and you were one short. She was at the back of the last block, holding this.', 'It is sewn out of a prison blanket. She put it in your hand on the ramp, so you would not be frightened on the way home.'],
       later: [{ after: 'chains', line: 'Forty more came out of the Citadel\'s stands. She was at the gate to meet them.' }] },

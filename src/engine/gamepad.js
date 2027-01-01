@@ -12,7 +12,7 @@ import { noteFlick } from '../player/jedi/cutaim.js';
 import { noteGuardFlick } from '../player/jedi/guardline.js';
 import { toggleStrafe } from '../player/strafe.js';
 import { audioInit } from '../audio/sfx.js';
-import { skipScene, holdSkip } from '../game/cutscene.js';
+import { skipScene, holdSkip, sceneIgnite } from '../game/cutscene.js';
 import { wheelStick } from '../allies/wheel.js';
 import { padAimAssist } from '../player/aim-assist.js';
 import { updateRumble } from './rumble.js';
@@ -362,6 +362,7 @@ function menu(btn, down, lx, ly, rx, ry, dt){
   if (dir !== navHold.dir){ navHold.dir = dir; navHold.t = PAD_TUNE.navRepeat[0]; if (dir) step(dir); }
   else if (dir && (navHold.t -= dt) <= 0){ navHold.t = PAD_TUNE.navRepeat[1]; step(dir); }
 
+  if (G.cutscene && btn[4] && down(14)) sceneIgnite();   // LB + LEFT — your turn to light your blade, in a duel's entrance
   if (G.cutscene){ if (down(0)) holdSkip(true); else if (!btn[0]) holdSkip(false); }   // A — tap: the next line of a cutscene; hold: skip it (game/cutscene.js)
   else if (down(0)){   // A — pick
     const list = candidates(); ensureFocus(list);
@@ -383,7 +384,7 @@ function menu(btn, down, lx, ly, rx, ry, dt){
     else if (ovUp() && !panelUp() && overlay.classList.contains('st-menu')){ sendKey('enter', true); sendKey('enter', false); }   // (home: CONTINUE, or the ready step's BEGIN, as Enter does)
     else if (ovUp() && !panelUp()) document.getElementById('goText').click();
     else if (G.cutscene) skipScene();   // a cutscene (game/cutscene.js)
-    else if (G.cardUp){ const go = document.querySelector('#chapcard.open .go, #meditate.open .go, #armory.open [data-go]'); if (go) go.click(); }   // the chapter card's BEGIN (game/campaign.js), the meditation's CONTINUE / RISE (game/meditation.js), the new gun's CARRY (ui/armory-ui.js)
+    else if (G.cardUp){ const go = document.querySelector('#chapcard.open .go, #meditate.open .go, #abilitycard.open [data-next], #armory.open [data-go]'); if (go) go.click(); }   // the chapter card's BEGIN (game/campaign.js), the meditation's CONTINUE / RISE (game/meditation.js), the new gun's CARRY (ui/armory-ui.js)
     else if (G.skillSelect) document.getElementById('continueBtn').click();
   }
   // RIGHT STICK, across — turns the hero on the stand (ui/customizer.js, ui/kitbench.js)

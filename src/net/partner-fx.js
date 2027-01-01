@@ -31,6 +31,7 @@ import { dreadFx } from '../player/jedi/sith.js';
 import { SITH_RED } from '../data/force-sides.js';
 import { offLen } from '../player/model/weapons.js';
 import { boltMesh } from '../enemies/bolts.js';
+import { movesOut, stepMoves } from './partner-moves.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const _tint = new THREE.Color(), _gold = new THREE.Color(0xffd98a), _up = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3();
@@ -46,6 +47,7 @@ export function fxOut(){
   if (o.jt && player.judgeKind === 'lightning') o.jd = 1;   // (a Sith's, drawn red)
   // the Force Barrier up: whether it is a Held Breath, and where each bolt it stopped hangs
   if (player.barrierT > 0) o.wd = [breathing() ? 1 : 0, ...heldBolts().map(b => { const p = b.held.at, d = b.dir; return [r2(p.x), r2(p.y), r2(p.z), r2(d.x), r2(d.y), r2(d.z)]; })];
+  movesOut(o);   // (what their boots just did: net/partner-moves.js)
   if (o.ts || o.to || o.jt || o.wd) o.lv = lookLevel();   // how grand theirs looks (data/force-grand.js)
   return Object.keys(o).length ? o : undefined;
 }
@@ -117,10 +119,11 @@ function makeLine(){
   return l;
 }
 
-// every frame, with the partner's puppet group (where they stand and which way they face)
-export function updatePartnerFx(st, dt, g, shown, mate){
+// every frame, with the partner's puppet group (where they stand and which way they face) and how fast they go
+export function updatePartnerFx(st, dt, g, shown, mate, vel){
   const { blade, bolts } = st;
   const live = shown && st.cur && performance.now() - st.curAt < 300 ? st.cur : null;
+  stepMoves(st, dt, live, g, mate, vel);
   const yaw = g.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw);
   // the flamethrower
   if (live && live.fl){
@@ -136,7 +139,7 @@ export function updatePartnerFx(st, dt, g, shown, mate){
     if (Math.random() < 0.5) sparks(nz, 0xffd06a, 1, 18, { dir: f, cone: 0.3, life: 0.3, grav: -2, size: 0.4 });
   } else st.flameEmit = 0;
   // the thrown saber
-  if (mate && mate.group) for (const b of [blade, st.blade2]) if (b) b.userData.wood = !!mate.group.userData.wood;   // (as wooden as the one in their hand)
+  if (mate && mate.group) for (const b of [blade, st.blade2]) if (b) b.userData.wood = mate.group.userData.wood || false;   // (as wooden as the one in their hand)
   if (live && (live.ts || live.to) && mate && mate.blade) blade.children[1].material.color.copy(mate.blade.glow.material.color);   // (their own crystal's; the left one shares it)
   if (live && live.ts){
     blade.visible = true;

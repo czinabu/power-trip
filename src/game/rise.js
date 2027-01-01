@@ -30,6 +30,7 @@ import { inLine } from '../enemies/line.js';
 import { frontRally } from './front.js';
 import { dread } from './aura.js';
 import { riseInForce } from './flow.js';
+import { storyWords } from './choices.js';
 import { allies } from '../allies/squad.js';
 import { standMate } from '../allies/company.js';
 import { groundAt } from '../world/collision.js';
@@ -73,7 +74,7 @@ function lensAt(A, name, t, shake){
 const pace = (t) => t < 0.07 ? 1 : t < D.slowFor ? D.slow : D.slow + (1 - D.slow) * ss(D.slowFor, D.slowFor + 0.55, t);
 
 sceneBook('rise', (arg, S) => {
-  const A = { x: arg[0], y: groundAt(arg[0], arg[1], arg[2] ?? 6), z: arg[1], yaw: arg[3] }, hero = G.hero, W = D.said[arg[5]] || D.words, jedi = hero === 'jedi', host = !S.follows;
+  const A = { x: arg[0], y: groundAt(arg[0], arg[1], arg[2] ?? 6), z: arg[1], yaw: arg[3] }, hero = G.hero, W = storyWords(D.said[arg[5]] || D.words), jedi = hero === 'jedi', host = !S.follows;
   let foes = [], fx = null, st = 'fall', tOut = 0, body = 0, up = 0, shotT = 0, coughT = 0.4, breath = 0.6, shot = '', shotAt = 0; const sent = [];
   const setK = (k) => { player.rise = { t: body, k, shake: 0, puff: 0, pace: 3.4 }; };
   const ringOf = () => { const n = D.foes; for (let i = 0; i < n; i++){ const a = -2.55 + 5.1 * i / (n - 1), r = D.far + (i % 3) * 0.9 + rand(-0.2, 0.2); S.at(Math.sin(a) * r, 0, Math.cos(a) * r, _p); const c = enemies.length; spawnEnemy(i % 4 === 3 ? 'blaster' : 'grunt', _p.clone(), { keep: true });

@@ -62,15 +62,16 @@ What a chapter's close shows, in order (each step waits for the one before it, i
    them: it goes to the story log.
 2. **Its choice**, if the story asks one here (`askAtClose` in `src/game/campaign.js`). `shared.askFirst` holds the choice's
    id until it is made, and everything below waits for it.
-   A scene can come before its card (`BEFORE_CHOICE`, the open Ledger: `src/game/pages.js`), or be how it is answered, before
+   A scene can come before its card (`BEFORE_CHOICE`, the open Ledger: `src/game/pages.js`; in the Jedi's story the saber ceremony and the
+   knighting come before that, `knightFirst()` in `src/game/knighting.js`), or be how it is answered, before
    the chapter has closed at all (`sceneChoice`, the dock: `src/game/dock.js`).
    One marked `late: true` isn't asked here at all: `nextChapter` puts it on a card of its own, after everything below and before the next
    chapter's card.
    (In the Mandalorian's story, what Rook left in a place comes next: `src/game/trail.js`, `docs/story-in-play.md`.)
 3. **The walk** (`aftermath` only): the marker and its exchange, which can answer the choice (`src/data/calm.js`).
 4. **What it hands over**, one at a time, never over a line that is still being said. First what the story itself leaves:
-   the chapter's keepsake (`src/game/keepsakes.js`, whose card is worded by the choice just made) and, once, the saber
-   ceremony (`src/game/ceremony.js`), a scene that takes its turn in the same line as the cards (`play` in
+   the chapter's keepsake (`src/game/keepsakes.js`, whose card is worded by the choice just made) and, for a Jedi guest,
+   once, the saber ceremony (`src/game/ceremony.js`; the host's came before the choice), a scene that takes its turn in the same line as the cards (`play` in
    `src/ui/ability-card.js`). Then new powers, forms and guns.
 5. **Its quiet scene**, in nine chapters (`src/game/quiet.js`, words in `src/data/quiet.js`): `quietFirst()` in `src/game/flow.js` holds
    `chapterdone` until it is over, and leaves the screen dark. `G.quietDone` says it was seen, and is kept with the run.
@@ -115,6 +116,7 @@ question ("is this a run a guest can follow?"). Keep the two apart.
 `src/flight/flight.js PHASES`: `lift` to `rise` to `fly` when she takes off from a world (or `lift` straight to `fly`,
 skipped), then `fly` to `spool` to `tunnel` to `out` and back to `fly`. Only its `go(to)` moves it, and a
 move the table doesn't list throws. `G.mode` stays `play` and `G.hub` stays set the whole time: `G.flying` is the hold.
+A fight in space (`src/flight/fight.js NEXT`) is one more, inside `fly`: `wait` to `on`, then `wait`, `won` or `lost`.
 
 ### Launch: what BEGIN starts (`ui/menus.js LAUNCH`)
 
@@ -146,6 +148,10 @@ is what CONTINUE and the hub's tables go by. When a host goes home, the guests i
   his knees drives him back out of reach of a blade at rest, and nobody comes nearer while a shot of it is up or he waits
   (`boss/stand-clear.js`): a new staged shot of a boss and a hero goes through its `cutClear`, which stands the hero clear of him and
   has the picture open on a still pose, on `'guard'` or with the blade `'low'` (for a shot in which he has an arm out).
+- **A test's end, the held strike** (`game/held-strike.js`, numbers in `data/held-strike.js`): `sink → come → swing → hold`, then `ask → lower`
+  or `strike → fell` where the story asks, and `give → lower` where it doesn't. The foe (`test: true` on the mission's duel) is alive on one
+  health with `e.state === 'held'`, and `shared.heldStrike` is set from the winning blow until the blade is down. `GAME.heldState()` prints it,
+  and `npm run smoke:held` plays it for every hero and saber form (`smoke:coop-held` for two).
 - **Darth Vexis's own fight** (`boss/vexis-finale.js`): each great pillar is `up → crack → tip → down`, with `rise` and `sink` for
   the four he brings himself (`GAME.vexisRoom.roomPillars()`); his last storm is `gone → wind → pour → back`, and he is beaten, or
   `pour → spent`, and the fight goes on (`GAME.vexisStorm.stormInfo()`). `npm run smoke:vexis` and `smoke:coop-vexis` play them.

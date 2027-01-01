@@ -27,6 +27,8 @@ import { splitStand, splitAt, splitNear } from './split-guard.js';
 import { guardTired } from '../jedi/guard-tire.js';
 import { TIRE_YOURS } from '../../data/duel-tire.js';
 import { BACK_GUARD, SPLIT_GUARD } from '../../data/two-blades.js';
+import { STAGGER } from '../../data/heavy-stagger.js';
+import { staggerK } from '../jedi/stagger.js';
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const PIVOT = new THREE.Vector3(0, 0.12, 0.04);   // the arc centre of a cut: between the shoulders, a touch forward
@@ -172,7 +174,7 @@ const easeOut = t => 1 - (1 - t) * (1 - t);
 const DEF_POLE = new THREE.Vector3(0.55, -0.8, -0.25).normalize();
 const REV_ROUND = -0.2;   // a reverse stroke whose blade turns further than this (dot of chamber and strike) goes round level
 const HEAVY_LOOK = SWING_WEIGHT.look;
-const WRIST_SNAP = 32;   // rad/s: how fast the wrists turn over in a cut
+const WRIST_SNAP = 32, WHIRLED = 0.8;   // rad/s: how fast the wrists turn over in a cut; and by how much less than usual while the weapon is whirled, going round in the fingers instead
 const NEAT = 0.35;   // how much of a form's own stretch of the chamber and the follow-through a cut in the forward grip takes (its keys are drawn where the arms carry them)
 const ARM_MOST = 46;   // the fastest a swinging arm goes round its shoulder on the way to the strike (rad/s)
 const WIND = 3;   // how early the wind-up gets to its chamber (higher: sooner, and it stands there waiting)
@@ -205,11 +207,12 @@ export const saberPose = {
   live: false,
   hand: new THREE.Vector3(), blade: new THREE.Vector3(0, 1, 0), pole: new THREE.Vector3(0.55, -0.8, -0.25),
   off: new THREE.Vector3().copy(OFF_REST), offPole: new THREE.Vector3().copy(OFF_POLE), two: 0,
-  vh: new THREE.Vector3(), vb: new THREE.Vector3(), wasH: new THREE.Vector3(), wasB: new THREE.Vector3(),   // how fast the pose's hand and blade are going (chest space, /s), and where they were last frame
+  vh: new THREE.Vector3(), vb: new THREE.Vector3(), wasH: new THREE.Vector3(), wasB: new THREE.Vector3(), vo: new THREE.Vector3(), vob: new THREE.Vector3(), wasO: new THREE.Vector3(), wasOb: new THREE.Vector3(),   // how fast the pose's hand and blade are going (chest space, /s), and where they were last frame
   twist: 0, follow: 0, lean: 0,   // (follow: the chest's extra turn after a hand gone to the far side, `follow` below)
  
   room: new THREE.Vector3(), offRoom: new THREE.Vector3(), reach: 1,   // how far the hilt (and Jar'Kai's off hilt) is brought out in front so the arms clear the body (roomFor); reach: how much of `two` the off hand can make (it lets go where no room can be made)
   offBlade: new THREE.Vector3(0, 1, 0),   // Jar'Kai: which way the off hand's saber points (chest space)
+  ride: 0, sprung: false, vtwo: 0, soft: 0, asks: 0, shut: false, whirl: 0,   // the hands go after their pose on a spring (HANDS): for how much longer (s), and now; how fast the second hand comes or goes; how softly the elbows straighten; whether this pose has both hands on the hilt, and whether there is no way to it for the second (poseArms); how fast the weapon is whirled (0..1)
   met: false,       // it is on a foe's blade: the arms are there at once (anim/inertia.js)
   stroke: false,    // the blade is between its chamber and the end of its follow-through (anim/inertia.js)
   offLive: false,   // Jar'Kai: the off hand's follow-up is in its stroke right now (jedi/bladehit.js cuts with it)
@@ -217,7 +220,7 @@ export const saberPose = {
   gaze: 0,   // how much of the upper body's turn the head undoes, so a side-on guard (Soresu) still looks at the foe
   sink: 0,   // how much lower the hips settle in this guard (the mixed-grip Jar'Kai block drops its base)
   roll: 0, rollWant: 0,   // in a reverse-grip cut: how far the blade rolls under the fist rather than past the knuckles (reverseWrist)
-  clear: new THREE.Vector3(), offClear: new THREE.Vector3(),   // how far the body turns the blade (and Jar'Kai's off blade) off the pose's own line (clearEase)
+  clear: new THREE.Vector3(), offClear: new THREE.Vector3(), vc: new THREE.Vector3(), voc: new THREE.Vector3(),   // how far the body turns the blade (and Jar'Kai's off blade) off the pose's own line (clearEase), and how fast that changes
   far: 0,   // in a cut: how far from its shoulder a wrist may go this moment (anim/cut-hold.js); 0 in a guard
   past: 0,   // 1 in a cut, running out over the moment after it, while the blade still settles into the guard (offFloor)
   twoPole: new THREE.Vector3(-0.6, -0.8, 0), twoOwn: 0, offShown: new THREE.Vector3(-0.6, -0.8, 0), offRig: null, offNew: false, offPlan: false, cut: null,   // the second hand's elbow as the cut has it, how much of a say that gets, and the one it had last frame
@@ -238,8 +241,18 @@ function seed(R, held){
   wristInChest(R.chest, R.armL, saberPose.off);
   saberPose.twist = R.chest.rotation.y; saberPose.follow = 0;
   saberPose.wasH.copy(saberPose.hand); saberPose.wasB.copy(saberPose.blade); saberPose.vh.set(0, 0, 0); saberPose.vb.set(0, 0, 0);
+  saberPose.wasO.copy(saberPose.off); saberPose.wasOb.copy(saberPose.offBlade); saberPose.vo.set(0, 0, 0); saberPose.vob.set(0, 0, 0);
   saberPose.two = 0;
   saberPose.live = true;
+}
+
+/* IN A JUMP, A STEP, A DASH OR A FLIP THE HANDS GO AFTER THEIR POSE on a spring (`w`: how closely at most, `per`: for each share of the guard's own rate). A plain
+   blend, or keys a few hundredths of a second apart, had a hand off at full speed in one frame and standing still in the next; on the spring it sets off at the speed
+   it had, swings after the body a moment late, and comes to rest over a few frames. It holds for `after` seconds more, on the way back into the guard */
+const HANDS = { w: 60, per: 18, most: 14, after: 0.25, two: 28, clear: 40, soft: 0.06 };   // (two: how quickly the second hand leaves the hilt or takes it; clear: how quickly the blade turns out of the body; soft: how far short of straight an elbow begins to slow, chest space)
+function springTo(p, v, to, dt, w){
+  const e = Math.exp(-w * dt); _s.subVectors(p, to); _w.copy(v).clampLength(0, HANDS.most).addScaledVector(_s, w).multiplyScalar(dt);
+  return p.copy(to).addScaledVector(_s.add(_w), e);
 }
 
 /* GUARD — damp the live pose toward the form's ready or block guard. `sway` adds stride carriage while moving
@@ -247,7 +260,7 @@ function seed(R, held){
    landings and the run; `rate` scales how fast the pose gets there. */
 const _td = new THREE.Vector3(), TURNED = new WeakMap();   // (how far over the forearms are turned in a guard once they are in it: a cut comes home turned the same way, planArms)
 const tipDrift = (b, a, w) => { _td.copy(b); _td.x += Math.cos(a * 0.6) * 0.05 * w; _td.y += Math.sin(a) * 0.06 * w; return _td.normalize(); };
-export function guardPose(dt, R, held, grip, form, blocking, sway, over = null, rate = 1){
+export function guardPose(dt, R, held, grip, form, blocking, sway, over = null, rate = 1, spring = false){
   if (!saberPose.live) seed(R, held);
   const G0 = guardSet(held, grip, form);
   if (blocking && !wasBlocking && G0.block2) blockAlt = !blockAlt;
@@ -272,19 +285,28 @@ export function guardPose(dt, R, held, grip, form, blocking, sway, over = null, 
   // mid-switch the blade swings out round the weapon side, never across the body or face
   const out = switchT > 0 ? Math.sin(Math.PI * switchT / SWITCH_TIME) : 0;
   if (out){ _t.x += 0.12 * out; _t.z += 0.08 * out; }
-  roundShoulder(saberPose.hand, _t, k, 1);
-  if (wd) slerpDir(saberPose.blade, wd, Math.min(1, dt * 30), saberPose.blade);
+  const w = blocking || !(dt > 0) ? 0 : spring ? Math.min(HANDS.w, HANDS.per * rate) : saberPose.ride > 0 ? HANDS.per * rate : 0;
+  saberPose.ride = spring ? HANDS.after : Math.max(0, saberPose.ride - dt);
+  saberPose.sprung = w > 0; saberPose.soft += ((spring ? HANDS.soft : 0) - saberPose.soft) * Math.min(1, dt * 14);
+  if (w) swingTo(saberPose.hand, saberPose.vh, _t, dt, w, 1); else roundShoulder(saberPose.hand, _t, k, 1);
+  if (w && !wd && !out && !dw) springTo(saberPose.blade, saberPose.vb, g.blade, dt, w).normalize();
+  else if (wd) slerpDir(saberPose.blade, wd, Math.min(1, dt * 30), saberPose.blade);
   else slerpDir(saberPose.blade, out ? _ax.copy(g.blade).addScaledVector(OUTX, SWITCH_OUT * out).normalize() : dw ? tipDrift(g.blade, d1 - 0.7, dw) : g.blade, k, saberPose.blade);
   saberPose.pole.lerp(g.pole, k).normalize();
-  saberPose.two += ((g.two ? 1 : 0) - saberPose.two) * Math.min(1, dt * 14 * slow);
+  saberPose.asks = g.two ? 1 : 0; const onIt = g.two && !(w && saberPose.shut) ? 1 : 0;   // (no way to the hilt for it just now: it doesn't set off)
+  if (w){ const c = HANDS.two, e = Math.exp(-c * dt), x = saberPose.two - onIt, j = (saberPose.vtwo + c * x) * dt; saberPose.two = Math.min(1, Math.max(0, onIt + (x + j) * e)); saberPose.vtwo = (saberPose.vtwo - j * c) * e; }
+  else { saberPose.two += (onIt - saberPose.two) * Math.min(1, dt * 14 * slow); saberPose.vtwo = 0; }
   // a guard can rest its free hand while idle and bring it up as soon as the hero moves (offMove) or a fight is on (offFight)
   const gO = offGuard(held, grip, form, G0, g);   // (Jar'Kai with the hands in different grips)
   const off = (sway.fight && gO.offFight) || (sway.moving && gO.offMove) || gO.off;
   if (off){
     _p.copy(off.hand); if (dw){ _p.y += Math.sin(d2) * 0.016 * dw; _p.x += Math.cos(d2 * 0.6) * 0.012 * dw; } if (sway.off){ const so = sway.off * off.sway; _p.z += so; _p.y += Math.abs(so) * 0.3; }
-    roundShoulder(saberPose.off, _p, Math.min(1, dt * 8 * rate), -1); saberPose.offPole.lerp(off.pole, k).normalize();
+    if (w) swingTo(saberPose.off, saberPose.vo, _p, dt, w, -1); else roundShoulder(saberPose.off, _p, Math.min(1, dt * 8 * rate), -1);
+    saberPose.offPole.lerp(off.pole, k).normalize();
   }
-  if (dualIn(held)){ slerpDir(saberPose.offBlade, gO.offBlade ? (dw ? tipDrift(gO.offBlade, d2 - 0.7, dw) : gO.offBlade) : mirror(saberPose.blade, _mo), k, saberPose.offBlade); saberPose.offLive = false; }
+  if (dualIn(held) && w && !dw && gO.offBlade){ springTo(saberPose.offBlade, saberPose.vob, gO.offBlade, dt, w).normalize(); saberPose.offLive = false; }
+  else if (dualIn(held)){ slerpDir(saberPose.offBlade, gO.offBlade ? (dw ? tipDrift(gO.offBlade, d2 - 0.7, dw) : gO.offBlade) : mirror(saberPose.blade, _mo), k, saberPose.offBlade); saberPose.offLive = false; }
+  saberPose.whirl += ((over && g.whirl || 0) - saberPose.whirl) * Math.min(1, dt * 30);
   saberPose.palm += ((g.palm && off === g.off ? g.palm : 0) - saberPose.palm) * Math.min(1, dt * 8);
   saberPose.gaze += ((g.gaze || 0) - saberPose.gaze) * Math.min(1, dt * 9 * rate);
   saberPose.sink += ((g.sink || 0) - saberPose.sink) * Math.min(1, dt * 8 * rate);
@@ -299,9 +321,12 @@ export function guardPose(dt, R, held, grip, form, blocking, sway, over = null, 
    the arm folds up on itself there and its elbow is thrown from one side to the other. On its way (`k` of it this frame) it keeps this far off (chest space), or
    as near as the hold it is going to; one that is nearer already comes away from there bit by bit */
 const FOLDED = 0.34;
-function roundShoulder(p, to, k, side){
-  _w.set(DIM.shX * side, DIM.shY, 0);
-  const least = Math.min(FOLDED, _w.distanceTo(to), _w.distanceTo(p) + 0.04), d = _s.subVectors(p.lerp(to, k), _w).length();
+const shoulderAt = side => _w.set(DIM.shX * side, DIM.shY, 0);
+function roundShoulder(p, to, k, side){ const from = shoulderAt(side).distanceTo(p); offShoulder(p.lerp(to, k), to, from, side); }
+function swingTo(p, v, to, dt, w, side){ const from = shoulderAt(side).distanceTo(p); offShoulder(springTo(p, v, to, dt, w), to, from, side); }
+function offShoulder(p, to, from, side){
+  shoulderAt(side);
+  const least = Math.min(FOLDED, _w.distanceTo(to), from + 0.04), d = _s.subVectors(p, _w).length();
   if (d >= least) return;
   _s.x += side * 0.04; p.copy(_w).addScaledVector(_s.normalize(), least);
 }
@@ -405,8 +430,13 @@ function offFloor(R, h, d, far, rev, much = 1){
    middle the way out is suddenly the other side. The turn-out is carried from one side to the other over a few frames
    (CLEAR_RATE, as much as it may change in a second) instead of on one; anything slower goes through untouched. */
 const CLEAR_RATE = 36;
-function clearEase(was, blade, out, dt){
-  _s.subVectors(out, blade).sub(was);
+function clearEase(was, blade, out, dt, v){
+  _s.subVectors(out, blade);
+  if (saberPose.sprung && dt > 0){   // (in a jump, a step or a flip: by a spring, as the hands go. What it is late by, the hilt turns in the fist: anim/bladeclear.js)
+    const w = HANDS.clear, e = Math.exp(-w * dt); _w.subVectors(was, _s); _wd.copy(v).addScaledVector(_w, w).multiplyScalar(dt);
+    was.copy(_s).addScaledVector(_w.add(_wd), e); v.addScaledVector(_wd, -w).multiplyScalar(e); out.copy(blade).add(was).normalize(); return;
+  }
+  v.set(0, 0, 0); _s.sub(was);
   const d = _s.length(), most = CLEAR_RATE * dt;
   if (d > most) _s.multiplyScalar(most / d);
   was.add(_s); out.copy(blade).add(was).normalize();
@@ -1097,6 +1127,12 @@ export function deflectPose(dt, R, held, grip, form, d){
     const low = tired * easeOut(k / 0.3);
     saberPose.hand.y -= TIRE_YOURS.sag.hand * low; saberPose.blade.y -= TIRE_YOURS.sag.tip * low; saberPose.blade.normalize();
   }
+  const jar = staggerK();   // a heavy blow on it: the blade is knocked over the way it was going, and comes back (jedi/stagger.js)
+  if (jar > 0){
+    const J = STAGGER.look, side = Math.sign(saberPose.blade.x) || 1;
+    saberPose.hand.x += J.hand[0] * side * jar; saberPose.hand.y += J.hand[1] * jar;
+    saberPose.blade.x += J.tip * side * jar; saberPose.blade.normalize();
+  }
   // a catch turned into a twirl (data/poses.js DEFLECT_SPINS): the blade wheels once about the hand and is on the
   // catch's line again by the flick. Anticipated, the half turn to the bottom of the wheel is done at the landing (the
   // blade sweeping through it at speed) and the rest follows. The reverse grip keeps its blade along the forearm.
@@ -1161,10 +1197,12 @@ function poseArms(R, held, offFree, dt){
     const d = to - r.rotation.x, st = GRIP_TURN * dt;
     r.rotation.x = Math.abs(d) <= st ? to : r.rotation.x + Math.sign(d) * st;
   }
-  if (dt > 0){ saberPose.vh.subVectors(saberPose.hand, saberPose.wasH).divideScalar(dt); saberPose.vb.subVectors(saberPose.blade, saberPose.wasB).divideScalar(dt); saberPose.wasH.copy(saberPose.hand); saberPose.wasB.copy(saberPose.blade); }
+  if (dt > 0){ saberPose.vh.subVectors(saberPose.hand, saberPose.wasH).divideScalar(dt); saberPose.vb.subVectors(saberPose.blade, saberPose.wasB).divideScalar(dt); saberPose.wasH.copy(saberPose.hand); saberPose.wasB.copy(saberPose.blade);
+    saberPose.vo.subVectors(saberPose.off, saberPose.wasO).divideScalar(dt); saberPose.vob.subVectors(saberPose.offBlade, saberPose.wasOb).divideScalar(dt); saberPose.wasO.copy(saberPose.off); saberPose.wasOb.copy(saberPose.offBlade); }
   R.chest.rotation.y = saberPose.twist + follow(R, held, dt);
   saberPose.armsRig = R;   // (this rig's arms were solved here this frame: anim/inertia.js leaves them be)
   saberPose.offRig = null;
+  R.armR.soft = R.armL.soft = saberPose.far > 0 ? 0 : saberPose.soft;
   R.armR.quick = saberPose.far > 0 ? poseNow() : -1; R.armL.quick = saberPose.far > 0 && saberPose.offPlan ? poseNow() : -1;   // (in a cut the arms go by their plan)
   const staff = !!(r && r.userData.staff);
   // the trunk the arms keep clear of, for this hero's build (model/index.js): the Jedi's, or the Mando's with the Darksaber
@@ -1174,7 +1212,7 @@ function poseArms(R, held, offFree, dt){
   keepClear(_ch, _cd.copy(_cb), staff);
   saberPose.past = saberPose.far > 0 ? 1 : Math.max(0, saberPose.past - dt / FLOOR.after);
   if (staff || saberPose.past > 0){ R.chest.updateWorldMatrix(true, false); offFloor(R, _ch, _cd, staff, !!r && Math.abs(r.rotation.x) < Math.PI / 2, staff ? 1 : saberPose.past); }
-  clearEase(saberPose.clear, _cb, _cd, dt);
+  clearEase(saberPose.clear, _cb, _cd, dt, saberPose.vc);
   girdle(R.armR, _w0.copy(_ch).add(saberPose.room), dt);
   { const tw = dualIn(held) ? 0 : saberPose.two * saberPose.reach; girdle(R.armL, _w1.copy(saberPose.off).lerp(_w0.addScaledVector(_cd, staff ? -STAFF.off : -0.15), tw), dt); }
   // ROOM FOR THE OFF ARM: with both hands on the hilt out on the weapon side, the off arm has to reach right across the
@@ -1195,10 +1233,13 @@ function poseArms(R, held, offFree, dt){
   // finish does, and takes it again on the way back (saberPose.reach, eased; the staff's hands never let go).
   const dual = dualIn(held);
   if (saberPose.far > 0) holdIn(_ch, _cd, dual ? 0 : saberPose.two, R.armR.sh.position, R.armL.sh.position, R.armR.wr.userData._fistOff || FIST0, R.armL.wr.userData._fistOff || FIST0, saberPose.far, staff ? STAFF.off : 0.15);
-  roomFor(R, _ch, _cd, dual ? 0 : saberPose.two, staff, R.armR, _room);
-  const blocked = !ROOM.ok && saberPose.two > 0.01 && !dual && !staff && !saberPose.far;   // (…but not in a cut: a hold taken for it is kept)
+  // (in a jump, a step or a flip it is asked before the hand sets off, and while it is on its way: a hand that goes for the hilt and turns back halfway flinches)
+  const early = saberPose.sprung && saberPose.asks, both = dual ? 0 : early ? 1 : saberPose.two;
+  roomFor(R, _ch, _cd, both, staff, R.armR, _room);
+  const blocked = !ROOM.ok && both > 0.01 && !dual && !staff && !saberPose.far;   // (…but not in a cut: a hold taken for it is kept)
   if (blocked) roomFor(R, _ch, _cd, 0, staff, R.armR, _room);
-  saberPose.reach += ((blocked ? 0 : 1) - saberPose.reach) * Math.min(1, dt * (blocked ? 26 : 12));
+  saberPose.shut = blocked;
+  saberPose.reach += ((blocked && !early ? 0 : 1) - saberPose.reach) * Math.min(1, dt * (blocked ? 26 : 12));
   roomEase(saberPose.room, _room, dt);
   _ch.add(saberPose.room);
   // the weapon arm: the fist (the hilt's hold) on the pose's hand point, the wrist turned to aim the blade
@@ -1210,7 +1251,7 @@ function poseArms(R, held, offFree, dt){
     const rev = r ? 1 - Math.abs(r.rotation.x) / Math.PI : 0;
     _aim.copy(_cd);
     if (rev > 0.01 && reverseWrist(R, _aim, rev)) keepClear(_t.copy(_ch), _aim, staff);
-    holdAim(R.chest, R.armR.wr, held.node, bladeAxis(held, _ax), _aim, rest, null, null, saberPose.far > 0 ? SWORD_WRIST : WRIST_LIMITS, undefined, saberPose.far > 0 ? WRIST_SNAP : WRIST_RATE);
+    holdAim(R.chest, R.armR.wr, held.node, bladeAxis(held, _ax), _aim, rest, null, null, saberPose.far > 0 ? SWORD_WRIST : WRIST_LIMITS, undefined, saberPose.far > 0 ? WRIST_SNAP : WRIST_RATE * (1 - WHIRLED * saberPose.whirl));
   }, 1, true);
   swordArm();
   if (!offFree) return;
@@ -1237,7 +1278,7 @@ function poseArms(R, held, offFree, dt){
     const cut = saberPose.far > 0;
     _mb.copy(saberPose.offBlade);
     keepClear(_t, _mb);   // (the body column is symmetric: the same test keeps the off blade out of it)
-    clearEase(saberPose.offClear, saberPose.offBlade, _mb, dt);
+    clearEase(saberPose.offClear, saberPose.offBlade, _mb, dt, saberPose.voc);
     if (cut) holdIn(_t, _mb, 0, R.armL.sh.position, null, R.armL.wr.userData._fistOff || FIST0, null, saberPose.far, 0);
     // (Jar'Kai's off blade cuts on an arc shifted across from the lead's, which can carry its fist right across the
     // chest: it may be brought further out than the lead's)
@@ -1402,6 +1443,7 @@ function dualSwing(A, k, style, sw, held){
 }
 
 const REV_ALONG = 0.12;   // the most the reverse blade may point on along the forearm (dot of blade and elbow → wrist)
+const REV_KEEP = 0.35;    // out of a cut: how much the side of the arm it stood out on a frame ago counts
 const _dn = new THREE.Vector3(), _el = new THREE.Vector3(), _wr = new THREE.Vector3(), _fa = new THREE.Vector3(), _mi = new THREE.Matrix4();
 function reverseWrist(R, d, rev, arm = R.armR, side = 1){
   R.chest.updateWorldMatrix(true, false);
@@ -1411,8 +1453,9 @@ function reverseWrist(R, d, rev, arm = R.armR, side = 1){
   const f = _fa.subVectors(_wr, _el);
   if (f.lengthSq() < 1e-6) return false;
   f.normalize();
-  const along = d.dot(f);
-  if (along <= REV_ALONG) return false;
+  const along = d.dot(f), was = arm.wr.userData._revOut || (arm.wr.userData._revOut = { t: -1e9, now: new THREE.Vector3(), last: new THREE.Vector3() }), t = poseNow();
+  if (was.t !== t){ if (t - was.t < 100) was.last.copy(was.now); else was.last.set(0, 0, 0); was.t = t; was.now.set(0, 0, 0); }   // (the side it stood out on a frame ago)
+  if (along <= REV_ALONG){ was.now.copy(d).addScaledVector(f, -along); return false; }
   d.addScaledVector(f, -(along - REV_ALONG) * rev);
   /* IN A CUT the blade goes from trailing the fist to leading it, and by the short way it would pass dead along the
      forearm: with that taken off it flicked from one side of the arm to the other in a frame. What is taken off is
@@ -1421,9 +1464,12 @@ function reverseWrist(R, d, rev, arm = R.armR, side = 1){
     _dn.set(side * 0.35, -1.07, 0.1); _dn.addScaledVector(f, -_dn.dot(f)).normalize();
     d.addScaledVector(_dn, (along - REV_ALONG) * rev * saberPose.roll);
   }
+  /* OUT OF A CUT too (a blade let down off the shoulder as he lands and runs on): with next to nothing left to stand out by, it keeps to
+     the side of the arm it was on, and goes round to the other as that one grows, not from the one to the other in a frame */
+  else if (was.last.lengthSq() > 1e-4){ _dn.copy(was.last).addScaledVector(f, -was.last.dot(f)); if (_dn.lengthSq() > 1e-4) d.addScaledVector(_dn.normalize(), REV_KEEP * rev); }
   // a blade asked to point dead along the forearm has no side left to stand out on: hook it out to the weapon side
   if (d.lengthSq() < 0.04){ d.set(side, -0.2, 0.3); d.addScaledVector(f, -d.dot(f)); }
-  d.normalize();
+  d.normalize(); was.now.copy(d).addScaledVector(f, -d.dot(f));
   return true;
 }
 

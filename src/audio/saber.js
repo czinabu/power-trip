@@ -12,11 +12,15 @@
 
 import { play, tooSoon, duck, place } from './engine.js';
 import { hit } from './hits.js';
-import { G, isGunner, shared } from '../state.js';
+import { G, isGunner, shared, player } from '../state.js';
 import { rand } from '../utils.js';
 import { FORM_FAMILY } from '../data/foe-forms.js';
-import { woodOn } from '../game/wood.js';
+import { woodOn, vibroOn, asked } from '../game/wood.js';
 import * as WOOD from './wood.js';   // (every sound below hands over to it while the blades are wooden)
+import * as STEEL from './steel.js';
+
+// is this sound a vibrosword's? Your own blade's is played with no place, or right where you stand (`near`); anybody else's is theirs
+const vibro = (pos, near) => vibroOn() && (asked() || !pos || !!near && Math.hypot(pos.x - player.group.position.x, pos.z - player.group.position.z) < near);
 
 // every blade sound plays on the saber bus (engine.js) unless it asks for the clash bus, which feeds the saber bus too
 const T = o => play(Object.assign({}, o, { bus: o.bus || 'saber' }));
@@ -154,6 +158,7 @@ function bladePunch(pos, at, k, crack){
    (o.second: the staff's far end, or Jar'Kai's second saber: no group layers, its group's already sounded) */
 export function ignite(kind, o = {}){
   if (woodOn()){ if (!o.second) WOOD.draw(o.pos, true, o.at); return; }
+  if (vibro(o.pos)){ if (!o.second) STEEL.draw(o.pos, true, o.at); return; }
   const full = !!o.full, dark = kind === 'dark', pos = o.pos, at = o.at || 0, g = (o.g ?? 1) * (full ? 0.6 : 0.42);
   const fam = familyOf(kind), F = IGNITE_FAMILY[fam], ri = F.rise * (full ? 1.25 : 1) * rand(0.92, 1.08), br = F.bright;
   const p = (HUM_PITCH[kind] || SABER_PITCH) * rand(0.98, 1.02), up = (full ? 0.2 : 0.15) * ri;
@@ -196,6 +201,7 @@ export function ignite(kind, o = {}){
    loud from the instant it's pressed; o.short: a form change's quick one. */
 export function retract(kind, o = {}){
   if (woodOn()){ if (!o.second) WOOD.draw(o.pos, false, o.at); return; }
+  if (vibro(o.pos)){ if (!o.second) STEEL.draw(o.pos, false, o.at); return; }
   const full = !!o.full, dark = kind === 'dark', pos = o.pos, at = o.at || 0, g = (o.g ?? 1) * (full ? 0.75 : 0.55);
   const fam = familyOf(kind), F = IGNITE_FAMILY[fam], br = F.bright, dr = (dark ? 0.45 : 0.15) + F.drive;
   // timed to the blade itself (fx/trail.js EXT.down: it's gone in ~0.26 s), so the whole thing lands as you press it
@@ -258,6 +264,7 @@ export function retract(kind, o = {}){
 /* a form change: the blade drops and lights again in its new form's colour (fx/trail.js reigniteBlade) */
 export function reignite(kind, from){
   if (woodOn()) return WOOD.swing(1.1, 0.7, { g: 0.6 });   // (nothing to light again: the stick turned over in the hand)
+  if (vibro()) return STEEL.swing(1.1, 0.7, { g: 0.6 });
   retract(from || 'niman', { short: true, g: 0.75 });
   ignite(kind, { at: 0.085, g: 0.85 });
 }
@@ -274,6 +281,7 @@ export function reignite(kind, from){
    o.rise: the pass's peak pitch ratio (a heavy cut's charge sinks it below 1: chargeRelease) · o.fam: the form's group */
 export function swing(p, len, dark, o = {}){
   if (woodOn()) return WOOD.swing(p, len, o);
+  if (vibro(o.pos)) return STEEL.swing(p, len, o);
   const pos = o.pos, at = o.at || 0, air = o.air ?? 1, gain = o.g ?? 1, fam = o.fam;
   p *= rand(0.96, 1.04) * SABER_PITCH; len *= rand(0.88, 1.12);
   const d = 0.22 * len, mid = d * rand(0.4, 0.55);   // the pass: approaching until `mid`, leaving after
@@ -309,6 +317,7 @@ export function swing(p, len, dark, o = {}){
      niman  a smooth whisper of wind through a sweeping phaser-like band */
 export function formSwing(v, pos, form, o = {}){
   if (woodOn()){ WOOD.swing(v.p, v.len, { pos, air: v.air }); if (v.flick) WOOD.swing(v.p * 1.12, v.len * 0.55, { pos, at: 0.09, air: 0.6 }); return; }
+  if (vibro(pos)){ STEEL.swing(v.p, v.len, { pos, air: v.air }); if (v.flick) STEEL.swing(v.p * 1.12, v.len * 0.55, { pos, at: 0.09, air: 0.6 }); return; }
   const fam = FORM_FAMILY[form] || (form ? 'niman' : null), len = v.len * rand(0.9, 1.1);
   const drive = Math.max(fam === 'power' ? 0.35 + len * 0.3 : v.drive || 0, o.drive || 0);
   swing(v.p, v.len, false, { pos, air: v.air, drive, fam, rise: o.rise });
@@ -342,12 +351,14 @@ export function formSwing(v, pos, form, o = {}){
    The form still voices the swing (FORM_SOUND, its group's colour); its group colours the riser (director.js). */
 export function chargeFull(pos){
   if (woodOn()) return WOOD.creak(pos, false);
+  if (vibro(pos)) return STEEL.grind(pos, true);
   N({ pos, g: 0.08, a: 0.0005, d: 0.012, filt: { type: 'highpass', f: 4200 }, drive: 0.9, pri: 2 });
   T({ pos, type: 'square', f: 5200, f2: 2600, g: 0.022, a: 0.0005, d: 0.02, filt: { type: 'highpass', f: 2400 }, pri: 2 });
   crackle(pos, 2, 0.04, 0.03);
 }
 export function chargeRelease(form, c, pos){
   if (woodOn()) return WOOD.swing((FORM_SOUND[form] || FORM_SOUND.niman).p * (1.05 - 0.3 * c), 1.1 + 0.3 * c, { pos, air: 1.1 + 0.5 * c });
+  if (vibro(pos)) return STEEL.swing((FORM_SOUND[form] || FORM_SOUND.niman).p * (1.05 - 0.3 * c), 1.1 + 0.3 * c, { pos, air: 1.1 + 0.5 * c });
   c = Math.max(0, Math.min(1, c));
   const v = FORM_SOUND[form], semis = 3 - 8 * c, rise = Math.pow(2, semis / 12);
   if (v) formSwing(v, pos, form, { rise, drive: c * c * 0.85 });
@@ -383,6 +394,7 @@ export function chargeRelease(form, c, pos){
 export function clash(pos, big, form, pew = 1, lenK = 1, ring = 1){   // ring: × the arc's and the surge's pitch
     // pew: how loud its blaster "pyew" (an ignition's is subtle); lenK: stretch it
   if (woodOn()) return WOOD.clash(pos, big, FORM_SOUND[form || G.stance] || FORM_SOUND.niman, ring);
+  if (vibro(pos, 2.4)) return STEEL.clash(pos, big);
   form = form || (!isGunner() ? G.stance : null);   // (no form named: the hero's own blade)
   const v = FORM_SOUND[form] || FORM_SOUND.niman, dm = v.damp, k = (big ? 1.3 : 1) * rand(0.86, 1.06);
   const hp = (HUM_PITCH[form] || SABER_PITCH) * rand(0.94, 1.06) * ring, len = (big ? 0.42 : 0.28) * Math.min(1.3, dm) * rand(0.65, 1.5) * lenK;   // short spits to long tearing ones
@@ -426,6 +438,7 @@ export function clash(pos, big, form, pew = 1, lenK = 1, ring = 1){   // ring: �
    and the spits of what it cut (stuff: data/matter.js). No metal ring and no blaster "pyew": those belong to blade meeting blade. big: a heavy blow. */
 export function cut(pos, big, form, stuff){
   if (woodOn()) return WOOD.cut(pos, big, stuff);
+  if (vibro(pos, 2.8)) return STEEL.cut(pos, big, stuff);
   form = form || (!isGunner() ? G.stance : null);
   const v = FORM_SOUND[form] || FORM_SOUND.niman, k = (big ? 1.3 : 1) * rand(0.88, 1.06);
   const hp = (HUM_PITCH[form] || SABER_PITCH) * rand(0.95, 1.05), len = (big ? 0.26 : 0.17) * Math.min(1.25, v.damp) * rand(0.85, 1.2);
@@ -445,6 +458,7 @@ export function cut(pos, big, form, stuff){
    sizzling scrape keeps hissing while the blade stays in it: stone spits grit, metal runs, ice steams (stuff) */
 export function wall(pos, first, dark, stuff){
   if (woodOn()) return WOOD.wall(pos, first, stuff);
+  if (vibro(pos, 3)) return STEEL.wall(pos, first, stuff);
   if (first){
     N({ pos, g: 0.09, a: 0.001, d: 0.05, filt: { type: 'highpass', f: 2000 }, drive: 0.7, pri: 2 });
     T({ pos, type: 'sawtooth', f: rand(110, 140) * (dark ? 0.7 : 1), f2: 60, g: 0.05, d: 0.16, fm: { r: 3.7, i: 2, i2: 0.1 },
@@ -489,6 +503,7 @@ export function deflect(pos){
    (big = a surge bearing down, or a press of yours heaving the blade); snap: the bind breaking apart. */
 export function lockArc(pos, big){
   if (woodOn()) return WOOD.creak(pos, big);
+  if (vibro(pos, 2.4)) return STEEL.grind(pos, big);
   const k = big ? 1.4 : 1;
   N({ pos, g: 0.08 * k, a: 0.001, d: 0.03, filt: { type: 'bandpass', f: rand(1800, 4200), q: 0.8 }, drive: 0.9, pri: big ? 2 : 0 });
   T({ pos, type: 'sawtooth', f: rand(90, 160), f2: rand(50, 70), g: 0.05 * k, a: 0.002, d: rand(0.06, 0.12) * k,
@@ -497,6 +512,7 @@ export function lockArc(pos, big){
 }
 export function lockSnap(pos){
   if (woodOn()) return WOOD.snap(pos);
+  if (vibro(pos, 2.4)) return STEEL.clash(pos, true);
   N({ pos, g: 0.15, a: 0.0006, d: 0.03, filt: { type: 'highpass', f: 1800 }, drive: 0.95, pri: 2 });
   T({ pos, type: 'sawtooth', f: 260, f2: 60, g: 0.06, a: 0.001, d: 0.12, fm: { r: 2.7, i: 4, i2: 0.2 }, filt: { type: 'bandpass', f: 1800, q: 0.9 }, drive: 0.7 });
   crackle(pos, 4, 0.18, 0.035, 0.02);

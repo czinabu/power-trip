@@ -16,7 +16,7 @@ import { floorAt } from './gait.js';
 import { turnOnBall, ease } from './jedi-feet.js';
 
 const C = CUT_FEET.run, S = 1.18, BALL = 0.13, LEG = (DIM.thigh + DIM.shin) * 0.975 * S;
-const _h = new THREE.Vector3(), _z = new THREE.Vector3(), _f = {}, _to = { x: 0, y: 0, z: 0, q: 0 };
+const _h = new THREE.Vector3(), _z = new THREE.Vector3(), _w = new THREE.Vector3(), _f = {}, _to = { x: 0, y: 0, z: 0, q: 0 };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /* The cut he is throwing on the run, or null: the way he goes, what is left before the blade lands (`left` s, `ground` m), and
@@ -60,7 +60,7 @@ export function cutStride(F, R, dt, vis, W){
   const yaw = Math.atan2(_z.x, _z.z), way = Math.atan2(W.dx, W.dz), on = wrap(way - yaw), points = yaw + (Math.cos(on) > -0.2 ? clamp(on, -C.toe, C.toe) : clamp(wrap(on + Math.PI), -C.toe, C.toe));
   F.feet.forEach((f, i) => {
     const p = (g.cyc + i * 0.5) % 1, D = g.dutyF[i], floor = floorAt(f.at.x, f.at.z, i);
-    if (first){ f.air = !!f.step || p >= D; if (f.air) off(f, g, i, Math.max(p, D), p, W, yaw); f.step = null; f.ball = 0; }
+    if (first){ f.air = !!f.step || p >= D; if (f.air) off(f, g, i, Math.max(p, D), p, W, yaw); f.late = f.air && p > C.late; f.step = null; f.ball = 0; }
     const down = f.air && p < D && f.was >= D;   // (he sets it down: here it stays)
     // off the floor once no leg reaches it, or at the end of its step if the other one is down by then
     const left = -((f.at.x - _h.x) * W.dx + (f.at.z - _h.z) * W.dz);
@@ -78,8 +78,10 @@ export function cutStride(F, R, dt, vis, W){
     if (W.x || W.z){ const k = Math.min(1, Math.max(most, Math.hypot(_to.x - _h.x, _to.z - _h.z)) / Math.max(1e-3, d)); _to.x = _h.x + tx * k; _to.z = _h.z + tz * k; }
     f.q = _to.q + (f.q0 - _to.q) * (1 - ease(Math.max(u * 4, f.fade))); f.yaw = f.yaw0 + wrap(points - f.yaw0) * ease(u * 1.4);
     const c = Math.cos(yaw - f.hy), s = Math.sin(yaw - f.hy), ox = f.ox * c + f.oz * s, oz = f.oz * c - f.ox * s, up = f.q > 0 ? BALL * S * Math.sin(f.q) : 0, k = f.q > 0 ? BALL * S * (1 - Math.cos(f.q)) : 0;
-    f.at.set(_to.x + ox * e - Math.sin(f.yaw) * k, 0, _to.z + oz * e - Math.cos(f.yaw) * k); f.at.y = floorAt(f.at.x, f.at.z, i) + (down ? 0 : Math.max(0, _to.y + f.oy * e - up));
-    if (down) f.air = false;
+    _w.copy(f.at); f.at.set(_to.x + ox * e - Math.sin(f.yaw) * k, 0, _to.z + oz * e - Math.cos(f.yaw) * k); f.at.y = floorAt(f.at.x, f.at.z, i) + (down ? 0 : Math.max(0, _to.y + f.oy * e - up));
+    // (out of a step or a dash it was all but down already: it comes down there, not in two frames where the stride would have had it)
+    if (f.late){ const x = f.at.x - _w.x, z = f.at.z - _w.z, k = C.put * dt / Math.max(1e-6, Math.hypot(x, z)); if (k < 1){ f.at.x = _w.x + x * k; f.at.z = _w.z + z * k; } }
+    if (down) f.air = f.late = false;
   });
   F.want = F.feet.map(f => f.at); F.yaws = F.feet.map(f => f.yaw); F.face = player.faceYaw;
 }

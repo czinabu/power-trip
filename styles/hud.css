@@ -646,6 +646,10 @@ body.pic-on #hud>:is(#xh,#reticle,#waypoint),body.pic-on #threats{opacity:0 !imp
 @keyframes csMark{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 #cutscene .cs-skip{position:absolute;right:3vw;top:calc(var(--bars,11vh) * .5);transform:translateY(-50%);font-size:12px;letter-spacing:.04em;color:rgba(230,240,255,.55)}
 #cutscene .cs-skip b{color:rgba(230,240,255,.85);font-weight:600}
+/* your turn to light your blade, in a duel's entrance: the key and the word, low in the middle */
+#cutscene .cs-draw{position:absolute;left:50%;bottom:calc(var(--bars,11vh) + 4vh);transform:translateX(-50%);font-size:clamp(15px,1.25vw,20px);color:rgba(230,240,255,.92);text-shadow:0 1px 6px #000,0 0 2px #000;opacity:0;transition:opacity .18s}
+#cutscene .cs-draw b{display:inline-block;min-width:1.7em;padding:.14em .45em;margin-right:.45em;text-align:center;font-weight:600;color:#fff;background:rgba(8,11,18,.62);border:1px solid rgba(230,240,255,.5);border-radius:5px}
+#cutscene .cs-draw.on{opacity:1}
 #cutscene .cs-ring{width:18px;height:18px;vertical-align:-5px;margin-right:8px;transform:rotate(-90deg);opacity:.75;transition:opacity .15s,transform .15s}
 #cutscene .cs-ring circle{fill:none;stroke-width:2.4}
 #cutscene .cs-ring .bg{stroke:rgba(230,240,255,.25)}

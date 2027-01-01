@@ -3,6 +3,7 @@
 // A STAGE is a place a hero's clips are shot: map (GAME.mapLevels), at [x, z, degrees they face], and the usual camera.
 // A CLIP: hero, stage, secs, and
 //   kit      the sandbox kit rows switched on (data/sandbox.js); every other row is off · form / weapon what is in hand
+//   level    the Force Level that brings the Jedi this power (data/store.js `force`): as grand and as strong as it is when the card comes up, and no more
 //   look     customizer picks for this clip alone (data/customize.js) · squad how many clones, squadAt where [side, ahead]
 //   foes     [type, side, ahead, { live: fights back, hp }] : side is metres to the hero's right, ahead metres in front
 //   do       [frame, what] at 60 frames a second: 'tap:c' or 'tap:c:20' (held 20 frames), 'down:space' / 'up:space' (lmb and
@@ -31,19 +32,19 @@ const rank = (legion, kit = 'phase2', kama = 'none') => ({ helmet: kit, shoulder
 
 export const CLIPS = {
   // ---------------- the Jedi ----------------
-  pull:    { hero: 'jedi', stage: 'refuge', secs: 2, kit: ['pull'], foes: [['grunt', 0, 9]], do: [[14, 'tap:c']] },
-  grasp:   { hero: 'jedi', stage: 'refuge', secs: 3.4, kit: ['pull'], foes: [['grunt', 0, 6], ['grunt', -4.5, 6.5], ['grunt', -5.6, 5.2]], do: [[8, 'down:c'], [60, 'turn:42:30'], [120, 'up:c'], [124, 'tap:f']], cam: [4.6, 2.3, -4.4], aim: [-1.6, 1.4, 3.4], fov: 44 },
-  jump:    { hero: 'jedi', stage: 'field', secs: 3.4, kit: ['fj', 'slam'], foes: [['grunt', 0, 15], ['grunt', -1.9, 13.8], ['grunt', -1.7, 16.4]], do: [[0, 'down:w'], [16, 'down:space'], [60, 'up:w'], [104, 'tap:lmb'], [112, 'up:space']], ...travel },   // the leap, and the Dive Strike out of it
-  path:    { hero: 'jedi', stage: 'refuge', at: [-8.5, -12.5, 90], secs: 3.4, kit: ['path'], foes: [['grunt', -0.8, 20], ['grunt', 0.9, 21]], do: [[8, 'tap:f'], [9, 'down:w'], [104, 'tap:e'], [150, 'up:w']], cam: [8.5, 2.2, -1.5], aim: [0, 2, 2.2], follow: [1, 0.7], fov: 46 },   // (from the cracked ground: world/routes.js)
-  throw:   { hero: 'jedi', stage: 'refuge', secs: 2.4, kit: ['throw'], foes: three, do: [[8, 'down:rmb'], [14, 'tap:lmb'], [24, 'up:rmb']] },
-  barrier: { hero: 'jedi', stage: 'refuge', secs: 3.6, kit: ['barrier'], foes: [['blaster', -3, 8.5, { live: 1 }], ['blaster', -0.9, 9.6, { live: 1 }], ['blaster', 1.2, 9.2, { live: 1 }], ['blaster', 3.2, 8.4, { live: 1 }]], do: [[10, 'tap:v'], [146, 'tap:v']], ...far },
-  jslam:   { hero: 'jedi', stage: 'refuge', secs: 2.4, kit: ['slam'], foes: [['grunt', -1.4, 5], ['grunt', 0.2, 5.8], ['grunt', 1.6, 5]], do: [[10, 'tap:x']], ...far, follow: [0.4, 0.3] },
-  mend:    { hero: 'jedi', stage: 'refuge', secs: 2.6, kit: ['mend'], do: [[1, 'hurt:40'], [12, 'tap:x']], ...chest },
-  judge:   { hero: 'jedi', stage: 'refuge', secs: 2.6, kit: ['judge'], foes: three, do: [[10, 'down:r'], [110, 'up:r']] },
-  judgeUp: { hero: 'jedi', stage: 'refuge', secs: 2.8, kit: ['judge', 'judgeUp'], foes: [...three, ['grunt', -3.2, 7.6], ['grunt', 3.2, 8], ['grunt', -0.6, 9]], do: [[10, 'down:r'], [120, 'up:r']], ...far },
-  repulse: { hero: 'jedi', stage: 'refuge', secs: 2.2, kit: ['repulse'], foes: ring, do: [[14, 'tap:r']], ...far },
-  repulseUp: { hero: 'jedi', stage: 'refuge', secs: 2.4, kit: ['repulse', 'repulseUp'], foes: [...ring, ['grunt', -4, 5], ['grunt', 4.4, 5.4], ['grunt', 0.6, 6.6]], do: [[14, 'tap:r']], cam: [6.8, 3.4, -5.2], aim: [0, 1, 2], fov: 46 },
-  grip:    { hero: 'jedi', stage: 'refuge', secs: 3, kit: ['pull', 'graspMulti'], foes: three, do: [[8, 'down:c'], [118, 'up:c'], [122, 'tap:f']], ...far },
+  pull:    { hero: 'jedi', level: 5, stage: 'refuge', secs: 2, kit: ['pull'], foes: [['grunt', 0, 5.5]], do: [[14, 'tap:c']] },   // (a nudge as it comes, so it is filmed come into its strength)
+  grasp:   { hero: 'jedi', level: 5, stage: 'refuge', secs: 3.4, kit: ['pull'], foes: [['grunt', 0, 6], ['grunt', -4.5, 6.5], ['grunt', -5.6, 5.2]], do: [[8, 'down:c'], [60, 'turn:42:30'], [120, 'up:c'], [124, 'tap:f']], cam: [4.6, 2.3, -4.4], aim: [-1.6, 1.4, 3.4], fov: 44 },
+  jump:    { hero: 'jedi', level: 3, stage: 'field', secs: 3.4, kit: ['fj', 'slam'], foes: [['grunt', 0, 15], ['grunt', -1.9, 13.8], ['grunt', -1.7, 16.4]], do: [[0, 'down:w'], [16, 'down:space'], [60, 'up:w'], [104, 'tap:lmb'], [112, 'up:space']], ...travel },   // the leap, and the Dive Strike out of it
+  path:    { hero: 'jedi', level: 7, stage: 'refuge', at: [-8.5, -12.5, 90], secs: 3.4, kit: ['path'], foes: [['grunt', -0.8, 20], ['grunt', 0.9, 21]], do: [[8, 'tap:f'], [9, 'down:w'], [104, 'tap:e'], [150, 'up:w']], cam: [8.5, 2.2, -1.5], aim: [0, 2, 2.2], follow: [1, 0.7], fov: 46 },   // (from the cracked ground: world/routes.js)
+  throw:   { hero: 'jedi', level: 4, stage: 'refuge', secs: 2.4, kit: ['throw'], foes: three, do: [[8, 'down:rmb'], [14, 'tap:lmb'], [24, 'up:rmb']] },
+  barrier: { hero: 'jedi', level: 4, stage: 'refuge', secs: 3.6, kit: ['barrier'], foes: [['blaster', -3, 8.5, { live: 1 }], ['blaster', -0.9, 9.6, { live: 1 }], ['blaster', 1.2, 9.2, { live: 1 }], ['blaster', 3.2, 8.4, { live: 1 }]], do: [[10, 'tap:v'], [146, 'tap:v']], ...far },
+  jslam:   { hero: 'jedi', level: 5, stage: 'refuge', secs: 2.4, kit: ['slam'], foes: [['grunt', -1.4, 5], ['grunt', 0.2, 5.8], ['grunt', 1.6, 5]], do: [[10, 'tap:x']], ...far, follow: [0.4, 0.3] },
+  mend:    { hero: 'jedi', level: 5, stage: 'refuge', secs: 2.6, kit: ['mend'], do: [[1, 'hurt:40'], [12, 'tap:x']], ...chest },
+  judge:   { hero: 'jedi', level: 7, stage: 'refuge', secs: 2.6, kit: ['judge'], foes: three, do: [[10, 'down:r'], [110, 'up:r']] },
+  judgeUp: { hero: 'jedi', level: 10, stage: 'refuge', secs: 2.8, kit: ['judge', 'judgeUp'], foes: [...three, ['grunt', -3.2, 7.6], ['grunt', 3.2, 8], ['grunt', -0.6, 9]], do: [[10, 'down:r'], [120, 'up:r']], ...far },
+  repulse: { hero: 'jedi', level: 7, stage: 'refuge', secs: 2.2, kit: ['repulse'], foes: ring, do: [[14, 'tap:r']], ...far },
+  repulseUp: { hero: 'jedi', level: 10, stage: 'refuge', secs: 2.4, kit: ['repulse', 'repulseUp'], foes: [...ring, ['grunt', -4, 5], ['grunt', 4.4, 5.4], ['grunt', 0.6, 6.6]], do: [[14, 'tap:r']], cam: [6.8, 3.4, -5.2], aim: [0, 1, 2], fov: 46 },
+  grip:    { hero: 'jedi', level: 7, stage: 'refuge', secs: 3, kit: ['pull', 'graspMulti'], foes: three, do: [[8, 'down:c'], [118, 'up:c'], [122, 'tap:f']], ...far },
   // ---------------- the Mandalorian ----------------
   flame:   { hero: 'mando', stage: 'throne', secs: 2.8, kit: ['flame'], foes: [['grunt', -1.2, 4.4], ['grunt', 0.3, 5.2], ['grunt', 1.5, 4.6]], do: [[10, 'down:f'], [36, 'turn:16:26'], [66, 'turn:-26:30'], [110, 'up:f']] },
   dual:    { hero: 'mando', stage: 'throne', secs: 2.4, kit: ['dual'], foes: three, do: [[8, 'down:lmb'], [118, 'up:lmb']] },

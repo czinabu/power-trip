@@ -5,6 +5,9 @@
 
 import { DIM } from '../rig.js';
 
+/* how much further out than on the old hero a blade across her back hangs, for what she wears over her clothes (holster.js) */
+export const HER_BACK = { none: -0.05, hood: 0.025, down: 0.08, up: 0.1 };
+
 /* R: the hero's rig; bones: her joints at rest, at: where each is among them (by name); root: hers, whose `visible` says who is seen. Gives back how big his chest is beside what it was */
 export function herFrame(R, bones, at, root){
   const high = n => { let y = 0; for (let b = bones[at(n)]; b && b !== root; b = b.parent) y += b.position.y; return y; }, long = n => bones[at(n)].position.length();

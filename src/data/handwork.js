@@ -44,7 +44,7 @@ export const HAND_WORDS = {
   lightit: { jedi: 'TELL TAVI TO LIGHT IT', mando: 'LIGHT IT', trooper: 'LIGHT IT' },
   crossit: { jedi: 'CROSS BLADES', mando: 'CROSS BLADES', trooper: 'CROSS BLADES' },
   cutbraid: { jedi: 'CUT THE BRAID', mando: 'CUT IT', trooper: 'CUT IT' },
-  liftstone: { jedi: 'RAISE IT', mando: 'HEAVE IT UP', trooper: 'HEAVE IT UP' },   // (Vael's trials, and the knighting after them: data/knighting.js)
+  liftstone: { jedi: 'RAISE IT', mando: 'HEAVE IT UP', trooper: 'HEAVE IT UP' },   // (Vael's trials: data/knighting.js)
   standup: { jedi: 'RISE', mando: 'RISE', trooper: 'RISE' },
   liftwith: { jedi: 'LIFT IT TOGETHER', mando: 'LIFT IT TOGETHER', trooper: 'LIFT IT TOGETHER' },
   call: { jedi: 'BREACH', mando: 'BLOW IT', trooper: 'CALL THE BREACH' },
@@ -79,6 +79,7 @@ export const HAND_WORDS = {
   three: { jedi: 'THREE', mando: 'THREE', trooper: 'THREE' },
   draw: { jedi: 'DRAW YOUR BLADE', mando: 'DRAW YOUR BLADE', trooper: 'DRAW YOUR BLADE' },   // (the Doorkeepers: data/after-you.js)
   lower: { jedi: 'LOWER THE BLADE', mando: 'LOWER THE BLADE', trooper: 'LOWER THE BLADE' },
+  standby: { jedi: 'STAND NEXT TO HER' }, outblade: { jedi: 'HOLD IT OUT' }, askwait: { jedi: 'HOLD UP YOUR HAND' },   // (The Open Door, for Six: data/door-six.js)
   walkon: { jedi: 'KEEP WALKING', mando: 'KEEP WALKING', trooper: 'KEEP WALKING' },   // (Wick, and the tone: data/open-door.js)
   takerifle: { jedi: 'TAKE THE RIFLE', mando: 'TAKE THE RIFLE', trooper: 'TAKE THE RIFLE' },
   thecall: { jedi: 'GIVE THE CALL', mando: 'GIVE THE CALL', trooper: 'GIVE THE CALL' },

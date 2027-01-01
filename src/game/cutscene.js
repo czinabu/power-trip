@@ -23,7 +23,7 @@ import { JEDI_BOSS, JEDI_DUELS, JEDI_CAST } from '../data/campaign-jedi.js';
 import { storyWords } from './choices.js';
 import { playerPos, stance, fwd, rightV } from '../player/helpers.js';
 import { animatePlayer } from '../player/animation.js';
-import { stowForScene, endSceneDraw, sceneStow, sceneRestore, sceneHands, sceneHandsBack, bladeLit } from '../player/holster.js';
+import { stowForScene, endSceneDraw, sceneStow, sceneRestore, sceneHands, sceneHandsBack, bladeLit, canSceneLight, sceneLight, stepSceneLight, igniteKey } from '../player/holster.js';
 import { syncOffSaber } from '../player/model/weapons.js';
 import { stowFoe, standFoe, drawFoe, stepFoe, endFoe } from './duel-draw.js';
 import { namedForm } from '../enemies/foeform.js';
@@ -55,7 +55,8 @@ import { meetNamed } from './codex.js';
 import { TAUNTS } from '../data/duel-taunts.js';
 import { settleHero, prepScene, blockScene, unblockScene, matesAround, sizeOf, BLOCK, spaceFor, keepApart, heroOff } from './blocking.js';
 import { MUSIC } from '../audio/music.js';
-import { mood } from '../fx/mood-light.js';
+import { mood, heroBladeAt, heroBladeHex } from '../fx/mood-light.js';
+import { keyMeans } from '../engine/rebind.js';
 import { litBlade } from './duel-draw.js';
 import { shipShots, dropShip } from './ship-shots.js';
 import { openingPicture, giantPicture, pictureAt, openFrom, pictureShot, gliding } from './first-picture.js';
@@ -76,6 +77,7 @@ el.innerHTML = '<div class="cs-bar top"></div><div class="cs-bar bot"></div>' +
   '<div class="cs-title"><div class="cs-k"></div><div class="cs-h"></div><div class="cs-p"></div><div class="cs-e"></div></div>' +
   '<div class="cs-line"><div class="cs-who"></div><div class="cs-say"></div></div><div class="cs-mark"><i></i></div>' +
   '<div class="cs-where"></div><div class="cs-goal"><div class="cs-gk">OBJECTIVE</div><div class="cs-gh"></div></div>' +
+  '<div class="cs-draw"></div>' +
   '<div class="cs-skip"><svg class="cs-ring" viewBox="0 0 20 20"><circle class="bg" cx="10" cy="10" r="8"/>' +
   '<circle class="fg" cx="10" cy="10" r="8"/></svg><span class="cs-sk"></span><div class="cs-vote"></div></div>';
 document.body.appendChild(el);
@@ -434,6 +436,30 @@ function aimDetail(s, part){
 const drawShot = () => shot('hero', [Math.PI + 0.42, 2.9, 2.1], [Math.PI + 0.36, 2.6, 2.0], DRAW_BEAT, { on: 'actor', h: 1.98 }, { frame: 3.9, mirror: true, kind: 'draw', draw: true });
 // ...and for one with no blade to draw: the same look as it takes up its fighting stance
 const squareShot = () => ({ ...drawShot(), t: 1.4, draw: false, square: true });
+/* ...AND THEN YOURS: the lens turns round to the hero, head to foot, and waits a moment for the ignite key (sceneIgnite). Pressed, the
+   form's longest flourish plays out (player/holster.js sceneLight) and the fight starts with the blade lit; pressed while the foe was still
+   drawing, it comes straight after. Left alone, the scene goes on and it is yours to light in the fight. Nobody with no blade to light gets it.
+   wait: s to press it in · hold: s after it has landed in the guard · span: what the lens's move is timed on, as the shot has no set length */
+const YOURS = { wait: 2.4, hold: 0.4, span: 3.2 };
+const yourShot = () => canSceneLight() ? [shot('hero', [0.62, 6.3, 1.35], [0.5, 5.8, 1.3], YOURS.wait, { on: 'hero', h: 1.5 }, { fov: 44, mirror: true, kind: 'yours', yours: true, span: YOURS.span })] : [];
+const askLight = (on) => { const b = $('.cs-draw'); if (on) b.innerHTML = '<b></b> Ignite', b.firstChild.textContent = igniteKey(); b.classList.toggle('on', !!on); };
+function lightYours(){
+  const t = sceneLight(); if (!t) return;
+  C.mine = 'lit'; askLight(false); MUSIC.sceneDraw(t + YOURS.hold);
+  const s = C.shots[C.i]; if (s.yours) s.t = C.t + t + YOURS.hold;
+}
+// the ignite key, in a scene. true: it was for this
+export function sceneIgnite(){
+  if (!C.on || !C.draw || G.paused || C.mine === 'lit') return false;
+  const s = C.shots[C.i], at = C.shots.findIndex(o => o.yours);
+  if (at < 0 || C.i < at && !s.draw) return false;
+  if (C.i < at) C.mine = 'asked'; else lightYours();   // (the foe is still at it: yours comes right after)
+  return true;
+}
+const IGNITES = () => isGunner() ? ['5'] : ['5', 'z'];
+const ignitePress = (p) => C.on && IGNITES().includes(keyMeans(p)) && sceneIgnite();
+window.addEventListener('keydown', (e) => { if (!e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && ignitePress(e.key.toLowerCase())) e.preventDefault(); });
+window.addEventListener('mousedown', (e) => { ignitePress('m' + Math.min(3, e.button)); });
 const DRAW_BEAT = 2.0;   // (s) the reach, the snap-hiss and the guard coming up, with a moment held in it
 // the opening's wide look: high behind the hero, over what they face
 // (in a narrow place, like the chase's alleys, it comes in closer and swings round until no wall stands in the way)
@@ -569,7 +595,7 @@ function start(opts){
   // duellists wait with their hilts on the belt; the foe draws at its last beat (the shot marked `draw`), the hero starts
   // the fight with it still there, to light with 5 (player/holster.js stowForScene). The one way to keep it lit is a
   // scene that asks (opts.lit), and then the hero holds the fight's stance through it, not the at-ease stand
-  C.draw = !!opts.draw; C.blade = null; G.sceneLit = false;
+  C.draw = !!opts.draw; C.blade = null; C.mine = null; G.sceneLit = false; askLight(false);
   if (C.draw){ stowForScene(); for (const a of C.actors) if (a.drawForm !== undefined) stowFoe(a, a.drawForm); }
   else if (opts.lit) G.sceneLit = bladeLit();
   else C.blade = sceneStow();
@@ -596,6 +622,7 @@ function finish(skipped){
   const opens = /^open:/.test(C.key) && !C.one && G.mode === 'play', shown = C.shots[C.i];
   MUSIC.sceneEnd(/^(duel|boss):/.test(C.key) && G.mode === 'play');   // a duel's or a boss's entrance lands its fight on a hit
   for (const a of C.actors) endFoe(a);
+  askLight(false); if (C.mine === 'asked' && G.mode === 'play'){ G.sceneLit = true; sceneLight(); }   // (pressed, and then skipped: it is on its way as the fight starts)
   if (C.draw){ endSceneDraw(G.mode !== 'play'); C.draw = false; }   // (the hero's hilt stays on the belt for 5)
   dropActors(); dropShip();
   for (const e of C.hid || []) if (e.group) e.group.visible = true;   // (the real one, kept out of the entrance: hideDouble)
@@ -722,6 +749,8 @@ function showShot(){
   if (!s.low && shared.tread){ shared.tread = null; if (!s.picture) pictureShot(null); }
   if (s.draw && C.draw && !s.drawn){ s.drawn = true; for (const a of C.actors) drawFoe(a); MUSIC.sceneDraw(s.t); }   // the foe reaches for its belt (a riser into the first clash); the hero's is left for the player: 5
   if (s.square && !s.drawn){ s.drawn = true; for (const a of C.actors) drawFoe(a); }   // (nothing to draw: it takes up its stance)
+  // your turn: on your own feet, with your hands your own, as in play (anim/ease.js relaxed)
+  if (s.yours && C.draw){ G.sceneLit = true; if (C.mine === 'asked') lightYours(); else if (!C.mine) askLight(true); } else askLight(false);
   if (s.pair != null) C.pair = s.pair;
   // the hero turns to someone else on set (the one watching from across the field, after the talk)
   if (s.faceYaw != null) G.yaw = C.heroYaw = s.faceYaw;
@@ -980,11 +1009,16 @@ export function updateCutscene(){
   // the hero idles (and turns to whatever the scene faced them toward) while the sim stands still
   const pp = playerPos();
   stillHero();   // (nothing else may push the hero's velocity back up while the scene plays)
+  if (C.draw && G.sceneLit && dt > 0) stepSceneLight(dt);
+  if (s.yours && C.t > 0.1 && s.t - C.t > 0.3){   // (the room stays down for yours: you stand in the red of the foe's blade until your own lights you)
+    if (heroBladeAt(MK)) mood(1, MK, heroBladeHex(), 1);
+    else { const c = litBlade(C.actors[0], MK), at = player.group.position; if (c === null) mood(0.45, null, 0, 0); else { MK.sub(at).setY(0).setLength(1.3).add(at).y += 1.7; mood(0.7, MK, MKC.setHex(c).lerp(WHITE, 0.45).getHex(), 1); } }
+  }
   if (dt > 0) animatePlayer(dt, pp, stance(), fwd(), rightV(), false);
   if (C.draw || C.blade) syncOffSaber(player, !isGunner());   // (Jar'Kai's second hilt off the belt with the first: the sim that keeps it in step stands still)
   if (C.one){ oneLens(s, dt, now); placeMark(); placeWords(dt); return; }
   // the lens: eased from `from` to `to` around the shot's anchor, kept out of props like the play camera
-  const k0 = s.k0 || 0, k = ease(k0 + ((s.k1 ?? 1) - k0) * Math.min(1, C.t / s.t)), A = anchor(s.on), sc = onActor(s.on) ? Math.max(1, A.scale || 1) : 1;
+  const k0 = s.k0 || 0, k = ease(k0 + ((s.k1 ?? 1) - k0) * Math.min(1, C.t / (s.span || s.t))), A = anchor(s.on), sc = onActor(s.on) ? Math.max(1, A.scale || 1) : 1;
   if (s.rig) s.rig(k, P, L, C.t);   // (a shot that places its own lens: the standoff, a detail)
   else { lensAt(s, k, s.side || 1, P); lookPoint(s.look, L); }
   if (s.after) s.after(C.t, L);   // (the ship pulling away over a wide look: game/ship-shots.js)
@@ -1039,7 +1073,7 @@ function snapFov(s){
 }
 // who speaks, in the shot: a small mark over their head (hidden when they are out of the frame, or their head is up
 // against its top edge: a close-up already says who it is)
-const MK = new THREE.Vector3();
+const MK = new THREE.Vector3(), MKC = new THREE.Color(), WHITE = new THREE.Color(0xffffff);
 function placeMark(){
   const mk = $('.cs-mark'), who = C.talker;
   if (!who || (who !== 'hero' && (!who.g || !who.g.parent || !who.g.visible))){ mk.classList.remove('on'); return; }
@@ -1620,7 +1654,7 @@ export function playDuelIntro(spec, share = true, stage = null){
   const big = !!spec.finale;
   if (big){ close[0].title = null; ready.unshift(detail('hilt', 1.1)); }
   const shots = [ov, ...(big && track ? [detail('boots', 1.1)] : []), ...(track ? [track] : []),
-    ...(big ? [standoff(3.0, { title: { k: spec.kicker || 'DUEL', h: spec.called || shownName(spec.name) } })] : []), ...close, ...heroLines(rest), ...ready, ...(blade ? [drawShot()] : foe && foe.draw ? [squareShot()] : []),
+    ...(big ? [standoff(3.0, { title: { k: spec.kicker || 'DUEL', h: spec.called || shownName(spec.name) } })] : []), ...close, ...heroLines(rest), ...ready, ...(blade ? [drawShot(), ...yourShot()] : foe && foe.draw ? [squareShot()] : []),
     ...(big ? [standoff(1.3)] : []), settle({ on: 'actor', h: 1.2 })];
   return start({ key: 'duel:' + spec.mid, shots: filmCut(shots, [true]), actors, face: at, draw: blade, share: share ? { k: 'duel', spec } : null, stage });
 }
@@ -1643,7 +1677,7 @@ export function playBossIntro(share = true, stage = null){
   const blade = b.g.userData.saber ? true : !isGunner() && !!b.g.userData.hand;
   if (blade) b.drawForm = (fin && fin.def.form) || (BOSS_FORM.sith || {}).form;
   const shots = [standoff(3.2, { title: { k: story ? String((chapterOrder(G.actTwo)[G.chapter] || {}).world || 'EXEGOL') : 'FINAL BOSS', h: name, p: epithet || '' } }), first, ...heroLines(lines.slice(1)), detail('hilt', 1.1),
-    ...(blade ? [drawShot()] : []), standoff(1.3), settle({ on: 'actor', h: 1.8 })];
+    ...(blade ? [drawShot(), ...yourShot()] : []), standoff(1.3), settle({ on: 'actor', h: 1.8 })];
   return start({ key, shots: filmCut(shots, [true]), actors: [b], face: [g.x, g.z], draw: blade, share: share ? { k: 'boss' } : null, stage });
 }
 

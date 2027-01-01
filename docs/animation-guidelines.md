@@ -288,6 +288,8 @@ the form's masters do: what the feet do, what the blade is for, and how he ends.
 - A duel step stays on its feet and keeps facing the foe: no somersault, no back turned, over in a third of a second (Shii-Cho's
   turn, Shien's Spin Advance and Ataru's tumbles are the exceptions, and are what those forms are). A dash may do anything.
 - Turns are whole by the end, sideways moves are written going right, and a move on the ground ends with `foot: 1`.
+- Along the floor one turn is enough: a second one has a sixth of a second to itself and reads as a blur. Two are for the second
+  jumps and the flips out of the guard, where he is off the ground for longer.
 - Soresu's guard is really up through its duel steps, so there the block holds the blade and only the body is keyed.
 
 | Form | Double jump | Dash forward / side / back |
@@ -305,7 +307,54 @@ the form's masters do: what the feet do, what the blade is for, and how he ends.
 | Jar'Kai | the Wings: a ball behind crossed blades, burst open | dart, arms folded / two-bladed whirl / back flip, blades spread |
 
 Film and measure them with `node tools/shots/acro-film.mjs <out> [forms] [moves]` (boots under the floor, joints and
-elbows that jump; also cuts and slams pressed mid-move, the saber holstered, and the other grips).
+elbows that jump; also cuts and slams pressed mid-move, the saber holstered, and the other grips). On the new body, from
+several sides and with the floor's dust: `node tools/shots/dash-film.mjs`.
+
+**What the keys don't have to say.** The keys give the shape; six layers give it a body, on every form alike. All of them are
+the pose and nothing else, kept on `player`, so an ally or a partner has his own.
+
+- **The boots** (`src/player/anim/dash-feet.js`, numbers `src/data/dash-feet.js`). The game slides him over the floor as fast
+  as it likes, so each boot has a life of its own in the world: it pushes (stays put while the heel rolls up and the leg goes
+  long), is carried (in the keys' shape, or low over the floor in a step) and lands where he will be. A boot starts from where
+  it was and at the speed it was swinging, never flies backwards over the floor, and is put where the leg can reach it, or the
+  hips come down. How low they may come is `least`; a deep lunge with the back knee over the floor says its own with `hips` in
+  `acrobatics.js` (Makashi's balestra, Shien's spin step), or that knee goes into the floor. Every height there is over the
+  floor he stands on, never over the map's zero, so a step is the same on a roof as on the sand.
+  Out of a run the lower boot pushes, and a move whose keys start on the other foot is mirrored (`wrongFoot`).
+  Held on, he runs out of it on the foot that is down; let go, he skids, and the stand takes both boots from where they are.
+- **The weight** (`dash-weight.js`). He is shown leaving the mark a moment behind where the game has him, and his trunk swings
+  against the push and the landing. A flip out of the guard has his knees give and drive him off the floor the same way.
+- **The turn** (`turning.js`). Off the floor he turns about his real centre of weight and faster curled up than laid out. So a
+  key says how far round he is by the end and what shape he is in, and never the speed in between. A turn cut short by the next
+  move goes on round (`left`, `p0` on the flip), it doesn't unwind.
+- **Boots on the wall** (`wall-push.js`) as he kicks off it.
+- **The blade kept out of him** (`bladeclear.js`): a move that whips it past his legs is held off them.
+- **The arms** (`HANDS` in `saber.js`). In a move of this kind each hand, each blade and the second hand's hold on the hilt go after
+  their keys on a spring, so changing from one move to the next is never a blend of joints (that one swings an elbow through
+  him). The second hand is asked whether it can reach before it sets off, an elbow gives way softly to a sleeve that only
+  brushes the tunic (`arm.soft` in `ik.js`), and a weapon whirled in the fingers (`pose.whirl`) leaves the wrist at rest.
+  Between two holds whose straight way runs through his shoulder the hand goes round in front of it (`roundIn` in `acro.js`),
+  so a key only has to say where a hand is, not how it gets there.
+
+If a boot jumps, look at who has the feet at that moment: the stride (`gait.js`), the stand (`jedi-feet.js`), the move
+(`dash-feet.js`), or `inertia.js` blending two of them. A hand-over must start from where the boot was last seen (`noteFeet`,
+`refoot`, `takeFeet`), never from where the next owner would have had it, and at the speed it was going (`v`): one swinging out
+ahead comes down out there and he brakes on it, one coming down slows for the floor. Of two boots in the air the one under him
+comes down first; one far behind would drag his hips down after it in a frame.
+
+**His height is handed over too**, and nearly every bob in these moves was that going wrong. Who has it: `acroBody` turns him
+about his weight and holds him on the floor by the keys' `foot` and `hug`; the boots' layer lowers him by what a leg is short
+(`settle`: no faster than his legs could, `DASH_FEET.rise` and `fall`); `inertia.js` blends what is left, except in a turn,
+where his pivot is not his weight.
+
+- Coming down, the hips are on their way before the boot lands (`need` in `step`), never in the frame it does.
+- One move taking over from another (a step held on into a dash) starts at the height he had and eases into its own (`TAKE`).
+- Jumped out of, he rises from as low as the floor had him (`_held`, let go of over `rise`), and the leg that drove him follows
+  at half its pace (`loose`).
+- A cut out of a step takes the boots where they are: the stride's clock is set by the one nearest its landing, and that one
+  comes down there (`late`, `CUT_FEET.run.put`).
+- A dash begun in the air (`flies`) has its boots reach for the floor in time for where the fall ends; both stay over it while
+  the legs are blended (`bootsUp`, `_bootK`).
 
 **Everything else he does off the ground** is keyed the same way, one of each per form, in `src/data/leaps.js`: the flip
 out of a raised guard (forward, side, back), the kick off a wall (back off one he faces, forward off one he runs along),
@@ -314,6 +363,7 @@ he is in the air, so `src/player/anim/stages.js` reads how far through them he i
 his climb, his height over the floor). Rules they keep:
 
 - The flip out of the guard is down at about 0.76 of its length, so its turns are done and `foot: 1` is set by then.
+- Ataru's flip over a foe (`over`) has the whole way worked out beforehand, so it is one laid somersault, eyes on the foe.
 - The jump attack touches down at 0.55, whatever the height; `up` is its longer wind-up off the ground, the only one with
   time for a somersault. Its landing gives way as soon as he walks, cuts or blocks.
 - A cut, a block or a power in the air takes the body back from the Force leap and the plain jump.
@@ -393,6 +443,9 @@ troopers' body: foes, the squad, civilians).
 - A saber staff, a magnaguard and anyone behind a shield keep poses of their own (`hero: false`, `STAFF_STANCE`, `SHIELD_GUARD`).
 - **Before a duel** (`game/duel-draw.js`) the foe comes up into that same stance as they draw; one with no saber squares up in
   their ready stance (`standFoe`). In a form with a flourish it lights the blade that way (below). `stepIn` starts the real foe exactly as the scene left them.
+  Then the scene turns to the hero and waits for the ignite key (`yourShot`, `sceneIgnite` in `game/cutscene.js`): pressed, even while the foe was
+  still drawing, the form's longest flourish plays and the fight starts with the blade lit; left alone, it is theirs to light in the fight.
+  `npm run smoke:duel-light` checks it, in co-op too.
 - Nothing in a ready stance may read as a blow starting: no weapon above the chest, no quick moves.
 - `carry` is where the weapon arm rests between blows, and where a wind-up starts from (`carryOf`).
 - **Blocking** (`BLOCK_BODY`, by line): the weapon's own pose is the form's (above), or `BLOCK_POSE` in `data/duel.js` with no form. The body goes in behind

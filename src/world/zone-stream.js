@@ -66,6 +66,7 @@ import { REMAINDER_LOOKS } from './zones/remainder-look.js';
 import { buildRemainderSets } from './zones/remainder-sets.js';
 import { ZONE_TUNE as T, zoneByLayout } from '../data/zones.js';
 import { qualityLevel } from '../engine/quality.js';
+import { sendSlowly, cardFull } from '../engine/send.js';
 
 const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';   // (as world/remodel.js)
 
@@ -214,6 +215,11 @@ function buildChunk(c, ms = Infinity){
   while (job.reach.length){
     if (over()){ ZS.job = job; return; }
     job.reach.pop().computeBoundingSphere();
+  }
+  // and all of it to the graphics card, a little a frame: left to its first sight, a street was 14 MB in that one
+  if (!RAW){
+    if (!job.send) job.send = sendSlowly(job.g);
+    while (!job.send.next().done) if (ms < Infinity && (over() || cardFull())){ ZS.job = job; return; }
   }
   if (ZS.job === job) ZS.job = null;
   ZS.root.add(job.g);

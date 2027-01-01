@@ -14,12 +14,12 @@
 import * as THREE from 'three';
 import { mergeHero, HIDDEN_LAYER, MERGE } from '../merge.js';
 import { makePose } from './pose.js';
-import { CLOTH, makeClothes, outfitOf, strapped } from './clothes.js';
+import { CLOTH, makeClothes, outfitOf, overOf, strapped } from './clothes.js';
 import { makeBelt } from './belt.js';
 import { ROAD } from '../../../speeder/road.js';
 import { makeHead } from './head.js';
 import { makeHerHead } from '../newwoman/head.js';
-import { herFrame } from '../newwoman/frame.js';
+import { herFrame, HER_BACK } from '../newwoman/frame.js';
 import { looseEnds } from './ends.js';
 import { buildOf } from './build.js';
 
@@ -81,12 +81,13 @@ export function newMan(target, R, S, jedi, of){
   const legs = pieces.find(q => q.name === 'trousers'), cloth = clothes.mesh.geometry, belt = makeBelt(rig, R, [[() => cloth.attributes.position.array, clothes.drawn.joint, clothes.drawn.part, 65535], [legs.P, legs.i, legs.w, 1]], clothes.robed && [() => clothes.outer[1].geometry.attributes.position.array, clothes.over.joint, clothes.over.part, 65535], build); pose.state.hilts = belt.sides;
   return {
     root, rig, parts, bones, pose, clothes, belt, head, again(k){ pose.again(); clothes.again(k); if (head.again) head.again(); },
+    slung: (man.head ? HER_BACK : { up: 0.06, down: 0.09, hood: 0.045 })[overOf(jedi.look.parts)] || (man.head ? HER_BACK.none : 0),      // (how much further out a blade across his back hangs, for what he wears over his clothes: holster.js)
     dressed(){ clothes.wornOver(); for (const p of parts) if (p.userData.mergedHero && p.material.userData.heroWear) unworn(p.material); for (const p of head.apart || []) unworn(p.material, '0.0'); for (const p of straps) if ((p.userData.mergedHero || !p.isSkinnedMesh) && p.material.side !== THREE.BackSide) strapped(p.material, clothes.pressed); },
-    /* time goes on for his clothes (cloth.js stepCloth) */
-    tick(dt, floor){
-      if (!root.visible) return; target.vis.updateWorldMatrix(true, false); root.updateWorldMatrix(false, false); root.matrixWorld.decompose(p0, q0, s0); scale = unit / s0.y;
-      pose.pass(dt); pose.solve(); stand(); belt.hang(dt, Wq, Wp);
-      const rides = target.astride || !!target.ride && target.ride.kind === 'bike'; seat = Math.min(1, Math.max(0, seat + (rides ? dt : -dt) / SADDLE.takes));
+    /* time goes on for his clothes (cloth.js stepCloth, which says by whose record he goes: pose.js solve) */
+    tick(dt, floor, by = target){
+      if (!root.visible) return; R.vis.updateWorldMatrix(true, false); root.updateWorldMatrix(false, false); root.matrixWorld.decompose(p0, q0, s0); scale = unit / s0.y;
+      pose.pass(dt); pose.solve(by); stand(); belt.hang(dt, Wq, Wp);
+      const rides = by.astride || !!by.ride && by.ride.kind === 'bike'; seat = Math.min(1, Math.max(0, seat + (rides ? dt : -dt) / SADDLE.takes));
       if (seat){ const hips = _p.copy(Wp[0]).applyQuaternion(q0).y * s0.y + p0.y, from = Math.max(floor, hips - 1.6); floor = from + (Math.max(from, hips - SADDLE.below) - from) * seat; }
       const road = ROAD.on ? Math.min(ROAD.v, CLOTH.gale) : 0; for (const C of ends) C.road = road;      // (on the road of the chase he stays where he is and the world runs back under him: its air blows all the same)
       clothes.tick(dt, floor, scale, where, belt.worn, road); this.placed(dt, road);

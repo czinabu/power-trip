@@ -21,11 +21,12 @@ export function watchSwings(){
   if (missAt > G.gt) missAt = -9;   // (the clock starts again with a new run)
 }
 const gunner = h => h.local ? isGunner() : !!(h.mando || h.trooper);
+// s it has been looking at a raised guard
+export const guardHeld = hero => hero.local ? (gunner(hero) ? 0 : player.siegeT || 0) : hero.guardAt != null ? G.gt - hero.guardAt : 0;
 function why(e, hero, dist, tx, tz){
   const W = INTENT.why, v = runOf(hero), local = hero.local;
   if (local && G.gt - missAt < W.miss && dist < W.near) return 'miss';
-  const held = local ? (gunner(hero) ? 0 : player.siegeT || 0) : hero.guardAt != null ? G.gt - hero.guardAt : 0;
-  if (held > W.turtle) return 'turtle';
+  if (guardHeld(hero) > W.turtle) return 'turtle';
   if (v && v.x * tx + v.z * tz > W.back) return 'back';
   return 'own';
 }

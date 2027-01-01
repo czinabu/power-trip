@@ -21,6 +21,7 @@ const fits = () => { try { return JSON.parse(localStorage.getItem(FIT)) || {}; }
 const rowOf = (id) => (CUSTOMIZE.mando || []).find(r => r.id === id);
 let refit = null;   // ui/customizer.js refreshWornLook, handed in (it loads after this)
 export const armorerHooks = { set refit(fn){ refit = fn; } };
+export const dressNow = () => { if (refit) refit(); };   // (and for a rank's look or a part put on from its own card: ui/ability-card.js)
 
 // the piece this chapter forges, and whether it's open yet: call before the chapter's close hands things out
 export function forgeBefore(id){

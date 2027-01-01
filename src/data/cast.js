@@ -31,7 +31,11 @@ const clone = (cloth, o = {}, t = {}) => ({ kind: 'foe', t: { model: 'clone', co
 // Harrow Squad: Katarn plate, their own teal on it, and a different place for it on each of them (data/corps.js)
 const katarn = (parts, o = {}) => ({ kind: 'hero', as: 'trooper', look: { trooper: { parts: { helmet: 'commando', torso: 'commando', legs: 'commando', arms: 'commando', kama: 'none', ...parts }, palette: { plate: 0x8f9a96, mark: 0x2f8a80, ...o.paint }, wear: 0.8, ...(o.build ? { build: o.build } : {}) } }, ...(o.scale ? { scale: o.scale } : {}) });
 
+// (the Knight Six meets wears the Jedi of this save: game/door-six.js says how)
+export const KNIGHT_LOOK = { of: () => ({ jedi: {} }) };
+
 export const CAST = {
+  'THE KNIGHT': { kind: 'hero', as: 'jedi', yours: true, saber: true, get look(){ return KNIGHT_LOOK.of(); } },
   // ---------------- the Jedi's story ----------------
   'MASTER VAEL': jedi({ parts: { hair: 'long', beard: 'full' }, palette: { skin: 0xc58c64, hair: 0xd8d4cc, robe: 0x3b2a1e, tabard: 0x6b4f37, tunic: 0xd2c4a2 }, build: { bulk: 0.95 } }, { stays: true }),
   // CROSSED OUT (data/the-lamp.js): a Jedi with his hood up, and somebody who saw a light. Nobody says who either of them is, so nothing else may

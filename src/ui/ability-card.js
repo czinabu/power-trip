@@ -5,6 +5,9 @@
 // brought it: ui/force-toast.js), freezes the fight while it is up the way those do, and closes on CONTINUE, Enter or Space.
 //
 // A KEEPSAKE's card (game/keepsakes.js) holds the thing itself in the clip's place, turning, and yours to turn (`keep`).
+// A RANK's card (game/profile.js rankCard) is the hero: on the stand outside their home (ui/showcase.js raiseStand), wearing what the rank
+// brings, drawn live, with the climb and what comes next beside them. A PART's card is its picture (ui/prize-shots.js). Both can
+// be put on there and then (WEAR IT), but for what changes the fight, which waits for the end of the run.
 // A SCENE of its own (`play`: the saber ceremony, game/ceremony.js) takes its turn in the same line as the cards.
 //
 // A CHOICE is the same card twice, side by side: a free pair of the store's (data/store.js `fork`, a chapter's pick in the
@@ -23,6 +26,16 @@ import { loadingNow } from './loading.js';
 import { doorFading } from '../world/doorway.js';
 import { keepsakeView } from './keepsake-view.js';
 import { KEEPSAKE_WORDS } from '../data/keepsakes.js';
+import { standFor, raiseStand, lowerStand, turnRaised } from './showcase.js';
+import { prizeShots, isWeapon } from './prize-shots.js';
+import { crestSvg } from './crest.js';
+import { svgIcon } from './icons.js';
+import { loadPicks, savePicks } from '../player/mesh.js';
+import { withPick } from '../data/customize.js';
+import { dressNow } from '../game/armorer.js';
+import { ladder, rungNeeds, profileOf, crestLevel, track } from '../game/profile.js';
+import { inputKeys, pad } from '../engine/gamepad.js';
+import { PAD_GLYPHS } from '../data/gamepad.js';
 
 const el = document.getElementById('abilitycard');
 const pending = [];   // unlocks learned and not yet shown
@@ -75,6 +88,8 @@ function stage(u){
   document.exitPointerLock();
   u.play(() => { if (shown === u) close(); });
 }
+// the same, out of the line: a scene the story itself comes to (game/pages.js). False while another card is up
+export function playStage(u, done){ if (abilityCardUp()) return false; u.done = done; stage(u); return true; }
 // a choice as it stands now: both halves still open → the pop-up; one locked out since it was queued → the other is simply
 // handed over with its own card (the run already closed the alternative); neither → nothing to show
 function ripe(u){
@@ -89,18 +104,67 @@ function ripe(u){
 // a new run, a load or the main menu: forget anything still waiting
 export function clearAbilityCards(){ pending.length = 0; if (shown && shown.play && shown.stop) shown.stop(); if (abilityCardUp()) close(true); }
 
+/* ---------- the card: words on the left, what you got on the right ---------- */
+const plain = (t) => t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t;   // 'ABILITY UNLOCKED' reads 'Ability unlocked'
+const button = (words, cls, data, key, b) => '<button type="button" class="btn ' + cls + '" ' + data + '="1">' + words + '<span class="ac-press"><kbd class="kbonly">' + esc(key) + '</kbd>' +
+  (b ? '<kbd class="pg padonly" data-b="' + b + '">' + PAD_GLYPHS[pad.family][b] + '</kbd>' : '') + '</span></button>';
+// the climb: a mark for every rank, and what the next one asks
+function climbHtml(i){
+  const L = ladder(G.hero), next = L[i + 1], xp = next && rungNeeds(G.hero, profileOf(G.hero), i + 1).find(n => n.what === 'xp' && !n.ok);
+  const unit = track(G.hero).unit.replace(/[A-Z]+/g, w => w === 'XP' ? w : w.toLowerCase());
+  return '<div class="ac-climb"><span class="ac-pips" role="img" aria-label="Rank ' + (i + 1) + ' of ' + L.length + '">' + L.map((R, k) => '<i' + (k < i ? ' class="done"' : k === i ? ' class="now"' : '') + '></i>').join('') + '</span>' +
+    '<span class="ac-next">' + (next ? 'Next: <b>' + esc(next.nm) + '</b>' + (xp ? ', ' + (xp.need - xp.have).toLocaleString('en-US') + ' ' + esc(unit) + ' to go' : '') : 'The highest rank there is') + '</span></div>';
+}
+const giftHtml = (g) => '<li><span class="ac-pic"' + (g.row ? ' data-pic="' + g.row + ':' + g.id + '"' : '') + '>' + (g.crest ? crestSvg(G.hero, g.crest) : svgIcon(g.ico || 'gem')) + '</span><b>' + esc(g.name) + '</b><span>' + esc(g.say) + '</span></li>';
+const FROM_BACK = ['capetrim', 'banner', 'cloak'];   // (looks that hang behind: the figure starts with its back to you and comes round)
+let wearing = null;   // what WEAR IT puts on: { row, id }
+
 function open(u){
-  const C = cardOf(u), name = u.name || C.name, hud = u.hud != null ? u.hud : C.hud;
-  el.innerHTML = '<div class="ac-inner hero-' + (isGunner() ? 'mando' : 'jedi') + (C.keep ? ' ac-keep' : '') + '">' +
-    (C.keep ? '<div class="ac-thing"><canvas width="480" height="480" aria-label="' + esc(name) + '"></canvas><i>' + KEEPSAKE_WORDS.turn + '</i></div>' : '') +
-    clipHtml(C) +   // (a card with no clip yet, or the page opened without its files: its words alone)
-    '<div class="ac-body"><div class="cc-act">' + esc(C.kicker || 'ABILITY UNLOCKED') + '</div><h2 class="ac-title">' + esc(name) + '</h2>' +
-    (hud ? '<div class="ac-key">' + esc(hud) + '</div>' : '') + (C.keep ? '<div class="ac-from">' + esc(C.keep.where) + '</div>' : '') +
+  const C = cardOf(u), name = u.name || C.name, hud = u.hud != null ? u.hud : C.hud, clip = clipOf(C);
+  const rank = C.rung != null, stand = rank || (/^promote-/.test(u.key) && !clip), kind = stand ? 'rank' : C.part ? 'part' : C.keep ? 'keep' : clip ? 'clipped' : 'bare';
+  const gifts = [...(C.gifts || [])], crest = rank && C.rung === ladder(G.hero).length - 1 && crestLevel();
+  if (crest) gifts.push({ crest, name: 'Your crest', say: 'It grows from here.' });
+  wearing = C.look || (C.part && !C.part.fixed ? C.part : null);
+  const sub = C.keep ? C.keep.where : C.sub || (rank ? '' : plain(C.kicker || 'ABILITY UNLOCKED'));
+  el.innerHTML = '<div class="ac-inner ac-' + kind + ' hero-' + G.hero + '">' +
+    '<div class="ac-show">' + (C.keep ? '<div class="ac-thing"><canvas width="720" height="720" aria-label="' + esc(name) + '"></canvas><i>' + KEEPSAKE_WORDS.turn + '</i></div>' :
+      C.part ? '<div class="ac-piece" data-pic="' + C.part.row + ':' + C.part.id + '"></div>' : clipHtml(C)) + '</div>' +   // (a card with no clip yet, or the page opened without its files: its words alone)
+    '<div class="ac-body"><h2 class="ac-title">' + esc(name) + '</h2>' +
+    (sub || hud ? '<div class="ac-sub">' + esc(sub) + (hud ? '<kbd class="ac-key">' + esc(inputKeys(hud)) + '</kbd>' : '') + '</div>' : '') + (rank ? climbHtml(C.rung) : '') +
     C.lines.map(t => '<p>' + esc(t) + '</p>').join('') + (C.foot ? '<p class="ac-foot">' + esc(C.foot) + '</p>' : '') +
+    (gifts.length ? '<ul class="ac-gifts">' + gifts.map(giftHtml).join('') + '</ul>' : '') +
     (C.rows && C.rows.length ? '<ul class="ac-rows">' + C.rows.map(r => '<li>' + esc(r[0]) + '<span>' + esc(r[1]) + '</span></li>').join('') + '</ul>' : '') +
-    '<div class="cc-btns"><div class="btn primary go" data-next="1">CONTINUE</div></div></div></div>';
+    '<div class="cc-btns">' + button('CONTINUE', 'primary go', 'data-next', 'Space', 'A') +
+    (wearing ? button(isWeapon(wearing.row) ? 'FIT IT NOW' : 'WEAR IT NOW', 'ac-wear', 'data-wear', 'E') : '') + '</div></div></div>';
   if (C.keep) thing = keepsakeView(el.querySelector('.ac-thing canvas'), C.keep.story, C.keep.gear);
   up(u);
+  if (stand || C.part) soonDraw(u, stand, C, gifts);
+}
+/* the pictures, once the words are up: building the figure takes a moment, and it is dark behind the words until it stands there */
+function soonDraw(u, stand, C, gifts){
+  const inner = el.querySelector('.ac-inner'), here = () => shown === u;
+  const draw = (list, opts) => { if (list.length) for (const [k, url] of prizeShots(G.hero, list, [], opts)){ const box = el.querySelector('[data-pic="' + k + '"]'); if (box) box.innerHTML = '<img alt="" src="' + url + '">'; } };
+  const picks = wearing ? withPick(G.hero, loadPicks(), wearing.row, wearing.id) : loadPicks();
+  setTimeout(async () => {
+    if (stand) await standFor(picks);
+    if (!here()) return;
+    if (stand) try {
+      raiseStand(picks, C.look && FROM_BACK.includes(C.look.row) ? Math.PI : 0);
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (here()) el.classList.add('live'); }));
+    } catch(e){ console.warn('the rank card\'s figure:', e); lowerStand(); }
+    setTimeout(() => {
+      if (!here()) return;
+      if (C.part) draw([C.part], { size: 720, room: 1.3 }); else draw(gifts.filter(g => g.row));
+      if (C.part && !el.querySelector('.ac-piece img')) inner.classList.replace('ac-part', 'ac-bare');   // (nothing to see of it: its words alone)
+    }, stand ? 500 : 30);
+  }, 60);
+}
+// WEAR IT: on the hero's picks and on the hero at once, in every mode, as the customizer does it
+function wear(){
+  const b = el.querySelector('[data-wear]'); if (!b || !wearing || b.classList.contains('done')) return;
+  savePicks(withPick(G.hero, loadPicks(), wearing.row, wearing.id));
+  b.classList.add('done'); b.textContent = isWeapon(wearing.row) ? 'FITTED' : 'WEARING IT';
+  S.reward(0); setTimeout(dressNow, 30);
 }
 function up(u){
   el.classList.add('open');
@@ -115,13 +179,13 @@ function openChoice(u){
     const C = cardOf({ key: n.id }) || { lines: [n.ds.replace(/<[^>]+>/g, '')] }, name = C.name || n.nm, hud = C.hud;
     return '<div class="acp-half" data-i="' + i + '">' +
       clipHtml(C) +
-      '<div class="ac-body"><h2 class="ac-title">' + esc(name) + '</h2>' + (hud ? '<div class="ac-key">' + esc(hud) + '</div>' : '') +
+      '<div class="ac-body"><h2 class="ac-title">' + esc(name) + '</h2>' + (hud ? '<div class="ac-sub"><kbd class="ac-key">' + esc(inputKeys(hud)) + '</kbd></div>' : '') +
       C.lines.map(t => '<p>' + esc(t) + '</p>').join('') +
       '<div class="cc-btns"><div class="btn primary go" data-pick="' + i + '">CHOOSE</div></div></div></div>';
   };
   const kind = isGunner() ? (u.choice.some(n => n.tier >= 4) ? 'YOUR SIGNATURE' : 'NEW GEAR') : 'A NEW POWER';
-  el.innerHTML = '<div class="ac-inner ac-pick hero-' + (isGunner() ? 'mando' : 'jedi') + '">' +
-    '<div class="acp-head"><div class="cc-act">CHOOSE ONE</div><h2 class="ac-title">' + kind + '</h2>' +
+  el.innerHTML = '<div class="ac-inner ac-pick hero-' + G.hero + '">' +
+    '<div class="acp-head"><h2 class="ac-title">' + kind + '</h2>' +
     '<div class="acp-sub">Take one. The other closes for the rest of this run.</div></div>' +
     '<div class="acp-pair">' + half(u.choice[0], 0) + '<div class="acp-or">OR</div>' + half(u.choice[1], 1) + '</div></div>';
   hot = -1;
@@ -139,7 +203,7 @@ function light(i){
 }
 let thing = null;   // the keepsake on screen (ui/keepsake-view.js)
 function close(quiet){
-  el.classList.remove('open');
+  el.classList.remove('open', 'live'); lowerStand(); wearing = null;
   if (thing){ thing.free(); thing = null; }
   const done = shown && shown.done;
   shown = null; hot = -1;
@@ -156,8 +220,15 @@ el.addEventListener('click', (e) => {
   if (!abilityCardUp()) return;
   const p = e.target.closest('[data-pick]');
   if (p) return void pick(+p.dataset.pick);
+  if (e.target.closest('[data-wear]')) return wear();
   if (e.target.closest('[data-next]')) close();
 });
+// a drag (or the pad's right stick) turns the figure on a rank's card
+let grab = null;
+el.addEventListener('pointerdown', (e) => { if (el.classList.contains('live') && !e.target.closest('.ac-body')) grab = e.clientX; });
+addEventListener('pointermove', (e) => { if (grab == null) return; turnRaised((e.clientX - grab) * 0.01); grab = e.clientX; });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { grab = null; });
+document.addEventListener('stand-turn', (e) => { if (el.classList.contains('live')) turnRaised(e.detail); });
 
 document.addEventListener('keydown', (e) => {
   if (!el.classList.contains('open')) return;   // (a scene has its own keys)
@@ -170,6 +241,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault(); e.stopPropagation(); return;
   }
   if (thing && /^arrow|^[ad]$/.test(k)){ thing.turn(k === 'arrowleft' || k === 'a' ? -0.35 : k === 'arrowright' || k === 'd' ? 0.35 : 0, k === 'arrowup' ? -0.25 : k === 'arrowdown' ? 0.25 : 0); e.preventDefault(); e.stopPropagation(); return; }
+  if (k === 'e' && wearing){ e.preventDefault(); e.stopPropagation(); wear(); return; }
   if (k !== 'enter' && k !== ' ') return;
   e.preventDefault(); e.stopPropagation(); close();
 }, true);

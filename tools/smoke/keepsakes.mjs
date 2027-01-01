@@ -84,7 +84,8 @@ try {
   const built = () => page.evaluate(() => GAME.keepsakes.saberBuilt());
 
   // with the keys, from the page. Left halfway, it leaves the saber as it was
-  await be('jedi', {}); await page.click('#profile [data-keep="jedi:saber"]'); await page.click('#profile [data-build]');
+  await be('jedi', {}); await page.click('#profile [data-keep="jedi:saber"]'); check(await page.evaluate(() => !document.querySelector('#profile [data-build]')), 'a first lightsaber is built in the story: nothing to build it with before');
+  await be('jedi', { archive: 1 }); await page.evaluate(() => { const p = GAME.PROFILE.profileOf('jedi'); p.tales = { jedi: { did: { archive: 1 }, picks: {}, got: {} } }; GAME.keepsakes.page('jedi'); }); await page.click('#profile [data-keep="jedi:saber"]'); await page.click('#profile [data-build]');
   let c = await at(); check(c.on && c.phase === 'raise' && !(await built()), 'KEEPSAKES: BUILD IT BY HAND opens the ceremony');
   check(await page.evaluate(() => !!GAME.ceremony.stage.vael), '...with Master Vael at the door');
   await page.keyboard.press('f'); await phase('pick');

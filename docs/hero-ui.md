@@ -80,6 +80,17 @@ in the project files (`hero-ui/hero-ui-direction.html`).
    hero's own (temple diamonds, beskar ingots, the squares of an order sheet). A new kind of news needs a `task`: a short line,
    a verb first, in sentence case. `game/hub-quests.js` keeps the list per save file; test: `npm run smoke:welcome`.
 
+## The tree keeps its secrets
+
+A card on a hero's tree that is too far off to plan for is an empty, dark circle: no name, no picture, and pointing at it says only
+what opens it. FOUNDATION and DISCIPLINE are always named, so the next step can be planned. Blank are the capstones until they can be
+trained, a rank's card more than one rank ahead, and the light and dark cards until you lean that way, when that side names itself. A
+card lights up as its name comes, and keeps it. A card closed by a choice is crossed out; one that only waits says what for (`shut`
+and `waits` in `data/skills.js`). The rule is `isBlank` in `ui/profile-ui.js`, the same at a chapter's close and on the PROFILE.
+Test: `npm run smoke:tree-names`.
+
+![The Force Tree in Act II, its capstones and THE PATH still blank](screenshots/tree-blanks.jpg)
+
 ## Light or dark, at once
 
 The moment a choice or a deed counts for light or dark, `ui/side-mark.js` says which: one word in the hero's own terms, over the
@@ -212,6 +223,22 @@ in order: where am I (the title and the place), why (one line, with who says it)
 
 ![A win that reached a rank and earned a part](screenshots/results-screen.jpg)
 ![The campaign's end, a defeat, a co-op guest and the mission cards](screenshots/results-more.jpg)
+
+## What you earned
+
+A rank, a part, a power or a keepsake takes the whole screen at a chapter's close: the words on the left, the thing itself large on
+the right (`ui/ability-card.js`, `styles/heroes/rewards.css`).
+
+![A rank for each hero, and a saber part](screenshots/reward-cards.jpg)
+
+- **A rank shows your hero**, live, outside their home, wearing what the rank brings (`raiseStand` in `ui/showcase.js`). A look that hangs
+  behind starts with their back to you. Dragging turns them.
+- **The title comes first**, with no label over it. Under it: where you are on the climb and what comes next, one or two lines of story,
+  then each gift as a picture, a name and a line.
+- **WEAR IT NOW / FIT IT NOW** puts it on there and then, in every mode. A part that changes the fight says where to choose it instead.
+- New words for a card go in its data (`rankCard` and `partCard` in `game/profile.js`, `data/ability-cards.js`). Leave out anything true of
+  every card, such as "it stays yours in every mode".
+- Look at a change with `npm run build && node tools/shots/reward-cards.mjs <out> jedi:knight mando:rally trooper:part.<row>.<id>`.
 
 ## Your team
 
@@ -378,7 +405,8 @@ and the temple's forge. There is no separate workbench. Every part has a note of
 ![The saber builder](screenshots/saber-builder.jpg)
 
 The ceremony, from the story, BUILD IT BY HAND or KEEPSAKES, is the same room as one held button, four choices and one held button. The saber stays in the middle
-of the screen and the words keep to the bottom of it. Nothing changes until TAKE IT.
+of the screen and the words keep to the bottom of it. Nothing changes until TAKE IT. In the story it stands on the temple's terrace, on the night of
+The Burning Archive (`story` in `data/ceremony.js`), and its way out is BUILD A PLAIN ONE: nobody is knighted without a saber.
 
 ![The Jedi building their lightsaber](screenshots/ceremony.jpg)
 

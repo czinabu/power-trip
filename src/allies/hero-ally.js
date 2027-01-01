@@ -49,7 +49,7 @@ export function readyAllies(defs){
 export function buildHeroAlly(def){ const i = early.findIndex(q => q.def === def); return i < 0 ? make(def) : early.splice(i, 1)[0].S; }
 function make(def){
   const look = def.cast && CAST[def.cast] ? CAST[def.cast].look : def.heroLook || (typeof def.look === 'string' ? HERO_LOOKS[def.look] : HERO_LOOKS[def.name]);
-  const S = makeStandIn(def.hero, look || {}, { stance: def.stance, weapon: def.weapon, blade: def.blade, scale: def.heroScale });
+  const S = makeStandIn(def.hero, look || {}, { stance: def.stance, weapon: def.weapon, blade: def.blade, scale: def.heroScale, yours: !!(def.cast && CAST[def.cast] && CAST[def.cast].yours) });
   if (def.path && PATHS[def.path]) dyeThread(S.state, PATHS[def.path].dye, true);   // (the path they walk, on the hem: Tavi, allies/tavi-lessons.js)
   const g = S.group;
   g.userData.bodyMat = { emissive: new THREE.Color(), emissiveIntensity: 0 };   // (the squad's hit flash has nothing to tint)

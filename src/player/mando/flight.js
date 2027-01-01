@@ -90,6 +90,9 @@ export function updateMandoFlight(dt, pp, f, r){
   // a jet dive's kick (mando/mobility.js jetDive) burns hot for a beat
   if (player.jetKickT > 0){ player.jetKickT -= dt; if (player.flip && player.flip.dx != null) thrust(dt, 1.4, _lh.set(player.flip.dx, 0, player.flip.dz)); }
   const flying = player.jetActive || player.boosting || player.jetKickT > 0;
+  // an air dodge's kick burns too (shown only: nothing in how he flies or falls asks for it)
+  const kick = !player.grounded && player.dashT > 0 && player.dodgeKind === 'airdodge', fire = flying || kick;
+  if (kick && !flying){ const v = Math.hypot(player.vel.x, player.vel.z) || 1; thrust(dt, 1.2, _lh.set(player.vel.x / v, 0, player.vel.z / v)); }
   const descCap = flying ? MANDO.diveCap : MANDO.fallCap;   // DIVING (boost + look down) lets you fall much faster
   if (!player.grounded && player.vy < -descCap) player.vy = -descCap;
   // FUEL FEEDBACK — a low warning chirp as the tank runs down, and a SPUTTER the instant it goes dry mid-air
@@ -108,12 +111,12 @@ export function updateMandoFlight(dt, pp, f, r){
   }
   // JET FLAMES scale with THRUST level — a hot, long plume when climbing/diving/boosting hard, a soft glow at a hover
   if (player.jetGlow){
-    const thrustLvl = flying ? clamp(0.6 + (Math.abs(player.vy) + (player.boosting ? 8 : 0)) / 14, 0.6, 2.0) : (player.hovering ? 0.4 : 0);
-    const on = flying ? 0.95 : (player.hovering ? 0.4 : 0);
+    const thrustLvl = fire ? clamp(0.6 + (Math.abs(player.vy) + (player.boosting || kick ? 8 : 0)) / 14, 0.6, 2.0) : (player.hovering ? 0.4 : 0);
+    const on = fire ? 0.95 : (player.hovering ? 0.4 : 0);
     for (const gN of player.jetGlow){
       gN.material.opacity += (on - gN.material.opacity) * Math.min(1, dt*14);
-      gN.scale.y = 1 + thrustLvl * 2.6 + (flying ? Math.random()*0.8 : 0);
-      gN.material.color.setHex(flying && (Math.abs(player.vy) > 9 || player.boosting) ? 0x9fe0ff : 0x59c6ff);   // hotter blue under load
+      gN.scale.y = 1 + thrustLvl * 2.6 + (fire ? Math.random()*0.8 : 0);
+      gN.material.color.setHex(fire && (Math.abs(player.vy) > 9 || player.boosting || kick) ? 0x9fe0ff : 0x59c6ff);   // hotter blue under load
     }
   }
   // ON-PACK FUEL GAUGE — fill the LED strip bottom→top with the tank; cyan full → amber → pulsing red when low

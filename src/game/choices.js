@@ -22,8 +22,11 @@ const CHOICE = {};
 for (const s in CHOICES) for (const c of CHOICES[s]) CHOICE[c.id] = c;
 // the side each answer is on, from what it is worth (data/alignment.js): what the option says before you pick it (ui/side-mark.js sideTag)
 for (const id in CHOICE) for (const o of CHOICE[id].options){ const w = (CHOICE_WEIGHT[id] || {})[o.key]; if (w) o.side = w > 0 ? 'light' : 'dark'; }
+let swordSaid = () => 'own';
+export const onSword = (fn) => { swordSaid = fn; };
 export const answered = (id) => !!(G.story && G.story[id]);
 export function answer(id){
+  if (id === 'sword') return swordSaid();   // (not a choice: 'lent' while the Jedi has no lightsaber of their own yet, else 'own': game/first-blade.js)
   if (id === 'actTwo') return G.actTwo || 'lothal';   // (Lothal first until the pick is made, as the chapters run)
   return (G.story && G.story[id]) || (CHOICE[id] && CHOICE[id].default) || null;
 }
@@ -48,7 +51,7 @@ export function storyWords(v, keep = false){
 // the choice a story asks after this chapter (or 'end'), if it hasn't been answered yet
 // (`late`: one that isn't part of the chapter's close, but comes on its own once all of that is done: game/campaign.js nextChapter)
 export function choiceAfter(story, after, late = false){
-  return storyChoices(story).find(c => c.after === after && (late || !c.late) && !answered(c.id)) || null;
+  return storyChoices(story).find(c => c.after === after && !c.inFight && (late || !c.late) && !answered(c.id)) || null;
 }
 // every choice a story has, answered or not (the epilogue's recap), in the words this run has for it
 export const storyChoices = (story) => storyWords(CHOICES[story] || []);

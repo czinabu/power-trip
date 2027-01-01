@@ -217,7 +217,7 @@ export function tickChoice(dt){
   const id = shared.askFirst;
   if (!id || cardUp()) return;
   if (G.chapter < 0 || G.chapterClosed !== G.chapter || answered(id)) return void choiceMade();   // (the run went elsewhere, or a guest's host went on without its pick)
-  if (!G.coopGuest || !(commsBusy() || stageHolds() || inHand())) askT += dt;   // (a guest counts only the quiet: the host can't ask before the closing words and the scene after them are over)
+  if (!G.coopGuest || !(commsBusy() || stageHolds() || inHand() || performance.now() < (shared.forgeT || 0))) askT += dt;   // (a guest counts only the quiet: the host can't ask before the closing words, the scenes after them and his own lightsaber are over)
   if (G.coopGuest){ if (askT > ASK.guest) choiceMade(); return; }   // (it comes with the host's: setOwnChoice below)
   if (!screenClear() || (askT < ASK.most && (coopRun.fight || commsBusy() || stageHolds()))) return;
   if (sceneFirst(id)) return;
@@ -416,7 +416,7 @@ setOwnChoice((id) => {
      settleFate  made alone, with a blade or without one: this player's own light and dark, the story, the save
      askFate     in co-op the group picks on its cards first (then done(answer)) */
 export const runEnds = () => G.chapter >= 0 && storyHero() !== 'six' && !!chapterAt(G.chapter) && !chapterAt(G.chapter + 1);
-export const fateChoice = (id) => (LAST_BLOW.fates[id] && runEnds() && storyChoices(storyHero()).find(ch => ch.after === 'end' && ch.id === id)) || null;
+export const fateChoice = (id) => (LAST_BLOW.fates[id] && ((runEnds() && storyChoices(storyHero()).find(ch => ch.after === 'end' && ch.id === id)) || (storyHero() === 'six' && sceneChoice(id)))) || null;   // (Six's story goes on past him: asked in the chapter he falls in)
 export function settleFate(ch, key){ alignChoice(ch.id, key); choose(ch.id, key); autosave('choice', { finished: ch.after === 'end' }); }
 /* and one that a chapter ends on can be answered in a scene of it, before its close comes to ask (game/dock.js): the choice, if
    it is this chapter's and still open; settled alone (settleFate's way); or put to the party over the scene (shared.sceneAsk) */

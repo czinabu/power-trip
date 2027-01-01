@@ -38,9 +38,13 @@ const install = () => {
       const M = bring([...PIN[0], 'officer'], [...PIN[1], [0, 14]]); let by = null; again(4, () => { wait(() => now().st === 'call', 25, () => 'nobody called with an officer there: ' + JSON.stringify([now().st, now().cd, now().back, G.orderBusy - G.gt, live().map(e => [e.type, e.state, e.order || '', flat(at(e), P()).toFixed(1), !!e.onAlly].join('/'))])); by = now().by; if (by === M[4]) return true; hit(by, 12); return false; }, 'the officer never called it: ' + (by && by.type)); note('officer calls');
     },
     pin(){
-      let L = bring(...PIN), N = called('pin'); const [g1, g2] = N.key; need(N.key.length === 2 && N.key.every(e => e.type === 'blaster'), 'not two gunners');
-      const p0 = N.key.map(e => at(e).clone()); let shots = 0, was = N.key.map(e => e.shotAt || 0), wide = 0;
-      until(() => now().id !== 'pin', 330, () => { N.key.forEach((e, i) => { if ((e.shotAt || 0) !== was[i]){ was[i] = e.shotAt; shots++; } }); for (const e of L) if (e.type === 'grunt' && flat(at(e), P()) < 5) wide = Math.max(wide, Math.abs(wrap(bear(at(e), P()) - N.S.P?.b))) || wide; });
+      let L, N, p0, shots, was, wide, blind;
+      // (a gunner who can't see you for over a second gives up the plan, as he should: a pillar between you says nothing here, so it is played again)
+      again(4, () => {
+      L = bring(...PIN); N = called('pin'); need(N.key.length === 2 && N.key.every(e => e.type === 'blaster'), 'not two gunners');
+      p0 = N.key.map(e => at(e).clone()); shots = 0; was = N.key.map(e => e.shotAt || 0); wide = 0; blind = 0;
+      until(() => now().id !== 'pin', 330, () => { blind = Math.max(0, ...N.key.map(e => e.groupPart && e.groupPart.lost || 0)) || blind; N.key.forEach((e, i) => { if ((e.shotAt || 0) !== was[i]){ was[i] = e.shotAt; shots++; } }); for (const e of L) if (e.type === 'grunt' && flat(at(e), P()) < 5) wide = Math.max(wide, Math.abs(wrap(bear(at(e), P()) - N.S.P?.b))) || wide; });
+      return !(now().id !== 'pin' && blind > 1.1); }, 'four times, and a gunner lost sight of you in each');
       need(shots >= 3, 'pinned with ' + shots + ' shots'); need(N.key.every((e, i) => flat(at(e), p0[i]) < 1.6), 'the gunners wandered off'); need(N.key.some(e => e.kneelOne > 0.5) || now().id !== 'pin', 'nobody is on a knee'); need(wide > 1, 'the blades came straight in (' + (wide * 57.3).toFixed(0) + '°)'); note(shots + ' shots, blades at ' + (wide * 57.3).toFixed(0) + '°');
       // one of them dropped: the blades stand open, and then they all give ground
       // (not as both blades are swinging: a blow on its way is finished, and leaves nobody open for this)
@@ -103,7 +107,7 @@ const install = () => {
     mood(){
       const N9 = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [(i - 3.5) * 2, 9 + (i % 2) * 2]); let L = bring(['brute', 'grunt', 'grunt', 'blaster', 'blaster', 'grunt', 'grunt', 'grunt'], N9); step(30); if (G.hero !== 'trooper') need(now().push, 'eight against one, and they are shy');   // (his squad evens it)
       L = bring(['grunt', 'grunt', 'blaster'], N9); step(30); need(!now().push, 'three, and they push'); G.hero && (T.tough = false); player.hp = 20; step(2); need(now().push, 'nearly beaten, and they do not press'); G.diff = 'padawan'; player.hp = 20; step(2); need(!now().push, 'a Padawan nearly beaten is pressed'); T.tough = true; G.diff = 'knight';
-      L = bring(['grunt', 'grunt', 'grunt', 'grunt', 'blaster', 'blaster'], N9); step(60); for (const e of L.slice(0, 4)) { hit(e, 9999, 0); step(1); } step(5); need(now().back > 0, 'a third left, and they fight on'); need(!L.slice(4).some(open), 'they stand open, and nobody beat a key one'); const d = flat(at(L[4]), P()); wait(() => now().back <= 0, 6, 'they never stopped'); need(now().fell, 'it was not counted'); note('fell back');
+      L = bring(['grunt', 'grunt', 'grunt', 'grunt', 'blaster', 'blaster'], N9); step(60); for (const e of L.slice(0, 4)) { hit(e, 9999, 0); step(1); } wait(() => now().back > 0, 3, 'a third left, and they fight on');   /* (one with his arm up for a plan is heard out first) */ need(!L.slice(4).some(open), 'they stand open, and nobody beat a key one'); const d = flat(at(L[4]), P()); wait(() => now().back <= 0, 6, 'they never stopped'); need(now().fell, 'it was not counted'); note('fell back');
     },
     /* every mode: the story, survival, the sandbox's own spawns */
     modes(){

@@ -13,6 +13,9 @@
    save goes on by itself when the next chapter is added to the end of the list. One hero, alone: no squad, no apprentice, no co-op yet. */
 
 import { KEEPER_FIGHTS } from './keeper.js';
+import { SERA_FIGHTS, ILSA_FIGHTS } from './campaign-jedi.js';
+import { KNIGHT_FIGHTS } from './door-six.js';
+import { FIGHT } from './throne-six.js';
 
 export const SIX_VOICE = 'DARTH VEXIS';
 const YOU = 'YOU';
@@ -20,7 +23,7 @@ const YOU = 'YOU';
 export const SIX_ACTS = [
   { title: 'WRITTEN OFF', open: 'Eight years after the lamp, there are nine more who were put down as lost.' },
   { title: 'WHOEVER RAN', open: 'Two people are out there who are better at hiding than I would like. One of them used to live here.' },
-  { title: 'SOMEBODY IS COMING', open: 'The Empire has worked out that it is missing something, Six. We can\'t all be here when it comes to look.' },
+  { title: { by: 'wall', back: 'SOMEBODY IS COMING', away: 'WHOEVER IS LATE' }, open: { by: 'wall', back: 'The Empire has worked out that it is missing something, Six. We can\'t all be here when it comes to look.', away: 'There is somebody walking up the road to Longwater with a red blade. One. On foot.' } },
 ];
 // Act II's pick (data/campaign.js ACT_TWO: every story's two pairs go by the same two names)
 export const SIX_ACT_TWO = { lothal: 'Find out who is losing the Empire\'s prisoners on Tessaril', hoth: 'Go after the student who ran, among the wrecks on Jakku' };
@@ -114,6 +117,43 @@ export const SIX_CHAPTERS = [
     brief: ['The storm has stopped, and there is morning over the Citadel. Nobody here has seen one before.', 'One is somewhere inside, on the way to the chair. You told Harl that it would be no nights at all.'],
     talk: { lines: [['SEFA', 'If I turn it right down, it lasts longer. But then you can\'t see it from up there.'], [YOU, 'Leave it up.'], ['SEFA', 'Then you\'ll have to be quick.'], [YOU, 'I know.']] },
     lines: { chapter: [], clear: [] } },
+  // THE SWITCH: from here on, for a Six who walked away. The Jedi's second half, from the side of somebody they have no reason to trust
+  { id: 'open-door-six', act: 2, when: { wall: 'away' }, kind: 'mission', mission: 'open-door-six', world: 'LONGWATER, THE HIDDEN PATH\'S LAST PORT',
+    title: 'THE OPEN DOOR', voice: 'COMMANDER SEXTON',
+    guests: [{ ...KNIGHT_FIGHTS, joins: { at: 1, from: [1.6, 30] } }, { ...SERA_FIGHTS, joins: { at: 3, from: [3.4, 33] } }],
+    brief: ['You walked for two days, and then you paid somebody. There is a port on a lake that the Empire is only just finding out about.', 'You have a red blade, and nine names, and nobody there has any reason to listen to you.'],
+    lines: { chapter: [], clear: [] } },
+  { id: 'jedha-six', act: 2, when: { wall: 'away' }, kind: 'mission', mission: 'jedha-six', world: 'JEDHA, THE TEMPLE AT NIGHT',
+    title: 'RETURN TO JEDHA', voice: 'ILSA VENN',
+    guests: [{ ...ILSA_FIGHTS, joins: { at: 1, from: [1.6, 20] } }, { ...KNIGHT_FIGHTS, joins: { at: 1, from: [-1.6, 21] } }],
+    brief: ['You told them about a gate under their own temple. They have only just finished burying people there.', 'Somebody asked to go up ahead of the others. She said that you would know her by the way she counts.'],
+    talk: { lines: [['THE KNIGHT', 'You\'ve been putting that off since the lake.'], [YOU, 'What?'], ['THE KNIGHT', 'Asking me what she said about you.'], [YOU, 'What did she say?'], ['THE KNIGHT', 'Ask her.']] },
+    lines: { duel: [['THE ECHO', 'You counted them on your way out. How many was it?'], [YOU, 'Nine.']].map(([who, say]) => ({ who, say })), chapter: [], clear: [] } },
+  { id: 'spearhead-six', act: 2, when: { wall: 'away' }, kind: 'mission', mission: 'spearhead-six', world: 'EXEGOL, THE ROAD TO THE CITADEL',
+    title: 'SPEARHEAD', voice: 'GENERAL KAST',
+    guests: [{ ...KNIGHT_FIGHTS, joins: { at: 1, from: [1.6, 44] } }, { ...ILSA_FIGHTS, joins: { at: 1, from: [-1.6, 45] } }],
+    brief: ['Everybody who ever came through Longwater is on this road tonight, and somebody has written all of them down.', 'There is a lamp in a window of the Citadel, high up on the right. It is lit every night, and it looks out this way.'],
+    talk: { lines: [[YOU, 'It\'s Sefa\'s turn tonight.'], ['ILSA VENN', 'You can tell?'], [YOU, 'It\'s in the middle of the window. Ivo always puts it down crooked.'], ['ILSA VENN', 'I never noticed.'], [YOU, 'You never had to light it.']] },
+    lines: { chapter: [], clear: [] } },
+  { id: 'chains-six', act: 2, when: { wall: 'away' }, kind: 'mission', mission: 'chains-six', world: 'EXEGOL, THE CITADEL',
+    title: 'VAEL\'S CHAINS', voice: 'ILSA VENN',
+    guests: [ILSA_FIGHTS, KNIGHT_FIGHTS],
+    brief: ['He has put Master Vael where nobody could miss him, on a chain in front of the throne.', 'The children are up in the stands. Nine of them went to sleep one night, and you were gone in the morning.'],
+    lines: { chapter: [], clear: [] } },
+  { id: 'throne-six', act: 2, when: { wall: 'away' }, kind: 'mission', mission: 'throne-six', world: 'EXEGOL',
+    title: 'THRONE OF EXEGOL', voice: 'THE KNIGHT',
+    guests: [ILSA_FIGHTS, KNIGHT_FIGHTS],
+    brief: ['Everybody is out, and nobody has asked you to go back in.', 'He is sitting up there with the door open. He has been waiting for you, and he has never once told you how long.'],
+    lines: { ...FIGHT, chapter: [], clear: [] } },
+  // ...and how it ends on that side, by what became of him (data/crossed-ends.js)
+  { id: 'thirty-nights', act: 2, epilogue: true, when: { wall: 'away', vexis: 'vael' }, kind: 'mission', mission: 'thirty-nights', world: 'A CELL UNDER THE TEMPLE, JEDHA',
+    title: 'THIRTY NIGHTS',
+    brief: ['Vael carried him down off the throne, and nobody helped, because he asked them not to.', 'He has a room with a door that locks, and a passage outside it. It has been thirty nights.'],
+    lines: { chapter: [], clear: [] } },
+  { id: 'other-side', act: 2, epilogue: true, when: { wall: 'away', vexis: 'ended' }, kind: 'mission', mission: 'other-side', world: 'A FARMHOUSE ON AN EMPTY ROAD',
+    title: 'THE OTHER SIDE OF THE WALL',
+    brief: ['Nobody at the temple knew where to put him, so you brought him here, and dug it yourself.', 'The nine have been in the house for a week. Somebody came up the road this afternoon with a book under his arm.'],
+    lines: { chapter: [], clear: [] } },
   // HOW IT ENDS, by the answer to the chair: no number on it, only EPILOGUE (data/last-lamp.js)
   { id: 'lamp-citadel', act: 2, epilogue: true, when: { wall: 'back', chair: 'sat' }, kind: 'mission', mission: 'lamp-citadel', world: 'THE CITADEL, EXEGOL',
     title: 'THE LAMP BY THE DOOR',
@@ -145,6 +185,13 @@ export const SIX_CHOICES = [
   { id: 'chair', after: 'empty-chair', default: 'broke', title: 'THE CHAIR', stake: 'Sixty people in the Citadel, nine on a field, and something under the chair that would like to talk to one of you.',
     options: [ { key: 'sat', label: 'SIT IN IT', line: 'They stay together, and nobody dares to touch them. It has somebody to talk to.' },
                { key: 'broke', label: 'BREAK IT', line: 'Nobody ever sits over them again. They scatter, and some of them won\'t get far.' } ] },
+  { id: 'blade', after: 'spearhead-six', default: 'red', title: 'THE RED BLADE', stake: 'It was blue once. You hurt it until it went the way you felt. Nine children know you by it.',
+    options: [ { key: 'red', label: 'LEAVE IT RED', line: 'You did this, and you won\'t hide it. The nine will know who it is.' },
+               { key: 'white', label: 'LET IT GO', line: 'It gives everything back, and it hurts. It has no colour after that.' } ] },
+  { id: 'vexis', after: 'throne-six', default: 'ended', title: 'DARTH VEXIS', who: 'MASTER VAEL', stake: 'He came for you when nobody else did. He did the same to you as he did to them.',
+    lines: ['He\'s beaten. I won\'t ask you for him. I haven\'t the right.', 'But if you leave him here alive, I\'ll carry him.'],
+    options: [ { key: 'vael', label: 'GIVE HIM TO VAEL', line: 'He lives, behind a door, and somebody sits outside it every evening.', short: 'He lives, behind a door, and Vael sits outside it.' },
+               { key: 'ended', label: 'END IT', line: 'Nobody ever waits outside a wall for him again.' } ] },
 ];
 
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is

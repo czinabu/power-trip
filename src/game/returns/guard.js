@@ -11,6 +11,7 @@ import { comms, dropComms } from '../story.js';
 import { sceneOn } from '../cutscene.js';
 import { throneState } from '../throne.js';
 import { follows } from '../story-wire.js';
+import { paper } from '../../engine/paper.js';
 
 const TAG = 'smiths', FRESH = () => ({ room: null, way: null, W: null, t: 0, called: false, n: 0 });
 let N = FRESH(), mat = null, geo = null;
@@ -18,9 +19,9 @@ export const guardState = () => N.room ? N : null;
 // two strokes of chalk, drawn once by hand
 function chalk(){
   if (mat) return mat;
-  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.lineCap = 'round';
+  const x = paper(128); x.lineCap = 'round';
   for (const [a, b, p, q] of [[22, 18, 108, 112], [106, 20, 20, 106]]) for (let i = 0; i < 26; i++){ const o = () => (Math.sin(i * 12.9 + a) * 43758.5 % 1) * 7; x.strokeStyle = 'rgba(244,240,228,' + (0.34 + (i % 5) * 0.09) + ')'; x.lineWidth = 2 + i % 4; x.beginPath(); x.moveTo(a + o(), b + o() * 0.7); x.lineTo(p + o() * 0.8, q - o()); x.stroke(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; geo = new THREE.PlaneGeometry(0.42, 0.42);
+  const t = new THREE.CanvasTexture(x.canvas); t.colorSpace = THREE.SRGBColorSpace; geo = new THREE.PlaneGeometry(0.42, 0.42);
   return mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 });
 }
 function cross(e){

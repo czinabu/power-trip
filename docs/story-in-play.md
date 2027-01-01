@@ -28,7 +28,9 @@ your guard when you are tired. Everything below is those two things again, and t
 | Part | Where in the story | What the player does | Files |
 | --- | --- | --- | --- |
 | Her count | the lesson in the dojo, then the duel in the vault | learns it with the numbers called, and has nothing but the beat to know her by when she wears a mask | `game/her-run.js`, `data/ilsa.js` |
-| Made a Knight | the rest of the lesson in the dojo | sees her yield and walk out; turns the remotes' bolts (the last with the lamps out), raises three stones (the last with Vael on it), stands still under his blade three times; kneels in a ring of twelve dead friends' lightsabers | `game/knighting.js`, `data/knighting.js`, `game/twists/remotes.js` |
+| Vael's three trials | the rest of the lesson in the dojo | sees her yield and walk out; turns the remotes' bolts (the last with the lamps out), raises three stones (the last with Vael on it), stands still under his blade three times | `game/knighting.js`, `data/knighting.js`, `game/twists/remotes.js` |
+| Made a Knight | The Burning Archive is won | is met on the terrace by Vael, builds a lightsaber there out of their friends' pieces, and kneels among the lightsabers of seven dead friends, which hung on the dojo wall the night before and which Vael has carried out of the fire, before the Ledger | `knightFirst()` in `game/knighting.js`, `buildFirst()` in `game/ceremony.js` |
+| Before the lightsaber | `last-lesson`, `siege`, `archive` | fights the bout with practice blades, sends the remotes' bolts back with Vael's own lightsaber and hands it over again, and goes through the siege and the vault with a vibrosword, which stops a lightsaber and can't send a bolt back. It breaks as the Inquisitor goes. A Jedi who has built a lightsaber already keeps it, but for the bout | `game/first-blade.js` (`G.arm`), `game/wood.js`, `fx/wood-blade.js`, `audio/steel.js` |
 | Someone to lose | the temple steps (`siege`) | holds the first wave beside her; she leaves the third of a big one to you, and goes to a gate alone | `game/steps.js`, `world/pilgrim-gate.js`, `data/temple-steps.js` |
 | The names | the end of `archive`, before the choice | kneels over the open Ledger and turns two leaves of it: Pell, Joss, and Ilsa is the first one in it | `game/pages.js`, `world/ledger-book.js`, `data/pages.js` |
 | The names come back | `lothal`, `chains` | follows a tune to a cell and calls her by her name; tells a boy who says he is Fourteen who he is | `game/roll-call.js`, `audio/hum.js`, `data/roll-call.js` |
@@ -43,9 +45,12 @@ your guard when you are tired. Everything below is those two things again, and t
 Vael fights beside you through `mustafar` (`data/missions-jedi.js`: the campaign's own copy of a mission, so the Missions page keeps
 the plain one).
 
-**The knighting.** Each of Vael's trials is an objective of its own (`kind: 'trial'`). None of them can put you down, a miss is only done again, and each lets you by in
+**The trials and the knighting.** Nobody is a Knight before the Inquisitor has been met: the trials are the first night, the knighting is the night of the fire. Each of Vael's trials is an objective of its own (`kind: 'trial'`). None of them can put you down, a miss is only done again, and each lets you by in
 the end. A sparring foe (`spar: true` on a duel) yields: nobody is asked whether she lives, and she takes no cuts. In co-op anybody can turn a bolt or
-raise a stone, and it is the host's hero who is tested by the blade and knighted. Tests: `npm run smoke:ilsa` and `npm run smoke:coop-ilsa` with `ONLY=lesson`.
+raise a stone, and it is the host's hero who is tested by the blade.
+On the terrace the host is met, builds and is knighted while everyone else watches; a guest is told when the host is building, and a Jedi guest builds
+their own with the rest of what the chapter hands over. Somebody who has built one before skips the pieces. Tests: `npm run smoke:ilsa` and
+`npm run smoke:coop-ilsa` with `ONLY=lesson,terrace` and `ONLY=lesson,knighting`.
 
 **The Doorkeepers** are clones who defected: white plate with a yellow line over the helmet (`door` in a look: `enemies/outfit.js`). HINGE and
 WICK join the Jedi as squadmates at the end of the scene at the door, and the Jedi calls them only as a whole (`allies/battalion.js`).
@@ -221,6 +226,27 @@ the trooper's own road came back already (`game/friend-opens.js`, `game/the-list
 - **`patient: true`** waits for the objective's own briefing. Lines said with `next` go ahead of a story line that is waiting for a lull.
 - Somebody brought in as a prisoner is made with `castBody(who, x, z, yaw, { empty: true })`: nothing in their hands.
 
+## Tests, and the recruits you can kill
+
+A duel that is a **test** (`test: true` on its objective in `data/missions.js`) never kills by itself. The winning blow puts them on one
+knee, the hero's own finishing move stops at their neck, they let go of their weapon and yield (`game/held-strike.js`). A fight to the
+death keeps its killing blow.
+
+Where the story has a choice with `inFight: true` after that chapter, it is asked there, with the blade still at the neck. The Jedi's
+`tarn` is the first: `spared` (the default, and what every older save has) or `struck`. A recruit you can kill must be dead
+everywhere afterwards:
+
+- **Words**: `{ by: 'tarn', struck: …, else: … }` on every later line they say or that speaks of them as alive. Somebody else says what
+  the player still needs to hear (Vael while he is free, then Sera or Kast).
+- **Home** (`data/home-folk.js`): `if: { tarn: 'struck' }` stages. Their place stays, `gone: true`, and the others answer for it.
+- **Their lesson** (`data/teachings.js`): `heir` names who teaches it instead, so that no power is lost.
+- **Quiet scenes**: a `by` can sit inside another `by`, for a scene that turns on two answers.
+
+`PARTS=words npm run smoke:held` goes through every way the story can run and fails if the dead speak. It needs no browser. Sera Quill and
+General Kast are still only ever let live: theirs is the next step.
+
+![The blade held at Tarn's neck, and after he has yielded](screenshots/held-strike.jpg)
+
 ## The quiet scenes, and a hero who speaks
 
 One chapter an act (three in the Jedi's Act II) closes on two people, something small to do with your hands, and nobody to fight. About a minute, and then the
@@ -307,6 +333,7 @@ questline and tries old and new saves; `npm run smoke:coop-home-story` puts a gu
 - `npm run smoke:open-door` and `npm run smoke:coop-open-door` play the battalion's stand (`ONLY=ask,hold,lost,stand,keep,charge,roll,names,…`).
 - `npm run smoke:brothers` and `npm run smoke:coop-brothers` are the same for the trooper's (`ONLY=night,ramp,stay,calls,loose,door,order,warned,left,home,ended`).
 - `npm run smoke:returns` and `npm run smoke:coop-returns` play every choice that comes back, both ways (`ONLY=pens-saved,road-marked,…`).
+- `npm run smoke:held` and `npm run smoke:coop-held` play the trials that end in a yield (`PARTS=words,jedi,mando,trooper`).
 - `npm run smoke:quiet` and `npm run smoke:coop-quiet` play the quiet scenes, alone and as two (`ONLY=tea,skip,…`, `HOST=mando`).
 - `npm run smoke:closes` checks that every line of every chapter's close is said once, and that a find comes before what the chapter
   hands over. `SHOW=1` prints a whole story in order: the quickest way to read one.
@@ -636,3 +663,83 @@ One short place by the answer to the chair, with EPILOGUE for a number (`epilogu
 Then the last page (`LAST_PAGE`), in place of "To be continued", which only `wall: away` still has. Must stay true: neither ending is called the good one, the voice isn't named, and One's name isn't said.
 
 Test: `npm run smoke:last-lamp`.
+
+### The switch: The Open Door, as Six (`wall: away`, chapter 12)
+
+Whoever walked away in chapter 11 plays the Jedi's own missions from here, as Six. Each has its own entry in `data/campaign-six.js` (`when: { wall: 'away' }`) and its own mission made from the Jedi's; `G.storyHero` stays `six`, so nothing marked for the Jedi's story fires by itself. The Knight (your own Jedi's look) fights beside you.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The road | up to the dyke before it is light. A lit blade is shot at and the way is lost; put it out and walk | `ROAD`, `game/door-six.js` |
+| General Kast | a blade at your throat, and one question | `data/door-six.js` |
+| The morning | the dyke, the tone, the charge and the walker, as the Jedi plays them (`game/open-door.js`), in other words | `doorSix()` |
+| The fire | what is left of the night after it, and the trade | `FIRE`, `game/side-trade.js` |
+
+**The trade** (`crossOver`): each of Six's own powers in hand becomes its partner from `data/force-sides.js` on the same key, at the same mastery. What both sides have stays. A power never chosen is not handed out. `G.story.side` is `light` from then on, in the save, and it goes one way for that story; home and the other modes keep what Six has always had (`crossedOver`). Skipping the fire makes the trade too. A co-op guest keeps their own.
+
+Must stay true: Kast has gone to Kesh by the morning; nobody calls the Knight he or she; Six says where the nine are, and that Six left them there; nobody here forgives anybody.
+
+Test: `npm run smoke:door-six`, which also checks that the Jedi's own Open Door is as it was.
+
+### The switch: Return to Jedha, as Six (`wall: away`, chapter 13)
+
+The Jedi's night at the burned temple, from the side that told them about the gate. Ilsa and the Knight are with you (`data/jedha-six.js`, `game/jedha-six.js`).
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The steps | Ilsa is waiting. Both of you left nine children behind, and she says it first | `AGAIN` |
+| The seals and the dais | as the Jedi plays them, in other words | `jedhaSix()` |
+| Nine lamps | the echo at the gate reaches for a lamp at a time. The more are out, the less a blow does to it. Get to the one it reaches for and it is wide open; stand at a dark one and it lights again | `LAMPS`, `game/twists/ninelamps.js` |
+| The window | the gate is open, and somebody on the other side has left a light on | `jedhawindow` |
+
+Must stay true: Ilsa left the academy the morning of the dock and had told Harl she would be back; the nine are on Exegol and don't know that Six is coming; nobody says where Exegol is.
+
+Test: `npm run smoke:jedha-six`.
+
+### The switch: Spearhead, as Six (`wall: away`, chapter 14)
+
+The Jedi's battle on the road to the Citadel, with two parts of its own round it. How such a part goes (who stands where, the walk up, the scene) is `game/crossed.js`, for this chapter and the two after it.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The list | the hour before. Commander Sexton puts Six down on his, so that he can count everybody back | `LIST`, `data/spearhead-six.js` |
+| The line, the gate and the rise | as the Jedi plays them | the mission's own `phases` |
+| The red blade | the gate is yours. Choice `blade`: leave it `red`, or make it `white` | `RED`, `game/spearhead-six.js` |
+
+A healed blade is white from then on in this story (`healedBlade`, `player/helpers.js`) and nowhere else. Must stay true: the nine followed the red one through the ash, so there is a good reason to leave it; neither answer is called the good one.
+
+Test: `npm run smoke:spearhead-six`.
+
+### The switch: Vael's Chains, as Six (`wall: away`, chapter 15)
+
+The Jedi's chapter in the Citadel, with two parts of its own (`data/chains-six.js`).
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The last chain | Vael can nearly stand, and knows how many marks there are on the wall | `FREED` |
+| The nine | at the gate, once everybody is out. Six left them without a word and they have been counting. What became of the blade is seen here | `COUNTED` |
+
+Must stay true: it has been nineteen nights since Six walked away; Vael got as far as the yard; nobody forgives anybody.
+
+Test: `npm run smoke:chains-six`.
+
+### The switch: Throne of Exegol, as Six (`wall: away`, chapter 16)
+
+The last of Vexis's guard, a word with Vael and the Knight at the foot of the steps (`FOOT`, `data/throne-six.js`), and then the whole of the Vexis fight. What becomes of him is asked over him on his knees, as choice `vexis` (`fateChoice`, `game/campaign.js`): `vael` takes him back to the cell, `ended` ends him.
+
+Must stay true: Vexis came for Six and stood outside for twenty-seven nights first; what he says about Vael is right, and Vael says so; what is under the throne is not spoken of here.
+
+Test: `npm run smoke:throne-six`.
+
+### The switch: how it ends (`wall: away`, by what became of Vexis)
+
+One short place by the choice `vexis`, with EPILOGUE for a number. Then the last page, which every road of Six's story now has (`data/crossed-ends.js`, `game/crossed-ends.js`).
+
+| Chapter | When | What happens |
+| --- | --- | --- |
+| `thirty-nights` | `vexis: vael` | the cell under the temple, on the thirtieth night. Light the lamp before it is dark, and sit down |
+| `other-side` | `vexis: ended` | the back of the farmhouse, some weeks later. Vael has written the names out again, with a line through one |
+
+Must stay true: neither is the good one; what Six was called before is never said, only that there was a name.
+
+Test: `npm run smoke:crossed-ends`.

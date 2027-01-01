@@ -2,7 +2,7 @@
 // SCORE SMOKE TEST — which music each part of the BUILT game picks (audio/music.js), read off its own debug():
 //   the title and a page over it · training · survival, in a wave and in the break after it · a stealth mission, unseen and
 //   with the alarm up · the walker · the speeder chase · an open zone and a bounty in it · badly hurt and patched up ·
-//   Darth Kharel · CO-OP: a guest hears the host's objective, unseen and then seen.
+//   Darth Kharel · the alarm giving way to the place's tune · the night city, which is nobody's home · Six's own theme · CO-OP: a guest hears the host's objective, unseen and then seen.
 //   And that sound really comes out, on a save the M key had once muted. What it sounds like is tools/sound-lab.html. ONLY=solo,coop runs just those. Fails on any page error.
 //   npm run build && npm run smoke:score
 import { coopPair } from '../coop-pair.mjs';
@@ -45,12 +45,17 @@ if (want('solo')){
   check(await page.evaluate(() => GAME.MUSIC.debug().cue) === 'sneak', 'its cue says so');
   await page.waitForFunction(() => { const p = GAME.player.group.position, g = GAME.infiltrate.info().guards.find(g => !g.dead); if (g){ p.x = g.x + Math.sin(g.yaw) * 3; p.z = g.z + Math.cos(g.yaw) * 3; } GAME.player.hp = 1e4; return GAME.infiltrate.info().alarmed; }, null, { timeout: 60000, polling: 100 }).catch(() => {});
   await hears(page, 'tense', 'the alarm');
+  check(await page.waitForFunction(() => { GAME.player.hp = 1e4; return GAME.MUSIC.debug().section !== 'tense'; }, null, { timeout: 60000, polling: 200 }).then(() => true, () => false), 'the alarm gives way while the trouble goes on');
   const find = kind => page.evaluate(k => { const D = GAME.missionDefs(); for (const id in D){ const i = (D[id].objectives || []).findIndex(o => o.kind === k); if (i >= 0) return [id, i]; } }, kind);
   await mission('trooper', ...(await find('walker'))); await hears(page, 'giant', 'the walker');
   await mission('mando', ...(await find('ride'))); await hears(page, 'run', 'the speeder chase');
   await play(() => { GAME.G.hero = 'jedi'; GAME.setHero('jedi'); GAME.zone.startZone('jedha'); }); await hears(page, 'roam', 'an open zone, straight from the chase'); await sounds('an open zone');
   check(await page.evaluate(() => GAME.MUSIC.debug().cue) === null, 'nothing of the mission before it is left');
+  const theme = () => page.evaluate(() => { const d = GAME.MUSIC.debug(); return d.palette + ' ' + d.hero; });
   await play(() => { GAME.hunt.act('take', 'chaplain'); }); await hears(page, 'trail', 'a bounty taken');
+  await play(() => { GAME.zone.startZone('kheldar'); }); await page.waitForFunction(() => GAME.MUSIC.debug().palette === 'city', null, { timeout: 45000, polling: 100 }).catch(() => {});
+  await hears(page, 'roam', 'the night city'); check(await theme() === 'city jedi', 'the night city has its own tune: ' + await theme());
+  await play(() => { GAME.G.who = 'six'; }); check(await page.waitForFunction(() => GAME.MUSIC.debug().hero === 'six', null, { timeout: 45000, polling: 100 }).then(() => true, () => false), 'Six has a theme of their own'); await play(() => { GAME.G.who = null; });
   await play(() => { GAME.G.hero = 'jedi'; GAME.startTutorial(); }); await hears(page, 'light', 'training'); await sounds('training');
   await play(() => { GAME.startEndless ? GAME.startEndless() : document.getElementById('mode-endless').click(); }); 
   if (await page.evaluate(() => GAME.G.endless)){ await hears(page, 'stand', 'survival'); await sounds('survival');

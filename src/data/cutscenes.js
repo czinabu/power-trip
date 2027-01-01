@@ -15,6 +15,7 @@
 // A tap of Space or Enter (A on a pad) moves a scene on a line; holding it (or MENU on a pad) skips the scene. In co-op
 // a skip is a vote: the scene ends once everyone watching has asked.
 
+import { MEET as MEET_SIX } from './throne-six.js';
 import { VOICE } from './campaign.js';
 import { MARSHAL as MARSHAL_DRESS, TAKEN } from './allies.js';
 
@@ -43,7 +44,7 @@ export const OPENINGS = {
   archive: {
     jedi:  [[VOICE.jedi, 'Smoke in the archive. And there, above the stair. That is no soldier.']],
     mando: [[VOICE.mando, 'A hunter droid walks with them. It is counting our doors.']],
-    rival: { ...INQ, line: { jedi: ['THE INQUISITOR', 'Run, little Knight. I only need to see which way you run.'],
+    rival: { ...INQ, line: { jedi: ['THE INQUISITOR', 'Run, little Padawan. I only need to see which way you run.'],
                              mando: ['VX-7', 'Covert located. Counting foundlings.'] } } },
   refuge: {
     jedi:  [[VOICE.jedi, 'The last transport. Every youngling aboard it is a promise we made.']],
@@ -97,6 +98,8 @@ export const DUELS = {
   'strike-exegol': {
     jedi:  [[null, 'Vexis said a Knight would come. He did not say you would bring an army.']],
     mando: [[null, 'The Magistrate sends his regards. And his beskar.']] },
+  'throne-six': { jedi: MEET_SIX },
+  'spearhead-six': { jedi: [[null, 'He said you\'d come back up this road. He didn\'t say you\'d bring them.']] },
   pursuit: {
     jedi:  [[null, 'He taught me the seventh form, Knight. Let me show you what your master never could.']],
     mando: [[null, 'Bounty located. Termination authorised.']] },

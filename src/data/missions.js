@@ -122,6 +122,12 @@ import { NIGHTS_MISSION } from './twenty-seven.js';
 import { ROAD_MISSION } from './middle-road.js';
 import { CHAIR_MISSION } from './empty-chair.js';
 import { LAST_MISSIONS } from './last-lamp.js';
+import { jedhaSix, JEDHA_ID } from './jedha-six.js';
+import { spearSix, SPEAR_ID } from './spearhead-six.js';
+import { chainsSix, CHAINS_SIX } from './chains-six.js';
+import { throneSix, THRONE_SIX } from './throne-six.js';
+import { END_MISSIONS } from './crossed-ends.js';
+import { doorSix, DOOR_ID } from './door-six.js';
 import { THIRTY_MISSION } from './thirtieth-night.js';
 import { COUNT_MISSION } from './empires-count.js';
 import { HOUSE_MISSION } from './quiet-house.js';
@@ -1069,7 +1075,7 @@ export const MISSIONS = {
         task: 'Win the trial',
         enter: 'Sera drops off the prison wall and lands without a sound.', kicker: 'TRIAL',
         line: 'Too slow. Again.',
-        foe: 'acolyte', form: 'ataru', name: 'SERA QUILL', hp: 3.6, dmg: 1.0, scale: 1.0, tint: 0x3ad28a, at: [0, -5],
+        foe: 'acolyte', form: 'ataru', test: true, name: 'SERA QUILL', hp: 3.6, dmg: 1.0, scale: 1.0, tint: 0x3ad28a, at: [0, -5],
         duel: { feint: 0.4, chain: 3, counter: 0.4 },
         rage: 0.5, rageDuel: { chain: 3, delay: 0.3, feint: 0.45 },   // (BALANCE: a master's Ataru already strings long: the rage was chain 4)
         twist: { kind: 'tag', name: 'KEEP UP', line: 'Reach her before the ring closes.' } },
@@ -1078,12 +1084,12 @@ export const MISSIONS = {
   },
   // THE LAST LESSON (the Jedi's prologue): the temple dojo on Jedha, the night before the siege. A practice duel with
   // Ilsa Venn, who will open the temple gate to the Empire before morning. Short, low stakes, and it teaches the duel.
-  // Then Vael's three trials, and he makes a Knight of you.
+  // Then Vael's three trials.
   'last-lesson': {
     id: 'last-lesson',
     title: 'THE LAST LESSON',
     campaignOnly: true, heroes: ['jedi'], routes: false,
-    blurb: 'spar with Ilsa, and be made a Knight, the night before the siege',
+    blurb: 'spar with Ilsa, and three trials from Vael, the night before the siege',
     level: { name: 'PROLOGUE — THE TEMPLE DOJO', sub: 'Jedha. The night before.',
              arena: 60, floor: 0x6a3020, fog: 0x2a1a14, sky: 0x1a0e0a, layout: 'dojo', waves: [], hazards: {} },
     start: [0, 8, Math.PI],
@@ -1093,19 +1099,19 @@ export const MISSIONS = {
       { kind: 'duel', title: 'SPAR WITH ILSA', music: 'duel',
         say: 'Training blades, first to yield. Ilsa is faster than you and knows it. She likes to wait before the third cut. Turn that one aside, then answer.',
         task: 'Win the sparring match',
-        enter: 'Ilsa thumbs her training blade to life.', kicker: 'SPARRING',
+        enter: 'Ilsa turns the wooden blade over in her hand.', kicker: 'SPARRING',
         line: 'Guard up. You always drop it when you are tired.',
         foe: 'acolyte', spar: true, form: 'djemso', name: 'ILSA VENN', hp: 2, dmg: 0.45, scale: 1.0, tint: 0x4a7ad2, at: [0, -4],
         duel: { feint: 0.25, chain: 2, counter: 0.3 },
         run: { marks: [1, 0.42], teach: true },   // one, two, and wait for it: her own string, counted out loud (data/ilsa.js)
         // she thinks you're getting comfortable: two training remotes, and she stands back to watch (game/twists/remotes.js)
-        twist: { kind: 'remotes', marks: [0.64], line: 'Send their bolts back, or get close and cut them down.' } },
-      // ...and Vael keeps you on the mat: three short trials, and the last ends in the knighting (game/knighting.js, data/knighting.js)
+        twist: { kind: 'remotes', marks: [0.64], line: 'Wood only stops a bolt. Get close, and knock them down.' } },
+      // ...and Vael keeps you on the mat: three short trials (game/knighting.js, data/knighting.js)
       { kind: 'trial', trial: 'skill', title: 'THE TRIAL OF SKILL', task: 'Turn the remotes\' bolts back at them' },
       { kind: 'trial', trial: 'weight', title: 'THE TRIAL OF THE FORCE', task: 'Raise the three stones' },
       { kind: 'trial', trial: 'still', title: 'THE TRIAL OF COURAGE', task: 'Put your blade out, and do not move' },
     ],
-    done: 'You are a Knight of the Order. There is nobody but Vael to see it.',
+    done: 'Three trials passed, and one more night as a Padawan.',
   },
   // RETURN TO JEDHA (the Jedi's Act III): the burned temple at night. Under the dais is an old Sith gate, Vexis's own road
   // to Exegol. Take the courtyard from the Inquisitors' garrison, hold the dais while the gate wakes, then face what it shows you.
@@ -1805,7 +1811,7 @@ export const MISSIONS = {
         task: { jedi: 'Win the trial', mando: 'Win the challenge' },
         enter: { jedi: 'The keeper of the refuge steps into the light.', mando: 'The challenger draws.' }, kicker: 'TRIAL',
         line: { jedi: 'Show me you can hold a door.', mando: 'By the old custom.' },
-        foe: 'acolyte', form: 'soresu', name: 'THE WALL', hp: 4, dmg: 0.9, scale: 1.06, tint: 0x3a7ad2, at: [0, -6],   // a Soresu master (data/foe-forms.js)
+        foe: 'acolyte', form: 'soresu', test: true, name: 'THE WALL', hp: 4, dmg: 0.9, scale: 1.06, tint: 0x3a7ad2, at: [0, -6],   // a Soresu master (data/foe-forms.js)
         duel: { block: 0.9, posture: 200, feint: 0.15, chain: 1, counter: 0.35 },
         rage: 0.4, rageDuel: { chain: 2, counter: 0.5 },
         // the door is drawn on the floor under it: take it, or draw it off it (game/twists/doorstep.js)
@@ -1836,7 +1842,7 @@ export const MISSIONS = {
         task: { jedi: 'Win the trial', mando: 'Win the fight' },
         enter: { jedi: 'Something drops off the guard tower and lands without a sound.', mando: 'The ace drops in from the guard walk.' }, kicker: 'TRIAL',
         line: { jedi: 'Too slow. Again.', mando: 'Let\'s see the armour move.' },
-        foe: 'acolyte', form: 'ataru', name: 'THE ACROBAT', hp: 3.6, dmg: 1.0, scale: 1.0, tint: 0x3ad28a, at: [0, -6],   // an Ataru master
+        foe: 'acolyte', form: 'ataru', test: true, name: 'THE ACROBAT', hp: 3.6, dmg: 1.0, scale: 1.0, tint: 0x3ad28a, at: [0, -6],   // an Ataru master
         duel: { feint: 0.4, chain: 3, counter: 0.4 },
         rage: 0.5, rageDuel: { chain: 3, delay: 0.3, feint: 0.45 },   // (BALANCE: as Sera's)
         twist: { kind: 'tag', name: 'KEEP UP', tag: 'CATCH IT', line: 'Reach it before the ring closes.' },
@@ -1865,7 +1871,7 @@ export const MISSIONS = {
         task: { jedi: 'Win the trial', mando: 'Win the fight', trooper: 'Win the trial' },
         enter: { jedi: 'The Knight walks out past the last transport.', mando: 'The champion steps out past the last transport.', trooper: 'The General walks out past the last transport.' }, kicker: 'TRIAL',
         line: { jedi: 'Show me what you learned out there.', mando: 'Beskar to beskar.', trooper: 'Show me you still ask questions, trooper.' },
-        foe: 'acolyte', form: 'djemso', name: 'THE KNIGHT', hp: 4, dmg: 1, scale: 1.08, tint: 0xd2b23a, at: [0, -8],   // a Djem So master
+        foe: 'acolyte', form: 'djemso', test: true, name: 'THE KNIGHT', hp: 4, dmg: 1, scale: 1.08, tint: 0xd2b23a, at: [0, -8],   // a Djem So master
         duel: { block: 0.72, posture: 160, feint: 0.3, chain: 2, counter: 0.55 },
         rage: 0.45, rageDuel: { chain: 3, counter: 0.6 },   // (BALANCE: was hp 4.5, dmg 1.1, block 0.75, counter 0.7 / 0.72: a trial, not the hardest duel of the act)
         twist: { kind: 'threecuts', kicker: { jedi: 'KAST SALUTES', mando: 'BRAKKA SALUTES', trooper: 'KAST SALUTES' },
@@ -2008,6 +2014,12 @@ MISSIONS[HOUSE_MISSION.id] = HOUSE_MISSION; MISSIONS[KEEPER_MISSION.id] = KEEPER
 
 // THE JEDI'S STORY, where it plays a mission its own way (data/missions-jedi.js)
 Object.assign(MISSIONS, jediMissions(MISSIONS));
+MISSIONS[JEDHA_ID] = jedhaSix(MISSIONS);
+MISSIONS[SPEAR_ID] = spearSix(MISSIONS);
+MISSIONS[CHAINS_SIX] = chainsSix(MISSIONS);
+MISSIONS[THRONE_SIX] = throneSix(MISSIONS);
+for (const m of END_MISSIONS) MISSIONS[m.id] = m;
+MISSIONS[DOOR_ID] = doorSix(MISSIONS);   // (and the same morning, for a Six who walked away)
 
 // SIX'S WORDS in the missions that are theirs too (data/six-missions.js)
 wearSix(MISSIONS);

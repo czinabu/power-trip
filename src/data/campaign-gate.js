@@ -125,7 +125,7 @@ export const GATE_RECAP = {
   line: 'Before the gate: what happened, and what you chose.',
   stories: {
     jedi: { name: 'THE JEDI', world: 'THE JEDHA TEMPLE',
-      lines: ['A Knight of the Jedha temple, holding its steps on the night the Empire came.',
+      lines: ['A Padawan of the Jedha temple, holding its steps on the night the Empire came, and a Knight before the fire was out.',
               'On Exegol they met Darth Vexis, Master Vael\'s first apprentice, on a throne someone else had built.'] },
     mando: { name: 'THE MANDALORIAN', world: 'THE BROKEN COVERT',
       lines: ['A Mandalorian of the hidden covert on Orvane, and a clan scattered to the edges of the Rim.',

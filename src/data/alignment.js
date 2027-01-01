@@ -29,6 +29,7 @@ export const ALIGN = {
 // what each story choice is worth, by choice id then answer (+ light, - dark)
 export const CHOICE_WEIGHT = {
   ledger: { saved: 8, burned: -8 },       // carry out the children's only hope, or burn it so nobody can use it
+  tarn: { spared: 8, struck: -25 },       // (a master who was only testing you, with nothing left in his hands)
   ilsa: { spared: 25, struck: -25 },
   vexis: { vael: 25, ended: -20 },
   chips: { stand: 6, keep: -6 },          // (the thirty-one clones who still have a chip: trust them with you, or keep them away from everybody)
@@ -41,6 +42,7 @@ export const CHOICE_WEIGHT = {
   clerk: { left: 8, dragged: -8 },        // (CROSSED OUT: the clerk who asked to be left at his desk)
   bex: { carried: 8, taught: -8 },        // (CROSSED OUT: the child who stopped on the stone)
   chair: { broke: 15, sat: -15 },         // (CROSSED OUT, the last: the chair in the Citadel)
+  blade: { white: 10, red: -10 },         // (CROSSED OUT, on the Jedi's side: the red blade)
   gate: { sealed: 20, kept: -20 },        // (Act IV's: seal the Sith gate, or keep it open)
   ossik: { trusted: 8, marked: -8 },      // (the Mando's: what you tell the broker who sold the covert)
   smiths: { freed: 20, buried: -20 },     // (the Mando's: the meltworks' chained smiths)

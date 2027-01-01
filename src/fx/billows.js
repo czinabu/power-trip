@@ -92,13 +92,13 @@ Object.assign(billowMesh.userData, { noAO: true, noBake: true, passThrough: true
 scene.add(billowMesh);
 
 /* what a floor gives, by what it's made of (a deck has next to none: what stirs there is only breath) */
-const GIVES = { sand: 1, salt: 1, snow: 1, ash: 1, grass: 0.62, basalt: 0.6, flagstone: 0.6, ice: 0.55, parquet: 0.3, deck: 0.3 }, BARE = new Set(['foundry', 'meltworks', 'barge']);
-const SOIL = { r: 0.27, g: 0.22, b: 0.17, k: 0.7 }, _a = new THREE.Color(), _b = new THREE.Color(), PALE = new THREE.Color(0xd8dee2);
+const GIVES = { sand: 1, salt: 1, snow: 1, ash: 1, grass: 0.62, basalt: 0.6, flagstone: 0.6, ice: 0.55, parquet: 0.3, deck: 0.3 }, BARE = new Set(['foundry', 'meltworks', 'barge']), WHITE = new Set(['snow', 'ice']);   // (WHITE: powder snow. It throws every colour of light about in it until little is left of a low sun's orange)
+const SOIL = { r: 0.27, g: 0.22, b: 0.17, k: 0.7, white: 0 }, _a = new THREE.Color(), _b = new THREE.Color(), PALE = new THREE.Color(0xd8dee2);
 export function setSoil(T, sound){
   const F = (T && T.floor) || {}, k = BARE.has(sound) ? 0.3 : GIVES[F.kind] ?? 0.7;
   _a.setHex(F.base ?? 0x8a7f72);
   if (T && T.surf && T.surf.dust != null) _a.lerp(_b.setHex(T.surf.dust), 0.5);
-  _a.lerp(PALE, k < 0.5 ? 0.6 : 0.24);   // (finer than the ground it lay on, so a little lighter)
+  SOIL.white = WHITE.has(F.kind) ? 0.6 : 0; _a.lerp(PALE, k < 0.5 || SOIL.white ? 0.6 : 0.24);   // (finer than the ground it lay on, so a little lighter)
   SOIL.r = _a.r; SOIL.g = _a.g; SOIL.b = _a.b; SOIL.k = k;
   U.uTint.value.setHex(T && T.surf && T.surf.shade != null ? T.surf.shade : 0xffffff).lerp(_b.setHex(0xffffff), 0.4);
 }
@@ -160,7 +160,7 @@ export function updateBillows(dt){
 }
 billowMesh.onBeforeRender = (r, s, cam) => {   // the light it stands in, as this lens sees it
   U.uSunV.value.copy(_q.copy(sun.position).sub(sun.target.position).normalize().transformDirection(cam.matrixWorldInverse));
-  U.uSun.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI); U.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI); U.uLow.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity / Math.PI);
+  const L = U.uSun.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI); if (SOIL.white) L.lerp(_a.setScalar(L.r * 0.2126 + L.g * 0.7152 + L.b * 0.0722), SOIL.white); U.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI); U.uLow.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity / Math.PI);
   U.uShade.value = sun.shadow.map ? sun.shadow.map.texture : null; U.uShaded.value = U.uShade.value ? 1 : 0;
   if (player.group) U.uBody.value.copy(player.group.position).y += 0.9;
   mat.uniformsNeedUpdate = true;

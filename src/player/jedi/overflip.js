@@ -9,9 +9,10 @@ import { G, enemies, player } from '../../state.js';
 import { playerPos, fwd } from '../helpers.js';
 import { stamDelay } from '../stamina.js';
 import { groundAt, solidAt } from '../../world/collision.js';
-import { burst } from '../../fx/particles.js';
+import { throwFx } from '../../fx/dash-fx.js';
 import { floater } from '../../fx/floaters.js';
 import { S } from '../../audio/sfx.js';
+import { flipStyle, launchFlip } from '../anim/agility.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 
 export const OVERFLIP = {
@@ -20,6 +21,7 @@ export const OVERFLIP = {
   cone: 0.75,    // how square in front it must be (dot)
   behind: 1.5,   // m past it the feet come down
   dur: 0.6,      // s in the air
+  down: 0.73,    // share of the flip as it is drawn that takes: the rest of it is his legs taking the landing
   peak: 2.5,     // m the arc rises over the straight line (over a duellist's head and blade)
   stam: 34,      // stamina it costs (of 130)
   window: 0.9,   // s after the landing that a cut is still the strike to the back
@@ -57,18 +59,18 @@ export function tryOverflip(){
   if (solidAt(x1, y1 + 0.9, z1) || solidAt((pp.x + x1) / 2, pp.y + 2.4, (pp.z + z1) / 2)) return false;   // a wall there, or a beam overhead
   player.stam -= O.stam; player.stamDelay = stamDelay();
   // the view turns with the body over the top, so it comes down looking back at the foe
-  const yaw1 = Math.atan2(fp.x - x1, fp.z - z1);
+  const yaw1 = Math.atan2(fp.x - x1, fp.z - z1), way = Math.atan2(ux, uz), round = wrap(yaw1 - G.yaw);
   player.mantle = { t: 0, dur: O.dur, x0: pp.x, y0: pp.y, z0: pp.z, x1, y1, z1, keep: 0,
-                    over: { peak: O.peak * Math.max(1, (e.t && e.t.scale) || 1), yaw0: G.yaw, yaw1, foe: e } };
+                    over: { peak: O.peak * Math.max(1, (e.t && e.t.scale) || 1), yaw0: G.yaw, yaw1, foe: e, way, round: round - wrap(way - G.yaw) } };
   player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
   player.wallRun = null; player.gliding = false;
   // the whole flip clears the blade: it is over the foe's head
   player.dashT = Math.max(player.dashT || 0, O.dur); player.dashSoftUntil = 0; player.dashStartT = G.gt; player.dodgeKind = 'evade'; player.dashSpent = false;
-  // a front somersault, pike to tuck; the turn of the view makes it a twisting one
-  player.flip = { t: 0, dur: O.dur, somer: 1, lift: 0.2, legs: 'tuck', arms: 'tuck', side: 1, ease: 'twirl', face: G.yaw };
+  // a front somersault straight over the foe with half a twist in it (data/leaps.js ataru.over): `axis` is the way he goes over, whichever way he has turned by then
+  launchFlip({ ...flipStyle('over'), t: 0, dur: O.dur / O.down, side: round > 0 ? -1 : 1, evade: true, free: O.dur + 0.08, face: G.yaw, axis: way, faceTo: yaw1 }, null);
   player.momentum = { kind: 'overflip', until: G.gt + O.dur + O.window };
   floater(pp, 'FLIP OVER', '#7fe0ff');
-  burst(V3(pp.x, pp.y + 0.2, pp.z), 0x88ddff, 8, 4, 3);
+  throwFx(pp, ux, uz);
   S.dash();
   tutEvent('overflip');
   return true;
@@ -90,5 +92,9 @@ export function overflipStep(m, k, pp){
   }
   const tk = smooth(clamp((k - 0.15) / 0.7, 0, 1));   // the turn happens over the top
   G.yaw = o.yaw0 + wrap(o.yaw1 - o.yaw0) * tk;
-  if (player.flip) player.flip.face = G.yaw;
+  const fl = player.flip; if (!fl) return;
+  if (fl.axis === undefined){ fl.face = G.yaw; return; }
+  // (his body square to the way he goes as he springs, then the half twist, all of it done before he is down)
+  fl.face = o.yaw0 + wrap(o.way - o.yaw0) * smooth(clamp(k / 0.2, 0, 1)) + o.round * smooth(clamp((k - 0.2) / 0.68, 0, 1));
+  if (k >= 1) fl.face = fl.faceTo = undefined;
 }

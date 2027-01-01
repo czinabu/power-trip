@@ -1,17 +1,19 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE SABER BUILDER AND THE CEREMONY, in words (game/ceremony.js runs both, ui/ceremony-stage.js is the room). The ceremony is
-// the night after THE LAST LESSON, when the Jedi builds their own lightsaber on the dojo floor; it can be done again whenever
-// you like. The builder is the same room any time between runs, from the menu's SABER or the temple's forge. Edit freely;
+// THE SABER BUILDER AND THE CEREMONY, in words (game/ceremony.js runs both, ui/ceremony-stage.js is the room). In the story the
+// ceremony is at the close of THE BURNING ARCHIVE: the Jedi builds their own lightsaber on the temple terrace, out of parts Vael has
+// carried up, and is made a Knight with it (game/pages.js, data/knighting.js). It can be done again whenever you like, on the dojo floor. The builder is the same room any time between runs, from the menu's SABER or the temple's forge. Edit freely;
 // plain data, no imports.
 //
-// Nobody speaks until the blade is lit: Vael stands in the doorway, the first time, and says his two lines then.
+// Nobody speaks until the blade is lit: Vael stands by, the first time, and says his two lines then.
 
 export const CEREMONY = {
-  after: 'last-lesson',        // the chapter whose close it follows, in the Jedi's own story
+  after: 'archive',            // the chapter whose close it follows, in the Jedi's own story
   place: 'THE TEMPLE DOJO, BEFORE DAWN',
   title: 'BUILD YOUR LIGHTSABER',
   first: 'You have carried a training blade long enough. Everything you need is on the floor in front of you.',
   again: 'Take it apart, and put it together again.',
+  story: { place: 'THE TEMPLE TERRACE, AT FIRST LIGHT', first: 'Vael carried these up through the fire. Everything a lightsaber needs is on the stone in front of you.', leave: 'BUILD A PLAIN ONE',
+    friend: ['THEIR OWN LIGHTSABER', 'Your friend is building one. The story goes on once it is lit.'] },   // (leave: as the pieces lie, without choosing)
   raise: 'HOLD TO RAISE THE PIECES',
   // in the order a hand would reach for them. `row`: its row in data/saber-parts.js BENCH
   steps: [
@@ -30,9 +32,9 @@ export const CEREMONY = {
   go: 'TAKE IT',
   leave: 'NOT NOW',            // the first time: the saber you have stays, and it can be built later
   keep: 'KEEP IT AS IT WAS',
-  master: { who: 'MASTER VAEL', lines: ['I have stood in this door for forty of these. They all hold their breath.', 'You can let it out now.'] },
+  master: { who: 'MASTER VAEL', lines: ['I have watched forty of these. They all hold their breath.', 'You can let it out now.'] },
   // the builder. `how` stands under the part's name until something is chosen
-  free: { how: 'Drag to turn it. Pick a piece to change it.', light: 'LIGHT IT', out: 'TAKE IT APART', done: 'DONE', first: 'BUILD IT BY HAND', again: 'BUILD IT AGAIN' },
+  free: { how: 'Drag to turn it. Pick a piece to change it.', light: 'LIGHT IT', out: 'TAKE IT APART', done: 'DONE', first: 'BUILD IT BY HAND', wait: 'You build your own in the Jedi\'s story, at the end of The Burning Archive.', again: 'BUILD IT AGAIN' },
 };
 export const CEREMONY_TUNE = {
   hold: 1.5,        // seconds held to raise the pieces, and to bring them together

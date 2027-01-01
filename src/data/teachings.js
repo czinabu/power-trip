@@ -57,7 +57,8 @@ export const TEACHINGS = [
         { sec: 'SERA\'S CHALLENGE', say: 'Six of them, and no blade in your hand. This is the fun part.', heal: true,
           keys: 'HOLD RMB + HOLD LMB', do: 'Cut 3 foes with one throw, twice', ev: 'circled', min: { n: 3 }, uniq: 'id', need: 2, spawn: 'wave', wave: { grunt: 7 }, again: true },
       ] } },
-  { id: 'breath', hero: 'jedi', power: 'barrier', by: 'TARN ODO', at: 'spearhead', name: 'HELD BREATH', std: 'FORCE BARRIER',
+  // (heir: who teaches it if he is dead, by how the story's choice was answered: game/masters.js. A step's `heir` is their word for it)
+  { id: 'breath', hero: 'jedi', power: 'barrier', by: 'TARN ODO', heir: { choice: 'tarn', is: 'struck', by: 'GENERAL KAST' }, at: 'spearhead', name: 'HELD BREATH', std: 'FORCE BARRIER',
     ds: 'Everyone near you stops where they stand, mid-step or mid-swing, until you let go.',
     more: 'Held foes cannot move, strike or guard, and take half as much damage again. V again lets them all go, reeling', keep: 'It still soaks blows, stops bolts and throws them back',
     // r: m it reaches · strong: s a named foe or a duellist stays held · struck: s a foe stays held once a blow lands on it · open: s they reel when let go
@@ -69,7 +70,7 @@ export const TEACHINGS = [
           keys: 'V · V', do: 'Hold a target still, then let go', ev: 'breath', min: { n: 1 }, need: 1, respawn: true, spawn: spread([[0, -3]]) },
         { say: 'Now choose the moment. Wait until they are all round you.',
           keys: 'V · V', do: 'Hold 3 targets still at once, then let go', ev: 'breath', min: { n: 3 }, need: 1, respawn: true, spawn: spread(KNOT) },
-        { sec: 'TARN\'S CHALLENGE', say: 'I held a door for a day and a night. Hold this floor for a minute.', heal: true,
+        { sec: 'TARN\'S CHALLENGE', say: 'I held a door for a day and a night. Hold this floor for a minute.', heir: 'Tarn Odo held a door with this for a day and a night. Somebody has to know how. Hold this floor for a minute.', heal: true,
           keys: 'V · V', do: 'Hold 3 foes still in one breath and let go, twice', ev: 'breath', min: { n: 3 }, need: 2, spawn: 'wave', wave: { grunt: 6, blaster: 2 }, again: true },
       ] } },
 

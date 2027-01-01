@@ -100,7 +100,7 @@ export const ZONES = {
   // It opens with the gate: once this hero has closed THE GATE WAKES, Act IV's first chapter (game/zone-gate.js).
   ruins: {
     name: 'THE RUINS OF THE SITH GATE', place: 'THE SITH GATE', short: 'GATE RUINS',
-    blurb: 'Kharel\'s dead city, through the gate under Jedha. Kast holds the threshold. The Hollow Choir holds the rest.',
+    blurb: 'Kharel\'s dead city, through the gate under Jedha. The old legion holds the threshold. The Hollow Choir holds the rest.',
     opensAfter: 'gate-wake', without: ['six'],
     size: 240, chunk: 48, seed: 4113, life: RUINS_LIFE, foeLook: CHOIR,
     home: { line: 'Walk back through the gate to Jedha, and home. You can come back any time.', guest: 'Walk back through the gate and home. The rest of the party stays in the ruins.' },
@@ -108,7 +108,7 @@ export const ZONES = {
     spawn: [0, 93, Math.PI],
     districts: [
       { id: 'threshold', name: 'THE THRESHOLD', kicker: 'SOUTH', x0: -40, z0: 40, x1: 40, z1: 120,
-        line: 'The gate\'s far side, and General Kast\'s camp in its forecourt. The Choir keeps clear of the soldiers here.' },
+        line: 'The gate\'s far side, and the old legion\'s camp in its forecourt. The Choir keeps clear of the soldiers here.' },
       { id: 'barrows', name: 'THE BARROW FIELD', kicker: 'SOUTH-WEST', x0: -120, z0: 40, x1: -40, z1: 120,
         line: 'Grave mounds and tombs: the Jedi who fell burying him, laid down where they fell.' },
       { id: 'mere', name: 'THE BLACK MERE', kicker: 'SOUTH-EAST', x0: 40, z0: 40, x1: 120, z1: 120,

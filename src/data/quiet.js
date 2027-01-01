@@ -77,6 +77,35 @@ const PIPE = (who, W) => ({
   ],
 });
 
+// before the last stair: Kast, humming, with her lightsaber in her hand; or whoever has her place, who has carried it since Hoth
+const HUMS = ['What tune?', 'How long have I been doing that?', 'He does not have to. It only ever sounds like me, being sensible.', 'So take this. And do not give it back because I ask you nicely.', 'When I stop having such good ideas.'];
+const HERS = ['What tune?', 'How long have I been doing that?', 'No. It only ever sounds like an order. A sensible one.', 'This was General Kast\'s. Take it. And do not give it back because I ask you nicely.', 'When I stop liking the orders.'];
+const HUMMING = (who, them, W) => ({
+    where: ['JEDHA, THE TEMPLE STEPS', 'BEFORE THE LAST STAIR'], place: 'map', map: 0, under: 'gate-wake', at: [0, 20.5, 0], leaves: { kast: 'held' },
+    with: who, them: [-0.56, 0, 1.2], high: 0, sit: 0, you: [0.56, null, 0, -1.2], set: 'hers',
+    shots: {
+      wide: { from: [1.1, 1.0, 4.9], to: [0, 2.5, 0], fov: 48, push: 0.06 },
+      them: { from: [0.95, 2.1, 1.45], to: [-0.57, 2.12, 0.02], fov: 34, push: 0.05 },
+      you: { from: [-0.9, 2.16, 1.45], to: [0.6, 2.14, 0.02], fov: 34, push: 0.05 },
+      hands: { from: [0.25, 2.12, 1.75], to: [0, 1.8, 0], fov: 38, push: 0.06 },
+      out: { from: [1.3, 0.9, 5.6], to: [0, 2.8, 0], fov: 50, push: -0.1 } },
+    beats: [
+      { shot: 'wide', act: 'hum', for: 3.4 },
+      { shot: 'you', ...you('What is that tune?') },
+      { shot: 'them', ...them(W[0], { gap: 1.2 }) },
+      { shot: 'them', ...them(W[1], { gap: 0.8 }) },
+      { shot: 'you', ...you('Has he said anything to you?') },
+      { shot: 'them', ...them(W[2], { gap: 0.8 }) },
+      { shot: 'hands', act: 'offer', for: 1.6 },
+      { shot: 'them', ...them(W[3]) },
+      { shot: 'hands', ask: 'hersaber' },
+      { shot: 'hands', act: 'taken', for: 2.4 },
+      { shot: 'you', ...you('When, then?') },
+      { shot: 'them', ...them(W[4], { gap: 0.8 }) },
+      { shot: 'out', act: 'again', for: 3.4 },
+    ],
+});
+
 // the steps, on the night before Exegol, without Ilsa: whoever is left to sit down beside you (Tarn; Sera if he is dead too; then General Kast;
 // and with all of them dead, whoever commands the Doorkeepers)
 const CLONES = ['The men want to know where you are, General. I told them you were thinking.', 'She counted them?', 'So how many is it?', 'Then move over. My knees are twice as old as yours.', 'That one is broken.'];
@@ -415,34 +444,13 @@ export const QUIET = {
   /* ==================== ACT IV ==================== */
   gate: {
     // one of yours is humming already (data/warship.js)
-    'gate-warship': {
-      where: ['JEDHA, THE TEMPLE STEPS', 'BEFORE THE LAST STAIR'], place: 'map', map: 0, under: 'gate-wake', at: [0, 20.5, 0], leaves: { kast: 'held' },
-      with: KAST, them: [-0.56, 0, 1.2], high: 0, sit: 0, you: [0.56, null, 0, -1.2], set: 'hers',
-      shots: {
-        wide: { from: [1.1, 1.0, 4.9], to: [0, 2.5, 0], fov: 48, push: 0.06 },
-        them: { from: [0.95, 2.1, 1.45], to: [-0.57, 2.12, 0.02], fov: 34, push: 0.05 },
-        you: { from: [-0.9, 2.16, 1.45], to: [0.6, 2.14, 0.02], fov: 34, push: 0.05 },
-        hands: { from: [0.25, 2.12, 1.75], to: [0, 1.8, 0], fov: 38, push: 0.06 },
-        out: { from: [1.3, 0.9, 5.6], to: [0, 2.8, 0], fov: 50, push: -0.1 } },
-      beats: [
-        { shot: 'wide', act: 'hum', for: 3.4 },
-        { shot: 'you', ...you('What is that tune?') },
-        { shot: 'them', ...kast('What tune?', { gap: 1.2 }) },
-        { shot: 'them', ...kast('How long have I been doing that?', { gap: 0.8 }) },
-        { shot: 'you', ...you('Has he said anything to you?') },
-        { shot: 'them', ...kast('He does not have to. It only ever sounds like me, being sensible.', { gap: 0.8 }) },
-        { shot: 'hands', act: 'offer', for: 1.6 },
-        { shot: 'them', ...kast('So take this. And do not give it back because I ask you nicely.') },
-        { shot: 'hands', ask: 'hersaber' },
-        { shot: 'hands', act: 'taken', for: 2.4 },
-        { shot: 'you', ...you('When, then?') },
-        { shot: 'them', ...kast('When I stop having such good ideas.', { gap: 0.8 }) },
-        { shot: 'out', act: 'again', for: 3.4 },
-      ],
-    },
+    'gate-warship': { by: 'general',
+      spared: HUMMING(KAST, kast, HUMS),
+      struck: { by: 'sexton', kept: HUMMING(SEX, sexton, HERS), lost: HUMMING('HINGE', line('HINGE'), HERS) } },
   },
 };
-for (const s of Object.values(QUIET)) for (const q of Object.values(s)) for (const p of q.by ? Object.entries(q).filter(([k]) => k !== 'by').map(([, v]) => v) : [q]) p.party = p.party || PARTY;
+const gather = (q) => { if (!q.by) q.party = q.party || PARTY; else for (const k in q) if (k !== 'by') gather(q[k]); };   // (a scene that goes by a choice: every way of it)
+for (const s of Object.values(QUIET)) Object.values(s).forEach(gather);
 
 /* NELL (data/campaign-mando.js): Ossik's girl, eight or so, in what they gave her on Caldus and somebody's blanket */
 export const NELL_LOOK = { parts: { robe: 'none', hair: 'coils' }, palette: { skin: 0x9a6444, hair: 0x2a1a12, robe: 0x5a4a44, tabard: 0x6c5a4c, tunic: 0xa8927c }, build: { head: 1.14, bulk: 0.86, shoulders: 0.86 } };

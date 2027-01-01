@@ -200,7 +200,8 @@ function kit(){
   function place(){ if (!F) return; const p = inFrame(Q.A, them.x, 0, them.z, _v); F.g.position.set(p.x, groundAt(p.x, p.z, Q.A.y + 0.6), p.z); F.g.rotation.y = Q.A.yaw + them.yaw; them.floor = F.g.position.y; }
   // one of the trooper models, sat down (game/seated.js), a hand on each thing they hold
   function clone(F, dt){
-    const g = F.g; F.look = them.look; F.atEase = them.high <= 0; stepFigure(F, dt); g.rotation.y = Q.A.yaw + them.yaw;
+    const g = F.g, L = them.look; F.look = L && { x: L.x, y: L.y - 1.4, z: L.z };   // (a trooper looks at whoever stands there, by their feet: enemies/upper.js)
+    F.atEase = them.high <= 0 && !them.hands.some(h => h[1]); stepFigure(F, dt); g.rotation.y = Q.A.yaw + them.yaw;
     if (them.high > 0) sitTrooper(F, dt, { high: them.high, floor: them.floor, lean: them.lean, look: them.look });
     g.updateMatrixWorld(true); for (const h of them.hands) if (h[3]) reachFor(g, h[0], h[3], smooth(h[2]));
   }

@@ -14,6 +14,7 @@ import { tell, onTold, follows } from '../game/story-wire.js';
 import { connected } from '../net/session.js';
 import { PAINTS, LINES, MEN } from '../data/battalion-grows.js';
 import { taleOf } from '../game/keepsakes.js';
+import { bindLived } from '../game/choices.js';
 
 /* ---------- how far the battalion has come, off the Jedi's profile ---------- */
 const FIRST_LOST = LOSS.first;
@@ -28,6 +29,8 @@ export function rollOf(){
   const hers = hoth && taleOf('jedi').picks.general !== 'struck', alone = hoth && !hers;
   return { door, pens, hoth, hers, hersOpen: hers && open, alone, aloneOpen: alone && open, kit, heard, captain, open, wall, gone: B.gone || {}, men: door ? MEN.door + (pens ? n('lothal') : 0) + (hoth ? n('hoth') : 0) - (wall.length - FIRST_LOST.length) : 0 };
 }
+// what this player's Jedi did, for whatever belongs to no story (data/after-kast.js)
+bindLived(id => id === 'general' ? taleOf('jedi').picks.general : id === 'sexton' && rollOf().gone.sexton ? 'lost' : null);
 export const reached = (need, R = rollOf()) => need === 1 ? R.door : !!R[need];
 // how many a world brings in the run being played (Act II's two go in either order)
 export const joins = (id) => MEN[id][(G.actTwo || 'lothal') === id ? 0 : 1];

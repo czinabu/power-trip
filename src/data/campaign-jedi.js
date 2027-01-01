@@ -14,12 +14,12 @@
 // by what the run chose (game/choices.js). The choices are JEDI_CHOICES below; `actTwo` (lothal / hoth, Act II's pick)
 // counts as one too. An answer with no entry falls back to `else`, and then to nothing.
 
+import { CLONE, GUARD } from './after-kast.js';
 import { WENT_ENDINGS } from './knight-ends.js';
 export const JEDI_VOICE = 'MASTER VAEL';
 // from the chase on (a chapter's `voice`): Vael is Vexis's prisoner, so General Kast has the comms. If you killed her at her trial it is
 // Commander Sexton, and Hinge if he didn't come back from Longwater
-const CLONE = { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' };
-export const JEDI_VOICE_LATE = { by: 'general', struck: CLONE, else: 'GENERAL KAST' };
+export const JEDI_VOICE_LATE = GUARD;   // (data/after-kast.js)
 
 // who says what, for the lines below
 const VAEL = 'MASTER VAEL', ILSA = 'ILSA VENN', KAST = 'GENERAL KAST', TARN = 'TARN ODO', SERA = 'SERA QUILL', VEXIS = 'DARTH VEXIS',

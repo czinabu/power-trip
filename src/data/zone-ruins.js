@@ -59,7 +59,7 @@ export const RUINS_LIFE = {
         { kind: 'back', task: 'Back to the scout outside the bastion' },
       ],
       choice: { title: 'THE WARDEN', lines: ['The Choir\'s warden kneels in the yard with her mask off: an old woman, Jedha-born, a pilgrim herself once.', 'She says the hymn found her in her sleep, the way it found all of them. The pilgrims she locked up are watching you.'],
-        options: [ { key: 'spare', side: 'light', label: 'LET HER GO', line: 'You send her to the gate with the rest. Kast can decide what she is owed.' },
+        options: [ { key: 'spare', side: 'light', label: 'LET HER GO', line: 'You send her to the gate with the rest. The camp can decide what she is owed.' },
                    { key: 'end', side: 'dark', label: 'NO MERCY FOR THE CHOIR', line: 'The pilgrims do not look back as they leave the yard.' } ] } },
     { id: 'shard', title: 'THE BLEEDING SHARD', kicker: 'THE BLEEDING SCAR',
       giver: { name: 'KAST\'S ARCHIVIST', at: [-10, -55], face: 3.1, look: robe(0x6a6458, 0xd8d0c0, 0xe2bea0, 0x8a8478, { hair: 'topknot' }) },

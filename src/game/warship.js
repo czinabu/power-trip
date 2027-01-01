@@ -28,6 +28,7 @@ import { tell, onTold, follows } from './story-wire.js';
 import { dropWarship } from './film-warship.js';
 import { DESTROYER_SPOTS } from '../world/arenas/destroyer.js';
 import { GUNS, CRADLE, cradleBeats } from '../data/warship.js';
+import { GUARD } from '../data/after-kast.js';
 
 let API = { mark: (m) => m, unmark(){}, kick: () => '', color: () => 0xffffff };
 export function bindWarship(api){ API = { ...API, ...api }; }
@@ -113,7 +114,7 @@ export function updateWarship(dt, def, i, s, live){
   if (live && o.kind === 'sabotage' && s && s.cons && !follows()) stepGuns(dt, s);
   if (N.shot) stepShot(dt);
   if (o.kind !== 'sabotage' && !N.told){ N.told = true; N.say = null; dropComms(TAG); }   // (nobody talks about guns that have stopped)
-  if (N.say && (N.say.t -= dt) <= 0){ comms([{ who: 'GENERAL KAST', say: N.say.line }], { tag: TAG }); N.say = null; }
+  if (N.say && (N.say.t -= dt) <= 0){ comms([{ who: GUARD, say: N.say.line }], { tag: TAG }); N.say = null; }
   if (o.kind === 'hold') N.dead = true;
   // the light goes down for him, and comes back by itself
   const S = N.shot, draw = S ? S.t < GUNS.charge ? 0.9 * (S.t / GUNS.charge) ** 2 : Math.max(0, 0.9 - (S.t - GUNS.charge) * 2.4) : 0;   // (and for the guns, which drink it)

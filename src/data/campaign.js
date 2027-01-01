@@ -271,7 +271,7 @@ const OWN_WORDS = {
 export const setGateEpilogue = (fn) => { OWN_WORDS.gate.epilogue = fn; };
 const own = (story) => OWN_WORDS[story];
 // (a chapter's own `voice` speaks for it instead: a story can hand the comms to someone else partway through)
-export const storyVoice = (story = storyHero(), c = null) => (c && c.voice) || (own(story) ? own(story).voice : heroKey(VOICE));
+export const storyVoice = (story = storyHero(), c = null) => (c && c.voice) || (own(story) ? storyWords(own(story).voice) : heroKey(VOICE));   // (Act IV's goes by a choice)
 export const actTitle = (i, story = storyHero()) => own(story) ? storyWords(own(story).acts[i].title) : forHero(ACTS[i].title, G.hero);
 export const actOpen = (i, story = storyHero()) => own(story) ? storyWords(own(story).acts[i].open) : forHero(ACTS[i].open, G.hero);
 export const actTwoLabel = (k, story = storyHero()) => (own(story) && own(story).actTwoLabel && own(story).actTwoLabel[k]) || ACT_TWO[k].label;

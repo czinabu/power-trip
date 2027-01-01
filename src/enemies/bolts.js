@@ -38,6 +38,7 @@ import { mandoWeapon, mandoGuarding, beskarBlock, boltDamage, hitMarker, beskarC
 import { BESKAR_PARRY, BESKAR_GUARD } from '../data/mando.js';
 import { hurtPlayer } from '../player/damage.js';
 import { deflectAnim, anticipateDeflect } from '../player/jedi/combat.js';
+import { stopsBolts } from '../game/wood.js';
 import { boltGuard } from '../data/force-level.js';
 import { deflectPlayerBolt, guardImpact, isGuarding } from './duel.js';
 import { bladePointNear } from '../player/jedi/clash.js';
@@ -258,8 +259,10 @@ export function updateBolts(dt){
         && TMP.subVectors(b.mesh.position, pp).setY(0).lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > -gd;
       // SHIEN's SPIN ADVANCE: the wheeling blade catches a bolt from any side and sends it home (player/mobility.js)
       const spinSend = near && !isGunner() && player.spinGuardUntil > G.gt;
-      const deflecting = near && ((facing && (player.atkT > 0 || player.parryT > 0) && airOk) || guardSend || spinSend);
-      const parried = near && facing && player.parryT > 0 && airOk;
+      // (practice wood, and a vibrosword, stop one and can't send it back: a timed tap stops it like a held guard, for nothing)
+      const stops = stopsBolts(), tapped = stops && near && facing && player.parryT > 0 && airOk;
+      const deflecting = !stops && near && ((facing && (player.atkT > 0 || player.parryT > 0) && airOk) || guardSend || spinSend);
+      const parried = !stops && near && facing && player.parryT > 0 && airOk;
       // THE BESKAR GUARD — the vambrace held up (mando/weapons.js mandoGuarding) STOPS a bolt from the front: no return
       // (that is the timed tap just below). Each one costs stamina; run dry and it goes through the arm.
       const guarding = near && mandoGuarding() && player.stam > 0   // lowered while the blaster fires
@@ -269,12 +272,12 @@ export function updateBolts(dt){
       const beskar = near && facing && G.hero === 'mando' && player.beskarT > 0;
       // bolt-ABSORB (no reflect) is the other defensive guard — Jedi (any stance) or the Mando DARKSABER. DUAL/DISRUPTOR
       // bracing is offensive-only and lets bolts straight through.
-      const blocking = near && facing && guardUp() && (!airGuardLost() || glideGuard()) && player.stam > 0 && (!isGunner() || player.weapon === 'darksaber');
+      const blocking = tapped || near && facing && guardUp() && (!airGuardLost() || glideGuard()) && player.stam > 0 && (!isGunner() || player.weapon === 'darksaber');
       // a certain catch is about to land: let the blade start its flourish early (jedi/combat.js anticipateDeflect)
       if (!b.anticip && near && facing && d > RD && d < RD + b.speed * 0.14){ b.anticip = true; anticipateDeflect(b.mesh.position, (d - RD + 0.1) / b.speed); }
       // a perfect parry is about to land (the window will still be open when it arrives): the reward's implosion rises
       // into the hit so it peaks on the exact frame (audio/saber.js parryRise)
-      if (!b.rise && near && facing && airOk && d > RD && d < RD + b.speed * 0.2){
+      if (!stops && !b.rise && near && facing && airOk && d > RD && d < RD + b.speed * 0.2){
         const eta = (d - RD) / b.speed;
         if (eta > 0.04 && (player.parryT >= eta || (G.hero === 'mando' && player.beskarT >= eta))){ b.rise = true; S.parryRise(b.mesh.position, eta); }
       }
@@ -327,8 +330,7 @@ export function updateBolts(dt){
       } else if (d < 2.2 + BG.reach && blocking){
         // absorbed on the guard — costs stamina, no reflection
         deflectAnim(b.mesh.position);
-        player.stam = Math.max(0, player.stam - 7 * player.up.blockStam * (stance().blockStamMul || 1) * (stance().deflectStamMul || 1));
-        player.stamDelay = stamDelay();
+        if (!tapped){ player.stam = Math.max(0, player.stam - 7 * player.up.blockStam * (stance().blockStamMul || 1) * (stance().deflectStamMul || 1)); player.stamDelay = stamDelay(); }
         if (!glideBlock(b.mesh.position)) spawnHitSpark(b.mesh.position.clone(), stance().blade, 0.8);
         G.shake = Math.max(G.shake, 0.12);
         S.block(b.mesh.position); floater(pp, 'BLOCK', '#9cc8e8'); noteDefense('blocks', null, { src: b.src }); b.pvpRes = 'blocked';

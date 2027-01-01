@@ -15,6 +15,7 @@
 // A tap of Space or Enter (A on a pad) moves a scene on a line; holding it (or MENU on a pad) skips the scene. In co-op
 // a skip is a vote: the scene ends once everyone watching has asked.
 
+import { MEET as MEET_SIX } from './throne-six.js';
 import { VOICE } from './campaign.js';
 import { MARSHAL as MARSHAL_DRESS, TAKEN } from './allies.js';
 
@@ -97,6 +98,7 @@ export const DUELS = {
   'strike-exegol': {
     jedi:  [[null, 'Vexis said a Knight would come. He did not say you would bring an army.']],
     mando: [[null, 'The Magistrate sends his regards. And his beskar.']] },
+  'throne-six': { jedi: MEET_SIX },
   'spearhead-six': { jedi: [[null, 'He said you\'d come back up this road. He didn\'t say you\'d bring them.']] },
   pursuit: {
     jedi:  [[null, 'He taught me the seventh form, Knight. Let me show you what your master never could.']],

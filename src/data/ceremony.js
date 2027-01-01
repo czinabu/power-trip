@@ -34,7 +34,7 @@ export const CEREMONY = {
   keep: 'KEEP IT AS IT WAS',
   master: { who: 'MASTER VAEL', lines: ['I have watched forty of these. They all hold their breath.', 'You can let it out now.'] },
   // the builder. `how` stands under the part's name until something is chosen
-  free: { how: 'Drag to turn it. Pick a piece to change it.', light: 'LIGHT IT', out: 'TAKE IT APART', done: 'DONE', first: 'BUILD IT BY HAND', again: 'BUILD IT AGAIN' },
+  free: { how: 'Drag to turn it. Pick a piece to change it.', light: 'LIGHT IT', out: 'TAKE IT APART', done: 'DONE', first: 'BUILD IT BY HAND', wait: 'You build your own in the Jedi\'s story, at the end of The Burning Archive.', again: 'BUILD IT AGAIN' },
 };
 export const CEREMONY_TUNE = {
   hold: 1.5,        // seconds held to raise the pieces, and to bring them together

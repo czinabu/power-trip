@@ -159,7 +159,7 @@ function draw(){
   else if (c.phase === 'ready') h = '<div class="cy-part"><p>' + esc(W.ready) + '</p></div><div class="cy-bar">' + places + '<div class="cy-acts"><div class="btn" data-back="1">' + W.back + '</div>' + holdBtn(W.join) + '</div></div>';
   else if (c.phase === 'end') h = '<div class="cy-head"><h2>' + esc(W.done) + '</h2><p class="cy-made">' + steps().map(x => esc(pickOf(x.row).name)).join(' · ') + '</p><p>' + esc(W.doneLine) + '</p></div><div class="btn primary go" data-take="1">' + key('F', 0) + W.go + '</div>';
   const at = shelf && shelf.isConnected ? shelf.scrollLeft : null;
-  el.innerHTML = (c.free || c.phase === 'lit' || c.phase === 'end' ? '' : '<div class="btn cy-leave" data-leave="1">' + key('ESC', 1) + esc(c.story ? W.story.leave : c.first ? W.leave : W.keep) + '</div>') + '<div class="cy-say" aria-live="polite"></div><div class="cy-foot ' + c.phase + (hold ? ' holds' : '') + '">' + h + '</div>' + (c.free ? '<div class="btn cy-leave" data-byhand="1">' + key('R', 3) + (c.first ? W.free.first : W.free.again) + '</div>' : '');
+  el.innerHTML = (c.free || c.phase === 'lit' || c.phase === 'end' ? '' : '<div class="btn cy-leave" data-leave="1">' + key('ESC', 1) + esc(c.story ? W.story.leave : c.first ? W.leave : W.keep) + '</div>') + '<div class="cy-say" aria-live="polite"></div><div class="cy-foot ' + c.phase + (hold ? ' holds' : '') + '">' + h + '</div>' + (c.free && !mayHand() ? '<div class="cy-leave cy-wait">' + esc(W.free.wait) + '</div>' : c.free ? '<div class="btn cy-leave" data-byhand="1">' + key('R', 3) + (c.first ? W.free.first : W.free.again) + '</div>' : '');
   if (c.phase === 'pick'){
     const fresh = !shelf || shelf.dataset.row !== s.row || shelf.dataset.of !== String(!!c.free);
     if (fresh){ shelf = newShelf(s.row, shelfOf(s.row).map(o => ({ o, shut: !mine(s.row, o), fresh: news.includes(s.row + ':' + o.id) }))); shelf.dataset.of = String(!!c.free); }
@@ -217,7 +217,9 @@ function leave(){
   else end();
 }
 // from the builder: the whole of it by hand, from the pieces on the floor
-function byHand(){ if (!c || !c.free) return; S.uiClick(); keep(changed()); const { done } = strike(); begin({ done, visit: true }); }
+// (a first lightsaber is built in the story, on the terrace: nothing is built by hand before that night. Somebody past it has no such wait)
+export const mayHand = () => saberBuilt() || !!profileOf('jedi').cleared[W.after];
+function byHand(){ if (!c || !c.free || !mayHand()) return; S.uiClick(); keep(changed()); const { done } = strike(); begin({ done, visit: true }); }
 
 // between runs only. done(): once it is over, either way
 export function openCeremony(done){ if (c || runLive()) return false; begin({ done }); return true; }

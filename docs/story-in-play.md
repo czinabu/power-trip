@@ -682,3 +682,16 @@ The Jedi's battle on the road to the Citadel, with two parts of its own round it
 A healed blade is white from then on in this story (`healedBlade`, `player/helpers.js`) and nowhere else. Must stay true: the nine followed the red one through the ash, so there is a good reason to leave it; neither answer is called the good one.
 
 Test: `npm run smoke:spearhead-six`.
+
+### The switch: Vael's Chains, as Six (`wall: away`, chapter 15)
+
+The Jedi's chapter in the Citadel, with two parts of its own (`data/chains-six.js`).
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The last chain | Vael can nearly stand, and knows how many marks there are on the wall | `FREED` |
+| The nine | at the gate, once everybody is out. Six left them without a word and they have been counting. What became of the blade is seen here | `COUNTED` |
+
+Must stay true: it has been nineteen nights since Six walked away; Vael got as far as the yard; nobody forgives anybody.
+
+Test: `npm run smoke:chains-six`.

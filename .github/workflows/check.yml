@@ -42,7 +42,7 @@ jobs:
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder smoke:orvane-pirates smoke:vell-ship smoke:war smoke:jedha-six smoke:tree-names' }
           - { name: the story, suites: 'smoke:closes smoke:rook smoke:kheldar-con smoke:scene-space smoke:say smoke:citadel-rise smoke:shoto smoke:two-blades smoke:vaels-night' }
           - { name: the way home, suites: 'smoke:way-home smoke:camera smoke:dogfight smoke:flight-clear smoke:orvane-crust smoke:block-dirs smoke:foe-swings smoke:wardens-clerk smoke:twenty-seven smoke:links' }
-          - { name: collision and Ilsa, suites: 'smoke:collision smoke:ilsa smoke:hoth smoke:front smoke:thane-hunt' }
+          - { name: collision and Ilsa, suites: 'smoke:collision smoke:ilsa smoke:hoth smoke:front smoke:thane-hunt smoke:chains-six' }
           - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:start smoke:crash smoke:hud smoke:bodies smoke:orvane smoke:vorran smoke:whoever-stays' }
           - { name: home and worlds, suites: 'smoke:home-story smoke:coop-home-story smoke:tavi-home smoke:flight smoke:coop-flight smoke:foe-force smoke:quiet-house' }
           - { name: valley places, suites: 'smoke:valley-places smoke:last-ferry smoke:open-door smoke:force-grand smoke:force-climb smoke:sith-powers smoke:six-hero smoke:not-yet smoke:middle-road' }

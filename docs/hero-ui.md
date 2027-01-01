@@ -80,6 +80,15 @@ in the project files (`hero-ui/hero-ui-direction.html`).
    hero's own (temple diamonds, beskar ingots, the squares of an order sheet). A new kind of news needs a `task`: a short line,
    a verb first, in sentence case. `game/hub-quests.js` keeps the list per save file; test: `npm run smoke:welcome`.
 
+## The tree keeps its secrets
+
+A card on a hero's tree that is too far off to plan for is an empty, dark circle: no name, no picture, and pointing at it says only
+what opens it. FOUNDATION and DISCIPLINE are always named, so the next step can be planned. Blank are the capstones until they can be
+trained, a rank's card more than one rank ahead, and the light and dark cards until you lean that way, when that side names itself. A
+card lights up as its name comes, and keeps it. A card closed by a choice is crossed out; one that only waits says what for (`shut`
+and `waits` in `data/skills.js`). The rule is `isBlank` in `ui/profile-ui.js`, the same at a chapter's close and on the PROFILE.
+Test: `npm run smoke:tree-names`.
+
 ## Light or dark, at once
 
 The moment a choice or a deed counts for light or dark, `ui/side-mark.js` says which: one word in the hero's own terms, over the

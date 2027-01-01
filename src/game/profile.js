@@ -534,6 +534,14 @@ export function seeCards(hero, ids){
   for (const id of ids) if (!have.has(id)){ have.add(id); changed = true; }
   if (changed){ p.seenCards = [...have]; save(); }
 }
+// THE CARDS WHOSE NAMES YOU KNOW (ui/profile-ui.js isBlank): a card too far off is an empty circle on the tree until it comes
+// within reach, and keeps its name from then on. Gives back the ones named just now; a profile's first look names them quietly
+export const cardNamed = (hero, id) => (profileOf(hero).named || []).includes(id);
+export function nameCards(hero, ids){
+  const p = profileOf(hero), first = !p.named, fresh = ids.filter(id => first || !p.named.includes(id));
+  if (first || fresh.length){ p.named = [...(p.named || []), ...fresh]; save(); }
+  return first ? [] : fresh;
+}
 export function seenFresh(hero = G.hero){ const p = profileOf(hero); if (p.fresh){ p.fresh = false; save(); } }
 export const anyFresh = () => HEROES.some(h => load().heroes[h] && load().heroes[h].fresh);
 // the public face of a profile, sent to the other players (net/partner.js) and read by the hub: small and stable. `r`: the

@@ -8,6 +8,7 @@ import { floater } from '../fx/floaters.js';
 import { G, player, isGunner, isTrooper, asSix } from '../state.js';
 import { playerPos, maxHp } from '../player/helpers.js';
 import { TIER_REQ, TIER_NAME, SKILLS, TIER_NAME_MANDO, MANDO_SKILLS, TIER_CHAPTER } from '../data/skills.js';
+import { crossedOver, pairOf } from '../data/force-sides.js';
 import { MANDO_STORE, JEDI_STORE, SIX_STORE } from '../data/store.js';
 import { forceReady } from '../data/force-level.js';
 import { TROOPER_STORE, TROOPER_SKILLS } from '../data/trooper-progression.js';
@@ -93,7 +94,7 @@ export function applyCellTier(){
 
 // helper: does a fork sibling already own the slot? (buying one weapon locks the other)
 function forkTaken(node, set){ return !!node.fork && set.some(n => n !== node && n.fork === node.fork && n.owned()); }
-export function storeSet(){ return isTrooper() ? TROOPER_STORE : isGunner() ? MANDO_STORE : asSix() ? SIX_STORE : JEDI_STORE; }
+export function storeSet(){ return isTrooper() ? TROOPER_STORE : isGunner() ? MANDO_STORE : asSix() && !crossedOver() ? SIX_STORE : JEDI_STORE; }
 // the story campaign opens a node at its `chapter`'s close (data/store.js); everywhere else at its own `stage`
 // (cumulative waves) if set, else by its tier's stage, so each fork lands at a precise wave.
 export function storeStageOpen(n){
@@ -118,7 +119,7 @@ const HANDS = { jslam: 'slam', mslam: 'slam', darksaber: 'dark', commander: 'art
 const pickKey = (n) => n.fork || (n.pick && n.id) || null;
 function keptSide(n){
   const k = pickKey(n), p = (profileOf().forks || {})[k];
-  return p ? p === n.id : !!practiceOf(G.hero).unlocked[HANDS[n.id] || n.id];
+  return p ? pairOf(p) === pairOf(n.id) : !!practiceOf(G.hero).unlocked[HANDS[n.id] || n.id];
 }
 // which side of its pair a power is: true the one chosen, false the other, null when nothing has been chosen
 export function chosenSide(id){

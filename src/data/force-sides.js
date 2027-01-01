@@ -22,6 +22,11 @@ const JEDI_OF = Object.fromEntries(PAIRS.map(([j, s]) => [s, j]));
 // a power's mastery is kept under the Jedi's name for the pair, so it goes with whoever changes sides
 export const masteryKey = (id) => id === 'choke' ? 'pull' : JEDI_OF[id] || id;
 
+// the two halves of a pair are one thing to have chosen (game/progression.js keptSide)
+export const pairOf = (id) => id === 'lightningUp' ? 'judgeUp' : JEDI_OF[id] || id;
+// SIX, IN A STORY THEY CROSSED OVER IN: 'light' once the trade is made (game/side-trade.js), for the rest of that story
+export const crossedOver = () => G.chapter >= 0 && G.storyHero === 'six' && !!G.story && G.story.side === 'light';
+
 // the red a Sith's Force is drawn in
 export const SITH_RED = 0xff2a3c;
 

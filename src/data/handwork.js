@@ -79,6 +79,7 @@ export const HAND_WORDS = {
   three: { jedi: 'THREE', mando: 'THREE', trooper: 'THREE' },
   draw: { jedi: 'DRAW YOUR BLADE', mando: 'DRAW YOUR BLADE', trooper: 'DRAW YOUR BLADE' },   // (the Doorkeepers: data/after-you.js)
   lower: { jedi: 'LOWER THE BLADE', mando: 'LOWER THE BLADE', trooper: 'LOWER THE BLADE' },
+  standby: { jedi: 'STAND NEXT TO HER' }, outblade: { jedi: 'HOLD IT OUT' }, askwait: { jedi: 'HOLD UP YOUR HAND' },   // (The Open Door, for Six: data/door-six.js)
   walkon: { jedi: 'KEEP WALKING', mando: 'KEEP WALKING', trooper: 'KEEP WALKING' },   // (Wick, and the tone: data/open-door.js)
   takerifle: { jedi: 'TAKE THE RIFLE', mando: 'TAKE THE RIFLE', trooper: 'TAKE THE RIFLE' },
   thecall: { jedi: 'GIVE THE CALL', mando: 'GIVE THE CALL', trooper: 'GIVE THE CALL' },

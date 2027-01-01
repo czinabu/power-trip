@@ -95,7 +95,7 @@ export const GALAXY = [
   { id: 'sallow', name: 'SALLOW REACH', region: 'INNER RIM', x: 29, y: 41, col: '#8a9a90', size: 0.6,
     line: 'A ferry landing on the mud. Somebody leaves a lamp on.', missions: ['after-you'], sides: [] },
   { id: 'longwater', name: 'LONGWATER', region: 'MID RIM', x: 49, y: 24, col: '#a8a878', size: 0.6,
-    line: 'A long lake, a longer dyke, and the last port the Path has.', missions: ['open-door'], sides: [] },
+    line: 'A long lake, a longer dyke, and the last port the Path has.', missions: ['open-door', 'open-door-six'], sides: [] },
   { id: 'marrowmere', name: 'MARROWMERE', region: 'MID RIM', x: 55, y: 17, col: '#a888a8', size: 0.55,
     line: 'Terraces, a cold mere, and one boat.', missions: [], sides: ['last-ferry'] },
   { id: 'lothal', name: 'LOTHAL', region: 'OUTER RIM', x: 26, y: 54, col: '#b8c86a', size: 0.95,

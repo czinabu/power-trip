@@ -41,12 +41,13 @@ import { groupVote } from './group-choice.js';
 import { profileOf, saveProfile } from './profile.js';
 import { tell, onTold, follows } from './story-wire.js';
 import { LOSS, LOSS_WORDS, rollOfNames, SHIPS, OPENS, TONE, ROLL, SEXTON, HINGE, WICK, NEEDLE, HOLLIS, SERA } from '../data/open-door.js';
+import { SAYS, TONE_SIX, KNIGHT } from '../data/door-six.js';
 
 let API = { mark: (m) => m, unmark(){}, kick: () => '', color: () => 0xffffff, muster(){} };
 export function bindOpenDoor(api){ API = { ...API, ...api }; }
-const TAG = 'opendoor', WIRE = 'port', HOLD = 0, TONES = 1, CHARGE = 2, WALKER = 3;   // (the objectives, in their order)
+const TAG = 'opendoor', WIRE = 'port', HOLD = 0, TONES = 1, CHARGE = 2, WALKER = 3, ROLLS = 4;   // (the objectives, in their order)
 const FRESH = () => ({ on: false, i: -1, t: 0, st: '', mark: null, gone: [false, false, false], seen: false, sec: [], leads: [], files: null, set: null, cut: false, humT: 0, tellT: 0, told: 0, row: null });
-let N = FRESH();
+let N = FRESH(), SIX = false;   // (SIX: played by somebody who walked away from the other side, with their own words: data/door-six.js)
 export const openDoorState = () => N;
 const _p = new THREE.Vector3(), _q = new THREE.Vector3();
 const say = (L, o) => comms(L.map(([who, s]) => ({ who: who === 'CMD' ? cmd() : who, say: s })), { brisk: true, next: true, tag: TAG, ...o });
@@ -58,7 +59,7 @@ const bits = () => Object.fromEntries(KEYS.filter(k => G.story && G.story[k] != 
 function keep(b){ const s = { ...(G.story || {}) }; for (const k of KEYS) delete s[k]; G.story = { ...s, ...b }; }
 export const lost = (key) => !!(G.story && G.story[key] === 'lost');
 export const fallen = () => (G.story && G.story.fallen) || [];
-const cmd = () => lost('sexton') ? HINGE : SEXTON;
+export const cmd = () => lost('sexton') ? HINGE : SEXTON;
 const chips = () => answer('chips') || 'stand';
 function count(more){
   const b = { ...bits(), ...more }; b.roll = rollOfNames((b.fallen || []).length, ['sexton', 'needle', 'wick', 'hollis'].filter(k => b[k] === 'lost').length); keep(b); N.tellT = 0;
@@ -136,13 +137,13 @@ function raiseSet(){
   if (N.set) return N.set;
   const c = chips(), A = toneFrame(c), body = (who, x, z, yaw) => { inFrame(A, x, 0, z, _p); return castBody(who, _p.x, _p.z, A.yaw + yaw); };
   const look = [0xa8482e, 0x46587c, 0x7c4f86, 0x8f7a3a, 0x3f7f86, 0x5c6066];
-  const X = N.set = { c, A, wick: body(WICK, 0, 0, Math.PI), men: TONE.frozen[c].map(([x, z, yaw], i) => body({ model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: look[i % 6], door: true, variant: i % 4 }, x, z, yaw)), kin: [], red: 0, want: 1, turn: 0, cmd: body(cmd(), ...TONE.cmd[0], Math.PI), gun: null };
+  const X = N.set = { c, A, wick: body(WICK, 0, 0, Math.PI), men: TONE.frozen[c].map(([x, z, yaw], i) => body({ model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: look[i % 6], door: true, variant: i % 4 }, x, z, yaw)), kin: [], red: 0, want: 1, turn: 0, cmd: body(cmd(), ...TONE.cmd[0], Math.PI), gun: null, knight: SIX ? body(KNIGHT, ...TONE_SIX.knight) : null };
   if (X.wick && A.up) X.wick.g.position.y = A.ground + A.up;
   if (c === 'keep') X.kin = TONE.families.map(([x, z], i) => { const m = makeEvacuee(i === 1 ? 'archivist' : 'youngling', 21 + i); inFrame(A, x, 0, z, _p); m.position.set(_p.x, onRamp(_p.z) ?? A.ground, _p.z); m.rotation.y = A.yaw; scene.add(m); return { m, an: {} }; });
-  if (cmd() === HINGE) twins(true, [HINGE]);
+  if (cmd() === HINGE) twins(true, [HINGE]); if (SIX) twins(true, [KNIGHT]);
   return X;
 }
-function dropSet(){ const X = N.set; if (!X) return; N.set = null; for (const F of [X.wick, X.cmd, ...X.men]) if (F) dropBody(F); for (const k of X.kin) scene.remove(k.m); if (X.gun) scene.remove(X.gun); twins(false, [HINGE]); }
+function dropSet(){ const X = N.set; if (!X) return; N.set = null; for (const F of [X.wick, X.cmd, X.knight, ...X.men]) if (F) dropBody(F); for (const k of X.kin) scene.remove(k.m); if (X.gun) scene.remove(X.gun); twins(false, [HINGE, KNIGHT]); }
 function stepSet(dt, S = null){
   const X = N.set; if (!X) return; const { A } = X; X.red = clamp(X.red + (X.want - X.red) * Math.min(1, dt * (X.want ? 3 : 1.4)), 0, 1);
   const flick = X.want ? X.red : X.red * (Math.sin(G.gt * 47) > -0.3 ? 1 : 0.25), me = S ? inFrame(A, 0, 0, X.z ?? TONE.you[2], _q).clone().setY(A.ground) : null;
@@ -150,6 +151,7 @@ function stepSet(dt, S = null){
   const W = X.wick; if (W){ visor(W.g, flick); const high = A.up && !X.down; if (high) W.g.position.y = A.ground + A.up; stepBody(W, dt, { still: high, face: A.yaw + (X.turn ? 0 : Math.PI), rate: 3.4, look: X.turn ? me : null, bow: X.turn ? 0 : 0.2, aim: X.turn && X.want ? 0.42 : 0, talk: !!S && S.speaker === WICK }); }
   if (X.cmd){ const g = X.cmd.g; if (X.go){ inFrame(A, ...[TONE.cmd[1][0], 0, TONE.cmd[1][1]], _p); const dx = _p.x - g.position.x, dz = _p.z - g.position.z, d = Math.hypot(dx, dz), v = Math.min(d, 2.2 * dt); if (d > 0.05){ g.position.x += dx / d * v; g.position.z += dz / d * v; } }
     stepBody(X.cmd, dt, { look: me && !X.sky ? me : null, face: Math.atan2((me ? me.x : A.x) - g.position.x, (me ? me.z : A.z) - g.position.z), talk: !!S && S.speaker === cmd() }); }
+  if (X.knight) stepBody(X.knight, dt, { look: X.wick && !X.sky ? X.wick.g.position : null, face: A.yaw + Math.PI, talk: !!S && S.speaker === KNIGHT });
   for (const k of X.kin) if (k.m.visible) animateCivilian(k.m, k.an, dt * 0.4);
 }
 export const TONE_KIND = {
@@ -170,7 +172,7 @@ export const TONE_KIND = {
   },
 };
 sceneBook('thetone', (_, S) => {
-  const X = raiseSet(), { A, c } = X, D = { ...TONE, beats: TONE.beats(cmd(), c) }; X.z = TONE.you[2];
+  const X = raiseSet(), { A, c } = X, D = SIX ? { ...TONE, shots: { ...TONE.shots, ...TONE_SIX.shots }, beats: TONE_SIX.beats(cmd()) } : { ...TONE, beats: TONE.beats(cmd(), c) }; X.z = TONE.you[2];
   let st = '', far = 0, was = TONE.you[2];
   return {
     D, A, ready: true, armed: true,
@@ -215,7 +217,7 @@ sceneBook('thetone', (_, S) => {
    THE ROLL
    ============================================================ */
 const rollFrame = () => ({ x: ROLL.at.x, y: groundAt(ROLL.at.x, ROLL.at.z, 1), z: ROLL.at.z, yaw: ROLL.at.yaw });
-const rollArg = () => ({ names: fallen(), sexton: lost('sexton'), needle: lost('needle'), wick: lost('wick'), hollis: lost('hollis'), chips: chips() });
+export const rollArg = () => ({ names: fallen(), sexton: lost('sexton'), needle: lost('needle'), wick: lost('wick'), hollis: lost('hollis'), chips: chips() });
 // a helmet for every one of them, by the dyke
 function layRow(){
   const L = [...fallen().map((n, i) => [n, i]), ...['sexton', 'wick', 'hollis'].filter(lost).map(k => [k, -1])].slice(0, ROLL.row.most), n = L.length; if (N.row && N.row.n === n) return; clearRow(); N.row = { n, g: new THREE.Group() };
@@ -283,22 +285,23 @@ sceneBook('theroll', (q, S) => {
 function shareAsk(id){ shared.sceneAsk = id; }
 // each Jedi's own: the wall at home is painted from it (game/clone-yard.js)
 function record(){
-  if (G.hero !== 'jedi' || G.chapter < 0) return; const p = profileOf('jedi'), B = p.battalion ||= {}, q = rollArg();
+  if (G.hero !== 'jedi' || G.chapter < 0 || SIX) return; const p = profileOf('jedi'), B = p.battalion ||= {}, q = rollArg();
   B.wall = [...LOSS.first, ...q.names, ...(q.hollis ? ['HOLLIS'] : []), ...(q.needle ? ['NEEDLE'] : []), ...(q.wick ? ['WICK'] : []), ...(q.sexton ? ['SEXTON'] : [])];
   B.gone = { sexton: q.sexton, needle: q.needle, wick: q.wick, hollis: q.hollis }; saveProfile();
 }
 
 /* ---------- every screen, every frame ---------- */
 export function updateOpenDoor(dt, def, i){
-  if (!def.longwater || !def.objectives[i]) return;
+  if (!def.longwater || !def.objectives[i]) return; SIX = !!def.ahead; i -= def.ahead || 0;   // (ahead: how many parts of its own it has before the dyke)
+  if (i < 0 || i > ROLLS){ if (i > ROLLS) return; if (dt > 0){ PORT.step(dt); files(dt, HOLD); } return; }
   const host = !follows(), fresh = !N.on;
   if (fresh){ N.on = true; for (const j of [0, 1, 2]) if (i > (j === 1 ? TONES : HOLD)){ N.gone[j] = true; lift(j, true); } }
   if (N.i !== i){ N.i = i; N.t = 0; N.told = 0; if (host) mark(i, fresh); if (i > HOLD) for (const j of [0, 2]) away(j); if (i > TONES) away(1); if (i !== TONES) dropSet(); if (i <= WALKER) clearRow(); N.tellT = 0; }
   if (!(dt > 0)) return; N.t += dt; PORT.step(dt); files(dt, i); leads(dt, i);
   if (host){
     if (i === HOLD || i === CHARGE) watch(dt, i === CHARGE ? 1 : 0);
-    if (i === HOLD){ ships(); if (!N.told && N.t > 9){ N.told = 1; say(OPENS.chips[chips()], { next: false }); } }
-    if (i === CHARGE && !N.told && N.t > 1.2){ N.told = 1; startCall('with'); say(lost('sexton') ? OPENS.alone : OPENS.charge); }
+    if (i === HOLD){ ships(); if (!N.told && N.t > 9){ N.told = 1; say(SIX ? SAYS.opens : OPENS.chips[chips()], { next: false }); } }
+    if (i === CHARGE && !N.told && N.t > 1.2){ N.told = 1; startCall('with'); say(lost('sexton') ? OPENS.alone : SIX ? SAYS.charge : OPENS.charge); }
     if ((N.tellT -= dt) <= 0){ N.tellT = 1.2; tell(WIRE, [i, N.gone, bits(), N.cut]); }
   }
   // the sound, and who it stops
@@ -311,7 +314,7 @@ export function updateOpenDoor(dt, def, i){
 onTold(WIRE, ([i, gone, b, cut]) => { if (!N.on) return; keep(b); N.cut = N.cut || cut; gone.forEach((g, j) => { if (g) away(j); }); });
 
 export function clearOpenDoor(){
-  if (inHand() === 'thetone' || inHand() === 'theroll') clearInHand();
+  SIX = false;   if (inHand() === 'thetone' || inHand() === 'theroll') clearInHand();
   dropComms(TAG); if (N.mark) API.unmark(N.mark); dropSet(); clearRow(); for (const q of N.leads) dropBody(q.F); if (N.files) for (const f of N.files) for (const w of f.who) scene.remove(w.m); N = FRESH();
 }
 export function skipOpenDoor(kind){

@@ -29,7 +29,7 @@ export const WILD_MISSIONS = {
   icefront: { stays: null },      // (…and here)
   whitefield: false,              // (an army's width of open snow, and people crossing it)
   'keeper': false,
-  'empires-count': false, 'night-vael-came': false, 'thirtieth-night': false, 'whoever-stays': false, 'black-ships': false, 'twenty-seven-nights': false, 'middle-road': false, 'empty-chair': false, 'lamp-citadel': false, 'lamp-road': false, 'open-door-six': false, 'jedha-six': false, 'spearhead-six': false, 'chains-six': false, 'throne-six': false, 'thirty-nights': false, 'other-side': false,
+  'empires-count': false, 'night-vael-came': false, 'thirtieth-night': false, 'whoever-stays': false, 'knight-stays': false, 'knight-ships': false, 'knight-nights': false, 'knight-middle': false, 'knight-chair': false, 'knight-hall': false, 'knight-steps': false, 'black-ships': false, 'twenty-seven-nights': false, 'middle-road': false, 'empty-chair': false, 'lamp-citadel': false, 'lamp-road': false, 'open-door-six': false, 'jedha-six': false, 'spearhead-six': false, 'chains-six': false, 'throne-six': false, 'thirty-nights': false, 'other-side': false,
   'quiet-house': false,           // (nothing has come back to that village yet)
 };
 /* THE OPEN ZONES: by zone, then by district. `den` sits somewhere in the district; `comes` hears a fight there */

@@ -9,8 +9,8 @@
 // ONLY=duel runs just that.   npm run build && npm run smoke:empty-chair
 import { runPlays } from '../six-page.mjs';
 
-runPlays('THE EMPTY CHAIR', ['hall', 'sat', 'rings', 'duel', 'past'], () => {
-  const { G, player, shared } = GAME, { step, until, need, note } = T, { f, W, heard, hear, at, seen, work, well, said, sceneOn, resume, onward } = K, Q = GAME.chair, D = Q.D, N = () => Q.state(), P = D.MEET.at, S = () => T.S(), full = D.WAKE.waves.flat().length;
+runPlays('THE EMPTY CHAIR', ['hall', 'knight', 'knightsat', 'sat', 'rings', 'duel', 'past'], () => {
+  let D = GAME.chair.D; const { G, player, shared } = GAME, { step, until, need, note } = T, { f, W, heard, hear, at, seen, work, well, said, sceneOn, resume, onward } = K, Q = GAME.chair, N = () => Q.state(), P = D.MEET.at, S = () => T.S(), full = D.WAKE.waves.flat().length;
   const floor = () => {
     at(0); for (const k of [0, 1]) work('look ' + k + ' is never done', () => N().k > k, 60 * 40, () => { if (N().k === k && N().markAt) T.put(N().markAt[0], N().markAt[1], 0); });
     need(until(() => K.i() === 1, 60 * 40, hear), 'the hall never ends'); said(D.WORDS.chains, 'the chains'); said(D.WORDS.floor, 'the floor'); said(D.WORDS.hush, 'the voice');
@@ -22,11 +22,13 @@ runPlays('THE EMPTY CHAIR', ['hall', 'sat', 'rings', 'duel', 'past'], () => {
   const One = () => { need(until(() => T.foe() && T.foe().state === 'chase', 1500, well), 'One never comes'); return T.foe(); };
   const beaten = () => { need(until(() => sceneOn('chairask'), 2400, () => { well(); if (T.foe() && !S().p) T.foe().hp = 1; }), 'One is never beaten'); need(!N().who.sat, 'One is sat there as well'); };
   const asked = (key) => {
-    need(until(() => shared.sceneAsk === 'chair', 60 * 120, hear), 'nothing is asked'); step(60); if (key === 'broke') T.press(4); else { f(true); need(until(() => !shared.sceneAsk, 600), 'F held answers nothing'); f(false); }
+    need(until(() => shared.sceneAsk === 'chair', 60 * 120, hear), 'nothing is asked'); until(() => !G.cardUp, 600, () => { hear(); K.tidy(); }); step(60); if (key === 'broke') T.press(4); else { f(true); need(until(() => !shared.sceneAsk, 600), 'F held answers nothing'); f(false); }
     let sat = 0, knelt = 0; need(until(() => { if (player.sit) sat++; if (N().folk.some(q => q.mode === 'kneel' && q.k > 0.9)) knelt++; return !sceneOn('chairask'); }, 60 * 300, hear), 'the end of it never ends'); said(D.ASK.beats, 'One'); said(D.ASK.then[key], key);
     need(G.story.chair === key, 'the answer: ' + G.story.chair); need(!player.sit && !player.touch, 'still posed'); if (key === 'sat') need(sat > 300 && knelt > 200, 'nobody sits, or nobody kneels ' + [sat, knelt]); else need(!sat && !knelt && N().apart === 1 && N().mask, 'the chair is not broken');
   };
   window.PLAYS = {
+    knight(){ K.knight('knight-chair'); D = { ...D, ...Q.words() }; floor(); wake(); One(); beaten(); asked('broke'); },
+    knightsat(){ K.knight('knight-chair'); D = { ...D, ...Q.words() }; for (const k of [0, 1]){ at(k); step(60); GAME.skipObjective(); step(5); } at(2); One(); beaten(); asked('sat'); },
     hall(){ resume('empty-chair', 16); floor(); wake(); One(); beaten(); asked('broke'); onward(17, 'lamp-road'); },
     sat(){ resume('empty-chair', 16); for (const k of [0, 1]){ at(k); step(60); GAME.skipObjective(); step(5); } at(2); One(); beaten(); asked('sat'); onward(17, 'lamp-citadel'); },
     rings(){

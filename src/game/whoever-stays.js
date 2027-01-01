@@ -27,8 +27,13 @@ import { makeFigure, stepFigure, dropFigure, drawBlade } from './cast.js';
 import { nineChild, nineEyes, nineHands } from './the-nine.js';
 import { CUT_SPOTS } from '../data/recuts.js';
 import { NINE } from '../data/the-nine.js';
-import { STAYS_ID, HUD, TRIAL, WORDS, MEET, LIST, TOLD, NIGHT } from '../data/whoever-stays.js';
+import * as OWN from '../data/whoever-stays.js';
+import * as KNIGHTS from '../data/knight-stays.js';
+import { told, SIX } from '../data/knight-road.js';
 
+const { STAYS_ID, HUD, TRIAL } = OWN; let { WORDS, MEET, LIST, TOLD, NIGHT } = OWN;
+// (the Knight's, when it is the Knight who came here: data/knight-stays.js)
+const tell = (def) => { ({ WORDS, MEET, LIST, TOLD, NIGHT } = told(OWN, KNIGHTS, def.id === KNIGHTS.KNIGHT_STAYS)); };
 let API = { mark: (m) => m, unmark(){}, color: () => 0xffffff };
 export function bindStays(api){ API = { ...API, ...api }; }
 const TAG = 'stays', P = CUT_SPOTS.stays, VEXIS = 'DARTH VEXIS', ONE = 'THE FIRST BLADE', VAEL = 'MASTER VAEL', TOVE = 'TOVE', CLERK = 'THE CLERK';
@@ -63,6 +68,7 @@ const lookAll = (at) => { for (const q of N.kids) if (!q.to) q.yaw = Math.atan2(
 function fig(id, name, x, z, yaw, o){ let F = N.who[id]; if (!F){ F = makeFigure(name, x, z, yaw, { scene: true, empty: name !== ONE, ...o }); if (!F) return null; F.id = id; N.who[id] = F; if (F.target && F.target.saberHand) F.target.saberHand.visible = false; /* (a hilt on the belt comes through a folded arm; drawn, One's is back: drawBlade) */ } F.g.position.set(x, 0, z); F.g.rotation.y = yaw; F.walking = false; F.away = null; F.look = null; return F; }
 const drop = (id) => { if (N.who[id]) dropFigure(N.who[id]); delete N.who[id]; }, dropAll = () => { for (const id of Object.keys(N.who)) drop(id); };
 const inD = (D, [x, z, yaw = 0]) => { const a = inFrame(D.at, x, 0, z, _p); return [a.x, a.z, D.at.yaw + yaw]; };
+const six = (D) => D.six ? fig('six', SIX, ...inD(D, D.six)) : drop('six');
 const walkTo = (F, D, at, v = 2.0) => { if (!F) return; const [x, z] = inD(D, at); F.away = [x, z]; F.pace = v; };
 function stepFolk(dt){
   const sp = commsSpeaker(); for (const F of Object.values(N.who)){ F.talk = sp === F.name;
@@ -91,12 +97,12 @@ function cane(F){   // a stick, in the hand the blade is held in
 function flame(on){ N.lit = on; const L = shared.seven && shared.seven.lamp; if (L && L.flame) L.flame.visible = on; }
 function place(i){
   if (!N.kids.length) brood(); props(); hideProps(); dropAll(); shared.stays = i === 1 ? four : null; flame(i < 2);
-  if (i === 0) row(MEET, true);
+  if (i === 0) row(MEET, true); if (MEET.six && i < 2) fig('six', SIX, ...inD(MEET, i ? [-2.4, 5.6, Math.PI] : MEET.six));
   if (i === 1) N.kids.forEach((q, k) => { const f = FOUR.indexOf(q.K.id); q.cower = STILL; if (f >= 0){ const [x, z] = P.four[f]; show(q, x, z, Math.atan2(P.ring[0] - x, P.ring[1] - z)); } else show(q, -2.4 + 1.2 * [0, 1, 2, 3, 0, 0, 4][k], 8.4, Math.PI); });
-  if (i === 2){ for (const [k, q] of N.kids.entries()){ const [x, z] = P.night[k]; show(q, x, z, Math.atan2(-x, LAMP[1] - z)); } const r = of('rua'); show(r, CHALK[0], CHALK[1] - 0.55, 0.1); if (home()) fig('tove', TOVE, 6.4, 14.2, Math.PI); }
+  if (i === 2){ for (const [k, q] of N.kids.entries()){ const [x, z] = P.night[k]; show(q, x, z, Math.atan2(-x, LAMP[1] - z)); } const r = of('rua'); show(r, CHALK[0], CHALK[1] - 0.55, 0.1); if (home()) fig('tove', TOVE, 6.4, 14.2, Math.PI); if (NIGHT.six) fig('six', SIX, ...inD(NIGHT, NIGHT.six)); }
 }
 export function updateStays(dt, def, i){
-  const L = shared.seven && shared.seven.lamp; if (!def || def.id !== STAYS_ID || !L) return; N.on = true; if (N.i !== i){ N.i = i; if (!inHand()) place(i); }
+  const L = shared.seven && shared.seven.lamp; if (!def || (def.tells || def.id) !== STAYS_ID || !L) return; if (!N.on){ N.on = true; tell(def); } if (N.i !== i){ N.i = i; if (!inHand()) place(i); }
   if (!N.light && (N.light = holdPoolLight(0xffc070, 0, 17))) N.light.position.set(L.at[0], L.at[1] + 0.55, L.at[2] - 0.9); if (N.light) N.light.intensity = N.lit ? (i === 2 ? 12 : 7) * (0.94 + 0.06 * Math.sin(G.gt * 8.7) * Math.sin(G.gt * 4.3)) : 0;
   if (!(dt > 0)) return; for (const q of N.kids) stepKid(q, dt); stepFolk(dt);
 }
@@ -148,15 +154,15 @@ const TRIALS = {
     return false;
   },
 };
-const NEXT = { stone: ['toma', WORDS.stoned, 'see', 'sefa', WORDS.see], see: ['sefa', WORDS.stood, 'nod', 'dov', WORDS.nod], nod: ['dov', WORDS.nodded] };
+const next = () => ({ stone: ['toma', WORDS.stoned, 'see', 'sefa', WORDS.see], see: ['sefa', WORDS.stood, 'nod', 'dov', WORDS.nod], nod: ['dov', WORDS.nodded] });
 export const TRIALS_KIND = kind({
   begin(o, s){ s.on = true; N.st = 'in'; N.t = 0; atEase(); },
   update(o, s, dt){
     N.t += dt; if (N.st === 'over') return true; if (inHand()) return false; pulse(dt);
     if (N.st === 'in'){ if (!N.said.start && N.t > 0.6) once('start', WORDS.start); setMark([P.ring[0] + 1.2, P.ring[1] + 4]); setObjectiveHud({ title: o.title, status: '', frac: null }); if (far([P.ring[0], P.ring[1]]) < 7.5 && N.t > 1.5) staged('staymeet'); return false; }
     if (N.st === 'scene'){ if (N.t > 0.4){ if (N.said.met) N.st = 'over'; else { N.said.met = true; setMark(null); row(MEET, false); called('toma'); begin('stone', WORDS.stone); } } return false; }
-    if (N.st === 'pass'){ if (N.t < 0.8 || commsBusy()) return false; const [id, , st, next, words] = NEXT[N.was]; if (!st){ staged('staylist'); return false; } backInRow(id); called(next); begin(st, words); return false; }
-    if (!TRIALS[N.st](dt)) return false; const F = N.who.one; if (F){ F.walking = false; F.look = null; F.after = null; } hideProps(); setObjectiveHud(null); N.was = N.st; N.st = 'pass'; N.t = 0; of(NEXT[N.was][0]).cower = STILL; say(NEXT[N.was][1]); return false;
+    if (N.st === 'pass'){ if (N.t < 0.8 || commsBusy()) return false; const [id, , st, then, words] = next()[N.was]; if (!st){ staged('staylist'); return false; } backInRow(id); called(then); begin(st, words); return false; }
+    if (!TRIALS[N.st](dt)) return false; const F = N.who.one; if (F){ F.walking = false; F.look = null; F.after = null; } hideProps(); setObjectiveHud(null); N.was = N.st; N.st = 'pass'; N.t = 0; of(next()[N.was][0]).cower = STILL; say(next()[N.was][1]); return false;
   },
 });
 
@@ -179,24 +185,24 @@ const eyes = (F, h = 1.95) => F && _p.set(F.g.position.x, F.g.position.y + h, F.
 function gaze(S, F){ if (!S.mine) return; const c = N.kids.find(q => q.K.name === S.speaker), f = Object.values(N.who).find(q => q.name === S.speaker) || F; player.touch = { look: c ? V3(c.m.position.x, 1.15, c.m.position.z) : f ? eyes(f, TALL[f.name]) : null }; }
 const watch = (F, at) => { if (F && !F.away) F.look = V3(at.x, 1.95, at.z); };
 sceneBook('staymeet', (_, S) => {
-  const way = answer('bex') || 'carried', D = { ...MEET, beats: [...MEET.open, ...MEET.bex[way], ...MEET.close] }; row(D, true); const o = fig('one', ONE, ...inD(D, D.one)), v = fig('vexis', VEXIS, ...inD(D, D.vexis)); N.one.a = 2.4;
-  return { D, A: D.at, act(what){ if (what === 'walk') walkTo(o, D, D.walk, 1.5); if (what === 'leave') walkTo(v, D, D.leave, 2.2); },
+  const way = answer('bex') || 'carried', D = { ...MEET, beats: [...MEET.open, ...MEET.bex[way], ...MEET.close] }; row(D, true); const o = fig('one', ONE, ...inD(D, D.one)), v = fig('vexis', VEXIS, ...inD(D, D.vexis)); six(D); N.one.a = 2.4;
+  return { D, A: D.at, act(what){ if (what === 'walk') walkTo(o, D, D.walk, 1.5); if (what === 'leave'){ walkTo(v, D, D.leave, 2.2); walkTo(N.who.six, D, [4.9, 4.4], 1.7); } },
     step(dt){ const h = playerPos(); if (o && !o.away) o.face = Math.atan2(h.x - o.g.position.x, h.z - o.g.position.z); watch(o, h); watch(v, h); if (o) lookAll(o.g.position); gaze(S, o); }, end(){ player.touch = null; drop('vexis'); if (o){ o.away = null; o.look = null; } } };
 });
 sceneBook('staylist', (_, S) => {
-  const D = { ...LIST, beats: [...LIST.open, ...(clerk() ? LIST.clerk : []), ...(home() ? LIST.tove : []), ...LIST.close] }; row(D, true); for (const q of N.kids) q.cower = STILL; drop('one'); const o = fig('one', ONE, ...inD(D, D.one)); if (clerk()) fig('clerk', CLERK, ...inD(D, D.clerkAt)); if (home()) fig('tove', TOVE, ...inD(D, D.toveAt));
+  const D = { ...LIST, beats: [...LIST.open, ...(clerk() ? LIST.clerk : []), ...(home() ? LIST.tove : []), ...LIST.close] }; row(D, true); for (const q of N.kids) q.cower = STILL; drop('one'); const o = fig('one', ONE, ...inD(D, D.one)); six(D); if (clerk()) fig('clerk', CLERK, ...inD(D, D.clerkAt)); if (home()) fig('tove', TOVE, ...inD(D, D.toveAt));
   return { D, A: D.at, act(what){ if (what === 'draw' && o){ drawBlade(o.target, true); SFX.knock(o.g.position, 'metal', 0.25); } },
     step(dt){ const h = playerPos(); for (const F of Object.values(N.who)) watch(F, F === o ? h : o.g.position); if (o) lookAll(o.g.position); gaze(S, o); }, end(){ player.touch = null; dropAll(); } };
 });
 sceneBook('staytold', (_, S) => {
-  const D = { ...TOLD, beats: [...TOLD.open, ...(home() ? TOLD.tovesays : []), ...TOLD.close] }; shared.stays = null; dropAll(); row(D, true); const o = fig('one', ONE, ...inD(D, D.one)); if (home()) fig('tove', TOVE, ...inD(D, D.toveAt)); let v = null, m = null;
+  const D = { ...TOLD, beats: [...TOLD.open, ...(home() ? TOLD.tovesays : []), ...TOLD.close] }; shared.stays = null; dropAll(); row(D, true); const o = fig('one', ONE, ...inD(D, D.one)); six(D); if (home()) fig('tove', TOVE, ...inD(D, D.toveAt)); let v = null, m = null;
   return { D, A: D.at,
     act(what){ if (what === 'come' && !v){ v = fig('vexis', VEXIS, ...inD(D, [...D.vexis.from, Math.PI / 2])); walkTo(v, D, D.vexis.to, 3.1); } if (what === 'vael' && !m){ const at = D.vael.by; m = fig('vael', VAEL, ...inD(D, [at[0] + 2.6, at[1] - 0.2, -Math.PI / 2])); walkTo(m, D, at, 1.5); }
       if (what === 'go') [v, m, o].forEach((F, n) => { if (F){ F.look = null; walkTo(F, D, [D.go[0], D.go[1] + (n - 1) * 1.1], [2.4, 2.1, 2.3][n]); } }); },
     step(dt){ const h = playerPos(); for (const F of Object.values(N.who)) if (S.shot !== 'off') watch(F, h); if (o && !o.away) o.face = Math.atan2(h.x - o.g.position.x, h.z - o.g.position.z); lookAll(S.speaker === VAEL && m ? m.g.position : S.shot === 'one' && o ? o.g.position : v ? v.g.position : o ? o.g.position : h); gaze(S, S.shot === 'off' ? m : S.shot === 'vexis' ? v : o); }, end(){ player.touch = null; dropAll(); } };
 });
 sceneBook('staynight', (_, S) => {
-  const way = answer('bex') || 'carried', D = { ...NIGHT, beats: [...NIGHT.open, ...NIGHT.bex[way], ...(home() ? NIGHT.tovesays : []), ...NIGHT.close] }, size = player.group.scale.x || 1; dropAll(); row(D, true); if (home()) fig('tove', TOVE, ...inD(D, D.toveAt)); flame(true);
+  const way = answer('bex') || 'carried', D = { ...NIGHT, beats: [...NIGHT.open, ...NIGHT.bex[way], ...(home() ? NIGHT.tovesays : []), ...NIGHT.close] }, size = player.group.scale.x || 1; dropAll(); row(D, true); six(D); if (home()) fig('tove', TOVE, ...inD(D, D.toveAt)); flame(true);
   return { D, A: D.at, act(){}, step(dt){ const h = playerPos(); for (const F of Object.values(N.who)) watch(F, h); lookAll(S.shot === 'lamp' ? { x: LAMP[0], z: LAMP[1] + 1.4 } : h); if (!S.mine) return; player.sit = { high: D.seat, now: true, lean: 0.06, size }; if (S.shot === 'lamp') player.touch = { look: V3(0, 1.7, 32), lean: 0 }; else gaze(S, null); if (player.touch && !player.touch.look) player.touch = { look: V3(0, 1.1, 27) }; },
     end(){ player.touch = player.sit = null; player._sit = 0; } };
 });
@@ -206,4 +212,4 @@ export function clearStays(){
 }
 export function skipStays(k){ if (!KINDS.includes(k)) return false; if (SCENES.includes(inHand())) clearInHand(); setMark(null); dropComms(TAG); hideProps(); keepDark(false); fadeTo(0, 0.3); player.touch = player.sit = null; N.st = 'over'; return true; }
 export const staysSpot = () => N.markAt ? [N.markAt[0], N.markAt[1]] : null;
-export const staysApi = { state: staysState, spot: staysSpot, P, home, clerk, place };   // tests (window.GAME.stays)
+export const staysApi = { words: () => ({ WORDS, MEET, LIST, TOLD, NIGHT }), state: staysState, spot: staysSpot, P, home, clerk, place };   // tests (window.GAME.stays)

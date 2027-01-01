@@ -57,7 +57,7 @@ export const PLACES = {
         { after: 'trial-first', if: { tarn: 'struck' }, say: ['I have known Tarn Odo since before you were born. I keep starting to tell him things.', 'I am not going to shout at you. I shouted at Vexis.'] },
         { after: ['trial-acrobat', 'trial-knight'], say: ['Three masters under one roof. I had stopped hoping for one.', 'I still light it. There is one more I am waiting for.'] },
         { after: ['trial-acrobat', 'trial-knight'], if: { tarn: 'struck' }, say: ['Two masters under one roof. It should have been three.', 'I still light it. There is one more I am waiting for.'] },
-        { win: ['mustafar', 'chains'], gone: true, look: 'VAEL\'S LAMP', props: [['mat', -8.2, 13.2, 0.6, { robe: true }]],
+        { win: ['mustafar', ['chains', 'knight-chair']], gone: true, look: 'VAEL\'S LAMP', props: [['mat', -8.2, 13.2, 0.6, { robe: true }]],
           say: ['His lamp is still lit. Sera fills it every morning, and nobody asked her to.', 'He folded his robe before he went. He knew.'],
           news: { task: 'See the place Vael left', say: 'Vael\'s lamp is still burning in the Grand Hall. Go and see it before we fly.' } },
         { after: 'chains', say: ['I told all of you not to come for me. Thank you for not listening.', 'I watched the lamp for years. I never thought it would be lit for me.'],
@@ -75,6 +75,14 @@ export const PLACES = {
         { after: 'exegol', if: { ilsa: 'struck', vexis: 'ended' }, wing: 'training', at: [-14.6, -13.4], face: [-6, -20], props: [],
           say: [[[VAEL, '...'], [YOU, 'Say it.'], [VAEL, 'You teach them well.']], [[VAEL, 'She used to stand where you stand.'], [YOU, 'I know.']]],
           news: { task: 'Find Vael in the training wing', say: 'I have been watching the class. Come and find me in the training wing.' } },
+        // and for a Knight who went to Vexis in her place (data/knight-road.js): he is home, and it isn't all right
+        { after: 'knight-chair', if: { cross: 'went' }, say: ['Tarn cut me down and carried me out. I asked him to stop twice.', 'Somebody kept it lit. I have not asked who.'] },
+        { after: 'knight-chair', if: { cross: 'went', tarn: 'struck' }, say: ['Kast cut me down and had me carried out. I asked them to stop twice.', 'Somebody kept it lit. I have not asked who.'] },
+        { after: 'knight-hall', if: { cross: 'went', chair: 'sat' }, gone: true, look: 'VAEL\'S LAMP',
+          say: ['He is out on the road most nights. He fills it before he goes.', 'He nods to me. He has not said my name yet.'],
+          news: { task: 'See Vael\'s lamp', say: 'There is a lamp in the Grand Hall, and somebody has filled it.' } },
+        { after: 'knight-steps', if: { cross: 'went', chair: 'broke' }, say: ['I sit here, and you may sit there. That is as far as I have got.', 'Nine of them go past in the morning. Somebody is always counting.'],
+          news: { task: 'Sit across from Vael', say: 'I am by my lamp in the mornings. I cannot tell you that I will have anything to say.' } },
       ] },
 
     { id: 'ilsa', who: ILSA, wing: 'training', at: HER, face: [-28, -9.4], props: [['rail', ...RAIL, Math.PI / 2, {}]],
@@ -92,6 +100,8 @@ export const PLACES = {
         { after: 'chase', if: { ilsa: 'struck' }, gone: true, look: 'ILSA\'S HOOK', props: [['rail', ...RAIL, Math.PI / 2, { gave: true, lamp: true }]],
           say: ['Somebody has left a light under it. Vael, I think. He has not said.', 'The younglings asked whose it was. I told them, and what the wait is for.'],
           news: { task: 'See Ilsa\'s hook in the training wing', say: 'Somebody has put a light under Ilsa\'s hook. I do not think it should be taken away.' } },
+        { after: 'knight-steps', if: { ilsa: 'spared', cross: 'went', chair: 'broke' }, at: [-32.4, -5.6], face: [-24, -5.6], does: 'sit', high: 0.5, props: [['rail', ...RAIL, Math.PI / 2, { gave: true }], ['bench', -32.4, -5.6, Math.PI / 2]],
+          say: ['Harl asked where I had been. I said that I was late.', 'You went in my place. I do not know what to do with that either.'] },
       ] },
 
     { id: 'tarn', who: TARN, wing: 'archives', at: [13.82, -3.4], face: STAND, does: 'write', hand: 1.4, props: [['lectern', ...STAND, Math.PI / 2, { book: 'none' }]],
@@ -149,15 +159,24 @@ export const PLACES = {
           news: { task: 'Find General Kast in the council chamber', say: 'General Kast has come home with us. She is in the council chamber, looking at the chairs as if they might move.' } },
         { after: 'trial-knight', if: { tarn: 'struck' }, say: ['Tarn Odo and I were knighted the same spring. This would have been his chair.', 'I follow people who have done worse. I have never liked it.'],
           news: { task: 'Find General Kast in the council chamber', say: 'General Kast has come home with us. She is in the council chamber, standing behind a chair that was meant for Tarn.' } },
-        { win: ['mustafar', 'chains'], say: ['He should be standing here, not me. I will keep it warm, and I will hate it.', 'I have left worse places with fewer people. We are going to get him.'] },
+        { win: ['mustafar', ['chains', 'knight-chair']], say: ['He should be standing here, not me. I will keep it warm, and I will hate it.', 'I have left worse places with fewer people. We are going to get him.'] },
         { after: 'exegol', say: ['They ask me when the war is over. I tell them to ask you.', 'I sat down in one of those chairs yesterday. Do not tell Tarn.'] },
         { after: 'exegol', if: { tarn: 'struck' }, say: ['They ask me when the war is over. I tell them to ask you.', 'I sat down in one of those chairs yesterday. Not his.'] },
+        { after: 'knight-chair', if: { cross: 'went' }, say: ['I let you by on that road. Nobody here has asked me about it, so they all know.', 'I said that I would have to ask about you. I am still asking.'] },
       ] },
 
     { id: 'vexis', who: VEXIS, wing: 'trophies', at: CELL, face: [-16.4, -18.2], empty: true, r: 4.4,
       stages: [
         { after: 'exegol', if: { ilsa: 'spared', vexis: 'vael' }, does: 'stand', props: [['cell', ...CELL, 0, { col: 0x8fd0ff, high: 4.1 }]], rival: true,
           say: ['He talks. I have not told him to stop.', 'You switched it off. I had my eyes shut. I heard it go out.', 'Go away, Knight. He will be here soon.'] },
+      ] },
+
+    // (Six, in Ilsa's place on the training grounds: only for a Knight who went to the Citadel and came back with all of them)
+    { id: 'six', who: 'SIX', wing: 'training', at: [-6, -23.4], face: [-6, -18], empty: true,
+      stages: [
+        { after: 'knight-steps', if: { cross: 'went', chair: 'broke' }, does: 'stand',
+          say: ['They stand as if somebody is going to shout. I am trying to stop that.', 'Harl says that the wait is too long. Harl is right.', 'Nobody locks anything here. I still go round and look.'],
+          news: { task: 'See who is on the training grounds', say: 'There are nine more on the training grounds than there were, and somebody is teaching them. Go and watch.' } },
       ] },
   ],
 

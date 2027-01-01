@@ -24,6 +24,11 @@ const kit = () => {
     GAME.six.start(); G.mode = 'play'; need(until(() => GAME.lamp.state().st === 'do', 3000, () => go()), 'The Lamp'); const d = JSON.parse(localStorage.getItem('sw_save_auto')), run = d && d.run; need(run && run.tale === 'six', 'no save of it');
     Object.assign(run, { chapter: n, chapterId: id, story: { ...STORY, ...story }, actTwo: 'lothal', closed: false }); if (run.checkpoint) run.checkpoint.ch = n; if (d.kept) for (const k of Object.values(d.kept)) if (k.run.tale === 'six') k.run = run; localStorage.setItem('sw_save_auto', JSON.stringify(d)); G.resumeRun = null; GAME.six.play(); onward(n, id);
   };
+  // the same chapter for a Knight who went to Vexis (src/data/knight-road.js)
+  const knight = (id, story) => {
+    GAME.startCampaign(); G.mode = 'play'; G.storyHero = null; G.actTwo = 'lothal'; G.story = { cross: 'went', ...story }; const n = GAME.chapters().findIndex(c => c.id === id); need(n > 0, id + ' isn\'t in the story'); GAME.startChapter(n);
+    need(until(() => M().def && M().def.id === id && M().o && !card(), 60 * 60, () => go()), id + ' never begins'); step(60); return n;
+  };
   const lastPage = (END = /To be continued/i) => {
     need(until(() => card() && END.test(card().textContent), 60 * 120, () => { road(); if (card() && !END.test(card().textContent)) go(); }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
     const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save'); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode);
@@ -33,7 +38,7 @@ const kit = () => {
   const work = (what, ok, max = 900, each) => { let n = 0; need(until(ok, max, () => { hear(); if (each) each(); if (W().at) f(++n % 170 < 160); else f(false); }), what); f(false); step(3); };
   const well = () => { player.hp = 100; player.stam = 100; hear(); };
   const ends = () => need(until(() => M().won || M().over || G.mode !== 'play' || !M().def, 60 * 40), 'it never ends');
-  window.K = { H, W, tidy, f, heard, hear, card, go, i, sceneOn, at, road, onward, resume, lastPage, said, seen, work, well, ends };
+  window.K = { H, W, tidy, f, heard, hear, card, go, i, sceneOn, at, road, onward, resume, knight, lastPage, said, seen, work, well, ends };
 };
 export async function sixPage(browser, errors){ const page = await steppedPage(browser, 'jedi', errors); await page.evaluate(kit); return page; }
 

@@ -6,6 +6,8 @@
 //   duel    the duel by itself: One goes to whoever is farthest, stood by and not
 //   other   again with Tove gone, the clerk at his desk and Bex taught
 //   past    each part by itself, SKIP OBJECTIVE out of each, and nothing of it left in another mission (nor in Seven, the same rooms)
+//   knight  the same for a Knight who went to Vexis (src/data/knight-stays.js): their own words in all four scenes, Six in each of them, and a Sith's four
+//           in hand for the Jedi's (src/data/knight-road.js). And the Jedi's own road is as it was without it
 // ONLY=duel runs just that.   npm run build && npm run smoke:whoever-stays
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
@@ -16,7 +18,7 @@ const install = () => {
   window.setTimeout = (fn, ms = 0, ...a) => { timers.set(++tid, { at: performance.now() + (+ms || 0), fn, a }); return tid; }; window.clearTimeout = (id) => { timers.delete(id); };
   window.__frame = () => { frame(); for (const [id, t] of [...timers]) if (t.at <= performance.now() && timers.delete(id)) t.fn(...t.a); };
   let down = false; const f = (on) => { if (on === down) return; down = on; document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: 'f', code: 'KeyF', bubbles: true })); };
-  let PICK = 'lothal'; const heard = [], hear = () => { const e = document.querySelector('#comms.on .cm-say, #storysub.on .cm-say'); if (e && heard.at(-1) !== e.textContent) heard.push(e.textContent); };
+  let PICK = 'lothal'; let hear6 = () => {}; const heard = [], hear = () => { hear6(); const e = document.querySelector('#comms.on .cm-say, #storysub.on .cm-say'); if (e && heard.at(-1) !== e.textContent) heard.push(e.textContent); };
   const i = () => M().i, begun = (n) => need(until(() => i() === n && M().o && M().s && Object.keys(M().s).length > 0, 1500, () => T.clear()), 'objective ' + n + ' never begins, at ' + i());
 
   const q = (s) => document.querySelector(s), up = (s) => { const b = q(s); return b && b.offsetParent ? b : null; }, shut = () => { if (q('#skilltree').style.display === 'flex') q('#continueBtn').click(); };
@@ -44,7 +46,7 @@ const install = () => {
   const put = (x, z) => T.put(x, z, 0);
   const well = () => { player.hp = 100; player.stam = 100; hear(); };
 
-  const D = Q.D, P0 = Q.P, C = P0.ring;
+  let D = Q.D; const P0 = Q.P, C = P0.ring;
   const trials = () => {
     at(0); need(N().kids.length === 9, 'not nine: ' + N().kids.length); need(until(() => sceneOn('staymeet'), 60 * 30, () => { hear(); put(C[0] + 1.2, C[1] + 4); }), 'One never comes: ' + N().st); seen('staymeet', [...D.MEET.open, ...D.MEET.bex[GAME.G.story.bex || 'carried'], ...D.MEET.close], 260);
     // the stone: lifted only while One's back is turned, and it never falls
@@ -79,6 +81,14 @@ const install = () => {
     other(){
       for (const k of [0, 1, 2]){ need(T.start('whoever-stays', k), 'part ' + k); Object.assign(GAME.G.story ||= {}, { tove: 'run', clerk: 'left', bex: 'taught' }); heard.length = 0; if (k === 0){ GAME.stays.place(0); trials(); need(!heard.some(h => /crusts|neat about it/.test(h)), 'somebody is there who isn\'t'); } if (k === 1) beaten(); if (k === 2){ GAME.stays.place(2); night(); } }
     },
+    knight(){
+      GAME.startCampaign(); G.mode = 'play'; G.storyHero = null; G.actTwo = 'lothal'; G.story = {}; const ids = () => GAME.chapters().map(c => c.id); need(ids().includes('open-door') && !ids().includes('knight-stays'), 'the Jedi\'s own road: ' + ids());
+      G.story = { cross: 'went' }; need(!ids().includes('open-door'), 'two roads at once'); const n = ids().indexOf('knight-stays'); need(ids()[n - 1] === 'chase', 'after ' + ids()[n - 1]);
+      Object.assign(G.unlocked, { barrier: true, mend: true }); GAME.startChapter(n); need(until(() => M().def && M().def.id === 'knight-stays' && M().o && !card(), 60 * 60, () => go()), 'it never begins'); step(60);
+      need(G.story.side === 'dark' && G.unlocked.dread && G.unlocked.drain && !G.unlocked.barrier && !G.unlocked.mend, 'the trade: ' + JSON.stringify(G.unlocked)); D = Q.words(); need(D.MEET !== Q.D.MEET, 'Six\'s words');
+      const with6 = (fn) => { let seen6 = false; const was = hear6; hear6 = () => { if (N().who.six && N().who.six.g.parent) seen6 = true; }; fn(); hear6 = was; need(seen6, 'Six isn\'t there'); }; with6(trials); with6(beaten); with6(night);
+      need(!heard.some(h => /Hands, Six|house, Six/.test(h)), 'somebody calls the Knight Six');
+    },
     past(){
       for (const k of [1, 2]){ need(T.start('whoever-stays', k), 'part ' + k + ', by itself'); step(60); }
       need(T.start('whoever-stays', 0), 'it never begins'); for (let k = 0; k < 3; k++){ at(k); step(60); GAME.skipObjective(); step(5); } need(until(() => M().won || M().over || G.mode !== 'play' || !M().def, 60 * 40), 'it never ends');
@@ -89,7 +99,7 @@ const install = () => {
 };
 
 const only = (process.env.ONLY || '').split(',').filter(Boolean), errors = [], browser = await launchSimBrowser(); let failed = 0;
-const jobs = ['stays', 'other', 'past', 'duel'].filter(n => !only.length || only.includes(n));   // (two pages at a time, the long ones first)
+const jobs = ['stays', 'knight', 'other', 'past', 'duel'].filter(n => !only.length || only.includes(n));   // (two pages at a time, the long ones first)
 await Promise.all([0, 1].map(async () => { while (jobs.length){
   const name = jobs.shift();
   const mine = [], page = await steppedPage(browser, 'jedi', mine), t = Date.now(); let r;

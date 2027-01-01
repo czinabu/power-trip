@@ -4,6 +4,7 @@ import { TROOPER_VOICE, TROOPER_ACTS, TROOPER_ACT_TWO, TROOPER_ACT_TWO_LABEL, TR
 import { MANDO_VOICE, MANDO_ACTS, MANDO_ACT_TWO, MANDO_ACT_TWO_LABEL, MANDO_CHAPTERS, MANDO_EPILOGUE, MANDO_EPILOGUE_SCENE, MANDO_VICTORY } from './campaign-mando.js';
 import { JEDI_VOICE, JEDI_ACTS, JEDI_ACT_TWO, JEDI_CHAPTERS, JEDI_ENDINGS, JEDI_EPILOGUE_SCENE, JEDI_VICTORY } from './campaign-jedi.js';
 import { GATE_VOICE, GATE_ACT, GATE_CHAPTERS } from './campaign-gate.js';
+import { KNIGHT_CHAPTERS } from './knight-road.js';
 import { SIX_VOICE, SIX_ACTS, SIX_CHAPTERS, SIX_ACT_TWO, SIX_ACT_TWO_LABEL } from './campaign-six.js';
 import { storyWords, answer, answerOf } from '../game/choices.js';
 // THE CAMPAIGN, as data: three acts of chapters, played in order (game/campaign.js runs them). Edit the words freely.
@@ -239,7 +240,10 @@ function inPairs(list, first){
 export function chapterOrder(first, story = storyHero(), said = null){
   if (story === 'gate') return GATE_CHAPTERS.map(c => ({ ...storyWords(c), story }));   // ACT IV, the shared campaign after the three (data/campaign-gate.js)
   if (story === 'six') return inPairs(SIX_CHAPTERS, first).filter(c => !c.when || Object.entries(c.when).every(([id, key]) => answerOf(id, said) === key)).map(c => ({ ...storyWords(c), story }));   // CROSSED OUT, the story from the Sith side (data/campaign-six.js)
-  return inPairs(CHAPTERS, first).filter(c => !c.story || c.story === story).map(c => storyChapter(c, story));
+  const list = inPairs(CHAPTERS, first).filter(c => !c.story || c.story === story);
+  // (a Knight who went to Vexis on the dock: everything after it is the road through the Citadel, data/knight-road.js)
+  if (story === 'jedi' && answerOf('cross', said) === 'went') return [...list.slice(0, list.findIndex(c => c.id === 'chase') + 1).map(c => storyChapter(c, story)), ...KNIGHT_CHAPTERS.filter(c => !c.when || Object.entries(c.when).every(([id, key]) => answerOf(id, said) === key)).map(c => ({ ...storyWords(c), story }))];
+  return list.map(c => storyChapter(c, story));
 }
 // the number a chapter goes by: a story's prologue has none, and doesn't shift the rest ('PROLOGUE', 'CHAPTER 1'…)
 export function chapterNo(pos, list = chapterOrder()){
@@ -248,10 +252,12 @@ export function chapterNo(pos, list = chapterOrder()){
 }
 // the story's words that aren't a chapter's: its voice, its acts, Act II's pick and the epilogue. A story of its own
 // has them as plain words (whoever plays it hears them); the shared story's are per hero.
-// The Jedi's epilogue is one of four, by what became of Ilsa and of Vexis (data/campaign-jedi.js JEDI_ENDINGS).
+// The Jedi's epilogue is one of four, by what became of Ilsa and of Vexis (data/campaign-jedi.js JEDI_ENDINGS), or one of two
+// for a Knight who went to Vexis (data/knight-ends.js).
 // `last` is what is said over the last look at the hero, after the last choice and before the epilogue's card; `win` is the
 // line under VICTORY.
-export const jediEnding = () => (answer('ilsa') || 'spared') + '-' + (answer('vexis') || 'ended');
+export const jediEndingOf = (e) => e.cross === 'went' ? 'went-' + (e.chair || 'broke') : (e.ilsa || 'spared') + '-' + (e.vexis || 'ended');
+export const jediEnding = () => jediEndingOf({ cross: answer('cross'), chair: answer('chair'), ilsa: answer('ilsa'), vexis: answer('vexis') });
 const OWN_WORDS = {
   mando: { voice: MANDO_VOICE, acts: MANDO_ACTS, actTwo: MANDO_ACT_TWO, actTwoLabel: MANDO_ACT_TWO_LABEL, epilogue: () => MANDO_EPILOGUE, last: MANDO_EPILOGUE_SCENE, win: MANDO_VICTORY },
   jedi:  { voice: JEDI_VOICE, acts: JEDI_ACTS, actTwo: JEDI_ACT_TWO, actTwoLabel: { lothal: 'THE PENS FIRST' }, epilogue: () => JEDI_ENDINGS[jediEnding()], last: JEDI_EPILOGUE_SCENE, win: JEDI_VICTORY },

@@ -14,6 +14,7 @@
 // by what the run chose (game/choices.js). The choices are JEDI_CHOICES below; `actTwo` (lothal / hoth, Act II's pick)
 // counts as one too. An answer with no entry falls back to `else`, and then to nothing.
 
+import { WENT_ENDINGS } from './knight-ends.js';
 export const JEDI_VOICE = 'MASTER VAEL';
 export const JEDI_VOICE_LATE = 'GENERAL KAST';   // from the chase on (a chapter's `voice`): Vael is Vexis's prisoner
 
@@ -285,9 +286,9 @@ export const JEDI_CHAPTERS = {
            'Her ship is clamped down. Nowhere left to run. Beat her, Knight. Then we will see.'],
     lines: {
       duel: [rival(ILSA, 'He has Vael. Do you understand? If I go back with nothing, he kills him.'), say(HERO, 'I know he has him. Put the blade down, Ilsa.')],
-      clear: { by: 'ilsa',
+      clear: { by: 'cross', went: [], stay: { by: 'ilsa',
         spared: [say(ILSA, 'He will kill Vael for this.'), say(HERO, 'Then help me get there first.')],
-        struck: ['The refuge is safe tonight. Nobody there will ever ask you what it cost.'] } } },
+        struck: ['The refuge is safe tonight. Nobody there will ever ask you what it cost.'] } } } },
   // (the clones' own battle: scenes in data/open-door.js, the two fronts in data/front.js. Kast is at the relay on Kesh, with the trooper)
   'open-door': {
     voice: { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' },
@@ -406,21 +407,31 @@ export const JEDI_CHOICES = [
     options: [
       { key: 'spared', label: 'SPARE HER', line: 'Take her with you. She knows the way to Exegol.' },
       { key: 'struck', label: 'STRIKE HER DOWN', line: 'She opened the gate. She has had her last chance.', short: 'She dies here, on the dock.' } ] },
+  // (the second thing asked on the dock, in the same place: data/dock.js CROSS. Gone: the rest of the story is data/knight-road.js. `solo`: in a party
+  // it isn't asked, and everybody stays)
+  { id: 'cross', after: 'chase', solo: true, default: 'stay', title: 'IN HER PLACE', who: 'DARTH VEXIS', stake: 'Vexis has Master Vael, and wants somebody to talk to.',
+    lines: ['Her ship knows the way. Come back in her place, by yourself, and he lives.', 'Nobody will come after you if you don\'t. You will only know.'],
+    options: [
+      { key: 'went', label: 'GO BACK IN HER PLACE', line: 'Vael lives. You go alone, and nobody you leave behind will understand it.' },
+      { key: 'stay', label: 'STAY', line: 'You let go of him tonight, and go after him later with everybody else.' } ] },
+  { id: 'chair', after: 'knight-chair', when: { cross: 'went' }, default: 'broke', title: 'THE CHAIR', stake: 'Sixty people in the Citadel, nine on a field, and something under the chair that would like to talk to one of you.',
+    options: [ { key: 'sat', label: 'SIT IN IT', line: 'They stay together, and nobody dares to touch them. It has somebody to talk to.' },
+               { key: 'broke', label: 'BREAK IT', line: 'Nobody ever sits over them again. They scatter, and some of them won\'t get far.' } ] },
   // (late: asked on its own card the night before the next chapter, after everything the chase leaves behind)
-  { id: 'chips', after: 'chase', late: true, default: 'stand', title: 'THE THIRTY-ONE',
+  { id: 'chips', after: 'chase', when: { cross: 'stay' }, late: true, default: 'stand', title: 'THE THIRTY-ONE',
     who: 'COMMANDER SEXTON',
     lines: ['The Empire has found Longwater, General. The Path\'s last port. It will be there by morning, and so will we.',
             'Thirty-one of my men still have a chip in. Needle has run out of time. If somebody sends that order again while they are on the line, I do not know who they will be. Wick is one of them.'],
     options: [
       { key: 'stand', label: 'LET THEM STAND WITH YOU', line: 'The whole battalion on the line. If the order comes, thirty-one rifles are on it too.' },
       { key: 'keep', label: 'KEEP THEM OFF THE LINE', line: 'They wait aboard the last ship, with the families. You will be short of men all morning.' } ] },
-  { id: 'hilt', after: 'open-door', default: 'his', title: 'HIS GENERAL\'S LIGHTSABER', stake: 'The lightsaber you carry belonged to Sexton\'s General, who trained Sera.',
+  { id: 'hilt', after: 'open-door', when: { cross: 'stay' }, default: 'his', title: 'HIS GENERAL\'S LIGHTSABER', stake: 'The lightsaber you carry belonged to Sexton\'s General, who trained Sera.',
     who: { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' },
     lines: { by: 'sexton', lost: ['You still have his General\'s lightsaber on your belt. He looked at it every day.'], else: ['You still wear it. I can look at it now. I did not think I would.'] },
     options: [
       { key: 'sera', label: 'GIVE IT TO SERA', line: 'It was her master\'s. She told you to wear it until the Commander could bear to see it.', short: 'She carries her master\'s blade from now on.' },
       { key: 'his', label: { by: 'sexton', lost: 'LAY IT WITH HIM', else: 'GIVE IT TO SEXTON' }, line: 'He was laughing with the man who carried it, a minute before.', short: { by: 'sexton', lost: 'He takes it back to his General himself.', else: 'He keeps it, for the General he lost.' } } ] },
-  { id: 'vexis', after: 'end', default: 'ended', title: 'DARTH VEXIS',
+  { id: 'vexis', after: 'end', when: { cross: 'stay' }, default: 'ended', title: 'DARTH VEXIS',
     who: 'MASTER VAEL',
     lines: ['He is beaten. He will not get up again unless we let him.', 'He was my student. I failed him once. Let me take him home, and try again. Or end it. You have earned the right to choose.'],
     options: [
@@ -440,7 +451,7 @@ const DOOR_LINE = { by: 'roll',
   whole: 'The Doorkeepers have the rooms by the temple gate. Every man who stood at Longwater is in them, and not one of them sleeps with his door shut.',
   few: 'The Doorkeepers have the rooms by the temple gate. There is a door in the yard with names painted on it, and every new youngling learns to read from it.',
   many: 'There are more names on the Doorkeepers\' wall now than men at their fire. The ones who are left still keep the gate, and they leave a light on for the rest.' };
-export const JEDI_ENDINGS = {
+export const JEDI_ENDINGS = { ...WENT_ENDINGS,
   'spared-vael': { title: 'THE LONG ROAD HOME', world: 'JEDHA, ONE YEAR LATER',
     lines: ['Vexis sits in a cell under the temple, and every evening Oren Vael sits outside it and talks. Some nights Vexis answers.',
             { by: 'tarn', struck: 'Ilsa teaches the younglings what the Order got wrong. Sera teaches them to fall and get up again. Nobody teaches them to hold.', else: 'Ilsa teaches the younglings what the Order got wrong. Tarn teaches them to hold. Sera teaches them to fall and get up again.' },

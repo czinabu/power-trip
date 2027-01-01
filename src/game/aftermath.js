@@ -77,7 +77,7 @@ const chapterNow = () => G.chapter >= 0 ? chapterOrder(G.actTwo)[G.chapter] : nu
 function exchangeFor(c){
   if (runInDue()) return [];   // (what they have to say to each other is the start of the trial: game/run-in.js)
   const book = CALM[storyHero()] || CALM.jedi, own = book.chapters && book.chapters[c.id];
-  if (own === false) return false;
+  if (own === false || own && own.unless && Object.entries(own.unless).every(([id, key]) => answer(id) === key)) return false;
   if (own) return own;
   const def = c.kind === 'mission' && MISSIONS[c.mission], last = def && def.objectives[def.objectives.length - 1];
   const kind = def ? (last && CALM_CFG.after.includes(last.kind) ? last.kind : null) : 'hold';   // (a wave chapter was a hold)

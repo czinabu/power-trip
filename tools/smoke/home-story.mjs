@@ -34,13 +34,16 @@ const VISITS = {
     ['exegol', { ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'spared', vexis: 'ended' }], ['exegol', { ledger: 'saved', ilsa: 'struck', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'struck', vexis: 'ended' }],
     // (Tarn killed at his own trial)
     ['trial-first', { tarn: 'struck' }], ['trial-first', { tarn: 'struck', ledger: 'burned' }], ['trial-acrobat', { tarn: 'struck' }], ['trial-knight', { tarn: 'struck' }], ['mustafar', { tarn: 'struck' }],
-    ['exegol', { tarn: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { tarn: 'struck', ledger: 'burned', ilsa: 'struck', vexis: 'ended' }]],
+    ['exegol', { tarn: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { tarn: 'struck', ledger: 'burned', ilsa: 'struck', vexis: 'ended' }],
+    // (and for a Knight who went to Vexis: data/knight-road.js)
+    ['+knight-nights', { ilsa: 'spared', cross: 'went' }], ['+knight-chair', { ilsa: 'spared', cross: 'went', chair: 'sat' }], ['+knight-hall', { ilsa: 'struck', cross: 'went', chair: 'sat' }], ['+knight-steps', { ilsa: 'spared', cross: 'went', chair: 'broke' }]],
   mando: [['-', {}], ['finding', {}], ['refuge', {}], ['trial-first', {}], ['trial-acrobat', {}], ['trial-knight', {}], ['mustafar', { ossik: 'trusted', smiths: 'buried' }], ['mustafar', { ossik: 'marked', smiths: 'freed' }],
     ['exegol', { ossik: 'trusted', smiths: 'freed', magistrate: 'judged' }], ['exegol', { ossik: 'marked', smiths: 'buried', magistrate: 'ended' }]],
   trooper: [['-', {}], ['order', {}], ['siege', {}], ['archive', {}], ['refuge', { halcyon: 'warned' }], ['refuge', { halcyon: 'left' }], ['trial-acrobat', {}], ['trial-knight', {}], ['jakku', { vorn: 'took' }], ['mustafar', { vorn: 'took' }],
     ['chase', { corps: 'arc' }], ['chase', { corps: 'commando' }], ['spearhead', { halcyon: 'left' }], ['spearhead', { halcyon: 'warned' }],
     ['exegol', { halcyon: 'warned', vorn: 'took', corps: 'commando', marshal: 'home' }], ['exegol', { halcyon: 'left', vorn: 'left', corps: 'arc', marshal: 'ended' }]] };
-const upTo = (hero, last) => { const did = {}; if (last !== '-') for (const c of ORDER[hero].split(' ')){ did[c] = 1; if (c === last) break; } return did; };
+const WENT = 'knight-stays knight-ships knight-nights knight-middle knight-chair'.split(' ');
+const upTo = (hero, last) => { const did = {}; if (last[0] === '+'){ const end = last.slice(1), n = WENT.indexOf(end); Object.assign(did, upTo(hero, 'chase')); for (const c of n < 0 ? [...WENT, end] : WENT.slice(0, n + 1)) did[c] = 1; return did; } if (last !== '-') for (const c of ORDER[hero].split(' ')){ did[c] = 1; if (c === last) break; } return did; };
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 async function open(hero, keys = {}, before = null){
@@ -189,6 +192,11 @@ async function saves(hero){
   await T.story(Object.fromEntries(Object.entries(upTo(hero, END(hero))).map(([k]) => [k, k === away[1] ? 2 : 1])), {});
   check(await gone(away[1], true), `${hero}: played again, ${away[0]} is missing once ${away[1]} is behind you`);
   check(!(await gone(away[2], true)), `${hero}: and home when ${away[2]} is`);
+  if (hero === 'jedi'){ // the other road, played second: he is missing on it too, until Tarn has carried him home
+    await T.story({ ...upTo(hero, END(hero)), ...upTo(hero, '+knight-nights'), mustafar: 2 }, { cross: 'went' });
+    check(await T.page.evaluate(() => { GAME.G.resumeRun = { hero: 'jedi', chapter: 1, chapterId: 'knight-nights', closed: true, actTwo: true, story: { cross: 'went' } }; const c = GAME.hub.homeCard(); return c[0]; }) === PLACES[HUB[hero]][0].stages.findIndex(s => s.win), 'jedi: and missing on the road through the Citadel');
+    check(await T.page.evaluate(() => { GAME.G.resumeRun.chapterId = 'knight-chair'; return GAME.hub.homeCard()[0]; }) !== PLACES[HUB[hero]][0].stages.findIndex(s => s.win), 'jedi: and home once the chair is behind you');
+  }
   await done(T, `${hero}, the saves`);
 }
 

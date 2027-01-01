@@ -32,6 +32,10 @@ export function answer(id){
 }
 // (the same, by the answers of a saved run instead of this one's)
 export const answerOf = (id, said) => said ? said[id] || (CHOICE[id] && CHOICE[id].default) || null : answer(id);
+// (a party is playing: game/group-choice.js)
+let party = () => false;
+export const bindParty = (fn) => { party = fn; };
+export const inParty = () => party();
 let chosen = null;
 export const onChoose = (fn) => { chosen = fn; };   // (game/keepsakes.js: what it leaves behind is told by it)
 export function choose(id, key){ G.story = { ...(G.story || {}), [id]: key }; if (chosen) chosen(id, key); }
@@ -51,7 +55,8 @@ export function storyWords(v, keep = false){
 // the choice a story asks after this chapter (or 'end'), if it hasn't been answered yet
 // (`late`: one that isn't part of the chapter's close, but comes on its own once all of that is done: game/campaign.js nextChapter)
 export function choiceAfter(story, after, late = false){
-  return storyChoices(story).find(c => c.after === after && !c.inFight && (late || !c.late) && !answered(c.id)) || null;
+  return storyChoices(story).find(c => c.after === after && !c.inFight && (late || !c.late) && !(c.solo && party()) && !answered(c.id)) || null;
 }
 // every choice a story has, answered or not (the epilogue's recap), in the words this run has for it
-export const storyChoices = (story) => storyWords(CHOICES[story] || []);
+// (`when`: one that is only asked of whoever gave those answers)
+export const storyChoices = (story) => storyWords((CHOICES[story] || []).filter(c => !c.when || Object.entries(c.when).every(([id, key]) => answer(id) === key)));

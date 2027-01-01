@@ -90,10 +90,10 @@ export const TEMPLE_FOLK = {
   ],
   training: [
     // (once the yard reopens) a class on the training grounds' mat, drilling a form on their master's count
-    { kind: 'master', x: -6, z: -23, toward: [-6, -18], talk: 0, grow: 'yard', yields: 'ilsa:teach' },
-    { kind: 'pupil', x: -9, z: -20.4, toward: [-9, -26], drill: 1.6, grow: 'yard', or: 'ilsa:teach' },
-    { kind: 'pupil', x: -6, z: -20.4, toward: [-6, -26], drill: 1.6, grow: 'yard', or: 'ilsa:teach' },
-    { kind: 'pupil', x: -3, z: -20.4, toward: [-3, -26], drill: 1.6, grow: 'yard', or: 'ilsa:teach' },
+    { kind: 'master', x: -6, z: -23, toward: [-6, -18], talk: 0, grow: 'yard', yields: ['ilsa:teach', 'six'] },
+    { kind: 'pupil', x: -9, z: -20.4, toward: [-9, -26], drill: 1.6, grow: 'yard', or: ['ilsa:teach', 'six'] },
+    { kind: 'pupil', x: -6, z: -20.4, toward: [-6, -26], drill: 1.6, grow: 'yard', or: ['ilsa:teach', 'six'] },
+    { kind: 'pupil', x: -3, z: -20.4, toward: [-3, -26], drill: 1.6, grow: 'yard', or: ['ilsa:teach', 'six'] },
     // two younglings sparring on the proving ground, either side of its ring
     { kind: 'pupil', x: -8.6, z: 18, toward: [-6, 18], drill: 2.4, phase: 0, grow: 'yard' },
     { kind: 'pupil', x: -3.4, z: 18, toward: [-6, 18], drill: 2.4, phase: Math.PI, grow: 'yard' },

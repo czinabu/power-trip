@@ -52,6 +52,8 @@ import { pickList, CARRY_KEY } from './equipped.js';
 import { queueMeditation, formsTaught, carriedLoadout, tickMeditation, clearMeditation, openFormsWindow, tickFormsWindow, meditationPending } from './meditation.js';
 import { chapterOrder, storyHero } from '../data/campaign.js';
 import { closesFor } from '../data/campaign-six.js';
+import { knightCloses } from '../data/knight-road.js';
+import { answer } from './choices.js';
 import { openSkillTree } from '../ui/store-ui.js';
 import { earnWavePoint, noteWavePoint, resetUpgrades, bringPractice, upToast } from './upgrades.js';
 import { inCombat } from '../player/mobility.js';
@@ -485,7 +487,7 @@ function forceRise(lv, was){
 // a chapter of this run (by id) is behind the hero: the run is on a later chapter, or it has just closed (G.chapterClosed):
 // what it hands out is granted and shown at its close, and its closing upgrade page offers its powers (data/store.js)
 // (Six's story hands the Jedi's climb out at its own chapters: data/campaign-six.js CLOSES)
-const chapterPos = (id) => { const own = storyHero() === 'six' ? closesFor(id) : id; return chapterOrder(G.actTwo).findIndex(c => c.id === own); };
+const chapterPos = (id) => { const own = storyHero() === 'six' ? closesFor(id) : answer('cross') === 'went' && storyHero() === 'jedi' ? knightCloses(id) : id; return chapterOrder(G.actTwo).findIndex(c => c.id === own); };
 // ACT IV (game/gate.js) is played by heroes who have finished a story: every chapter of the three is behind them
 export function chapterClosed(id){ const at = chapterPos(id); if (at < 0 && G.chapter >= 0 && storyHero() === 'gate') return true; return at >= 0 && (G.chapter > at || (G.chapter === at && G.chapterClosed === at)); }
 // ...and it is the one that just closed (the upgrade page marks what it taught as NEW)

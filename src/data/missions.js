@@ -117,6 +117,12 @@ import { TOVE_MISSION } from './tove.js';
 import { KEEPER_MISSION } from './keeper.js';
 import { VNIGHT_MISSION } from './vaels-night.js';
 import { STAYS_MISSION } from './whoever-stays.js';
+import { knightStays, KNIGHT_STAYS } from './knight-stays.js';
+import { knightShips, KNIGHT_SHIPS } from './knight-ships.js';
+import { knightNights, KNIGHT_NIGHTS } from './knight-nights.js';
+import { knightMiddle, KNIGHT_MIDDLE } from './knight-middle.js';
+import { knightChair, KNIGHT_CHAIR } from './knight-chair.js';
+import { knightEnds } from './knight-ends.js';
 import { SHIPS_MISSION } from './black-ships.js';
 import { NIGHTS_MISSION } from './twenty-seven.js';
 import { ROAD_MISSION } from './middle-road.js';
@@ -2017,6 +2023,7 @@ Object.assign(MISSIONS, jediMissions(MISSIONS));
 MISSIONS[JEDHA_ID] = jedhaSix(MISSIONS);
 MISSIONS[SPEAR_ID] = spearSix(MISSIONS);
 MISSIONS[CHAINS_SIX] = chainsSix(MISSIONS);
+MISSIONS[KNIGHT_STAYS] = knightStays(MISSIONS); MISSIONS[KNIGHT_SHIPS] = knightShips(MISSIONS); MISSIONS[KNIGHT_NIGHTS] = knightNights(MISSIONS); MISSIONS[KNIGHT_MIDDLE] = knightMiddle(MISSIONS); MISSIONS[KNIGHT_CHAIR] = knightChair(MISSIONS); for (const m of knightEnds(MISSIONS)) MISSIONS[m.id] = m;   // (and a Knight who crossed the other way: data/knight-road.js)
 MISSIONS[THRONE_SIX] = throneSix(MISSIONS);
 for (const m of END_MISSIONS) MISSIONS[m.id] = m;
 MISSIONS[DOOR_ID] = doorSix(MISSIONS);   // (and the same morning, for a Six who walked away)

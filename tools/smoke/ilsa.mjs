@@ -154,7 +154,11 @@ const install = () => {
         down(); need(!G.story.ilsa, 'answered before you did anything'); step(60 * 45, tick()); need(H().id === 'dock' && !H().way && !G.story.ilsa, 'nobody did anything, and it is answered');
         const want = how === 'strike' ? 'struck' : 'spared'; if (how === 'spare'){ hold(true); step(80, tick()); hold(false); } else T.press(3);
         need(until(() => H().way, 60 * 4, tick()) && H().way === want, how + ', and it is ' + H().way);
-        need(until(() => H().id !== 'dock', 60 * 40, tick()), 'the dock never ends'); step(4, tick()); free('the dock'); need(G.story.ilsa === want, 'and what the run remembers is ' + G.story.ilsa);
+        need(until(() => H().id !== 'dock', 60 * 40, tick()), 'the dock never ends'); need(G.story.ilsa === want, 'and what the run remembers is ' + G.story.ilsa);
+        // and the second thing that is asked there: in her place, or not (data/dock.js CROSS)
+        need(until(() => H().id === 'dockcross', 60 * 4, tick()), 'nobody calls'); need(until(() => { const b = H().P.beats[H().i]; return b && b.wait === 'answer'; }, 60 * 90, tick()), 'he never asks it'); need(!G.story.cross, 'answered before you did anything'); step(60 * 3, tick());
+        const go = how === 'strike'; if (go){ hold(true); step(80, tick()); hold(false); } else T.press(3); need(until(() => H().way, 60 * 4, tick()) && H().way === (go ? 'went' : 'stay'), 'asked in her place, and it is ' + H().way); need(until(() => H().id !== 'dockcross', 60 * 60, tick()), 'the call never ends'); step(4, tick()); free('the dock');
+        need(G.story.cross === (go ? 'went' : 'stay'), 'and the run remembers ' + G.story.cross); need(GAME.chapters()[G.chapter + 1].id === (go ? 'knight-stays' : 'open-door'), 'what comes after it is ' + GAME.chapters()[G.chapter + 1].id); said(go ? /I had wondered which of you/ : /He calls when I/, 'not what he says to this one');
         if (want === 'spared') said(/You dropped your guard/, 'she had nothing to say to that'); need(until(() => closing(), 60 * 40, tick()), 'the chapter never ends'); heard.length = 0;
       }
     },

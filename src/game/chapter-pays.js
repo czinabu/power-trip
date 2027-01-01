@@ -8,8 +8,9 @@
 
 import { G } from '../state.js';
 import { JEDI_AUTO, JEDI_STORE, MANDO_AUTO, MANDO_STORE, SIX_STORE } from '../data/store.js';
-import { crossedOver } from '../data/force-sides.js';
+import { wentDark, sithStore } from '../data/force-sides.js';
 import { closesFor } from '../data/campaign-six.js';
+import { knightCloses } from '../data/knight-road.js';
 import { storyHero } from '../data/campaign.js';
 import { TROOPER_AUTO, TROOPER_STORE } from '../data/trooper-progression.js';
 import { CUSTOMIZE } from '../data/customize.js';
@@ -42,8 +43,8 @@ export function chapterPays(c, last = false, hero = G.hero){
   let xp = WORTH[first ? (TRIALS.includes(id) ? 'trial' : 'chapter') : G.ngPlus > 0 ? 'ngChapter' : 'replay'];
   if (last && !gate) xp += WORTH[!p.won ? 'won' : G.ngPlus > 0 ? 'ngWon' : 'wonAgain'];
   // (what the run already holds isn't handed out again)
-  const six = storyHero() === 'six', at = (u) => (six ? closesFor(u.chapter) : u.chapter) === id;
-  const [auto, store] = six ? [JEDI_AUTO, crossedOver() ? JEDI_STORE : SIX_STORE] : (KIT[hero] || KIT.jedi)(), due = auto.filter(u => at(u) && !u.promo && !u.has()), rows = due.filter(u => !u.fork).map(u => row([[u.key, nice(u.name)]]));
+  const six = storyHero() === 'six', dark = wentDark(), at = (u) => (six ? closesFor(u.chapter) : dark ? knightCloses(u.chapter) : u.chapter) === id;
+  const [auto, store] = six || dark ? [JEDI_AUTO, sithStore(six) ? SIX_STORE : JEDI_STORE] : (KIT[hero] || KIT.jedi)(), due = auto.filter(u => at(u) && !u.promo && !u.has()), rows = due.filter(u => !u.fork).map(u => row([[u.key, nice(u.name)]]));
   // a pair to pick from reads as one: Saber Throw or Force Barrier, Juyo or Vaapad
   const forks = new Map(), pair = (k, key, nm) => forks.set(k, [...(forks.get(k) || []), [key, nice(nm)]]);
   for (const u of due) if (u.fork) pair('form', u.key, u.name);

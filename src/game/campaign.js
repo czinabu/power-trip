@@ -344,7 +344,7 @@ const hubWay = () => !G.coopGuest;
 export function showCard(pos){
   const c = chapterAt(pos), list = chapters();
   const opensAct = !c.prologue && (pos === 0 || list[pos - 1].act !== c.act || list[pos - 1].prologue);   // (a prologue is before the act: its opening line waits for chapter 1)
-  const lines = [...(opensAct && pos !== actTwoAt() ? [actOpen(c.act)] : []), ...forHero(c.brief, G.hero)];   // (Act II's opening line was on its pick)
+  const lines = [...(opensAct && pos !== actTwoAt() ? [actOpen(c.act)] : []), ...storyWords(forHero(c.brief, G.hero))];   // (Act II's opening line was on its pick)
   const line = lines[lines.length > 1 && opensAct && pos !== actTwoAt() ? 1 : 0];
   openCard('<div class="cc-inner cc-brief hero-' + G.hero + '">' + head(c, pos) +
     (line ? '<div class="cc-scene"><p class="nar"><b>' + esc(titled(storyVoice(undefined, c))) + ':</b> ' + esc(line) + '</p></div>' : '') + (c.recap ? gateRecapHtml() : '') +
@@ -472,7 +472,8 @@ export function campaignWon(won){
   // a last look at the hero (game/cutscene.js), then the card. Each screen plays its own in co-op (both get here). A story's
   // last choice (the Jedi's: what becomes of Vexis) comes first; a co-op guest takes the host's
   // (and the three heroes' own are no scenes: you go there yourself. game/homecoming.js, game/dawn.js, game/docks.js)
-  const scene = () => { if (homecoming(card) || dawn(card) || docks(card)) return; if (G.mode !== 'play' || !playScene('epilogue', { onDone: card, share: false, lines: lastWords() })) card(); };
+  const scene = () => { if (storyHero() === 'jedi' && answer('cross') === 'went') return card();   // (it has just been played: data/knight-ends.js)
+    if (homecoming(card) || dawn(card) || docks(card)) return; if (G.mode !== 'play' || !playScene('epilogue', { onDone: card, share: false, lines: lastWords() })) card(); };
   // (a co-op guest asks it too, on its own card: a group choice, game/group-choice.js). What becomes of the last boss was
   // settled over him, in the fight (fateChoice above)
   const last = G.coopGuest ? storyChoices(storyHero()).find(ch => ch.after === 'end' && !(LAST_BLOW.fates[ch.id] && answered(ch.id))) : choiceAfter(storyHero(), 'end');

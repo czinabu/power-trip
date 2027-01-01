@@ -72,11 +72,13 @@ function stand(e, x, z, hp, o){
 // a spot `d` metres further off from him than it is now, behind something if there is anything
 function awaySpot(e, hp, d){
   const p = at0(e), b = bearing(p, hp), r = flat(p, hp) + d;
+  // (beside the others, never on top of one: each where he is, or is on his way to)
+  const mates = enemies.filter(o => o !== e && !o.dead && !o.converted && !o.t.fly).map(o => o.groupPart && o.groupPart.to || o.firing || at0(o));
   let best = null, bs = Infinity;
   for (const a of [0, 0.35, -0.35, 0.75, -0.75, 1.2, -1.2]) for (const q of [r, r - 2]){
     const x = hp.x + Math.sin(b + a) * q, z = hp.z + Math.cos(b + a) * q, open = clearSpot(x, z, hp, 0.8), hid = !open && clearSpot(x, z, { x, y: hp.y, z }, 0.8) && !!segBlockedTall(x, z, hp.x, hp.z, hp.y + 1.45);
     if (!open && !hid) continue;
-    const s = Math.abs(a) * 2 + (r - q) * 0.5 - (hid ? 1.5 : 0);
+    const s = Math.abs(a) * 2 + (r - q) * 0.5 - (hid ? 1.5 : 0) + (mates.some(m => flat(m, { x, z }) < PLANS.back.apart) ? 4 : 0);
     if (s < bs){ bs = s; best = { x, z }; }
   }
   return best;

@@ -89,6 +89,9 @@ card lights up as its name comes, and keeps it. A card closed by a choice is cro
 and `waits` in `data/skills.js`). The rule is `isBlank` in `ui/profile-ui.js`, the same at a chapter's close and on the PROFILE.
 Test: `npm run smoke:tree-names`.
 
+A story run carries two capstones at most: one once Act II is done, a second after Spearhead (`CAPSTONES` in `data/skills.js`,
+`capstoneWait` in `game/progression.js`). The card says which of the two it waits for. Survival has no limit.
+
 ![The Force Tree in Act II, its capstones and THE PATH still blank](screenshots/tree-blanks.jpg)
 
 ## Light or dark, at once

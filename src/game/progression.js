@@ -7,7 +7,7 @@ import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
 import { G, player, isGunner, isTrooper, asSix } from '../state.js';
 import { playerPos, maxHp } from '../player/helpers.js';
-import { TIER_REQ, TIER_NAME, SKILLS, TIER_NAME_MANDO, MANDO_SKILLS, TIER_CHAPTER } from '../data/skills.js';
+import { TIER_REQ, TIER_NAME, SKILLS, TIER_NAME_MANDO, MANDO_SKILLS, TIER_CHAPTER, CAPSTONES } from '../data/skills.js';
 import { sithStore, pairOf } from '../data/force-sides.js';
 import { MANDO_STORE, JEDI_STORE, SIX_STORE } from '../data/store.js';
 import { forceReady } from '../data/force-level.js';
@@ -19,6 +19,7 @@ import { MANDO } from '../data/mando.js';
 import { endWave } from './readout.js';
 import { xpPointCheck } from './upgrades.js';
 import { chapterClosed } from './flow.js';
+import { storyHero } from '../data/campaign.js';
 import { profileOpens, profileOf, noteFork } from './profile.js';
 import { practiceOf } from './practice.js';
 import { switchWeapon } from '../player/mando/weapons.js';
@@ -35,8 +36,15 @@ function skillReq(s){ return s.req != null ? s.req : TIER_REQ[s.tier]; }
 function tierUnlocked(tier){ return G.skillSpent >= TIER_REQ[tier]; }
 // the campaign also holds a tier back until its chapter has closed (data/skills.js TIER_CHAPTER)
 export function tierStoryOpen(tier){ return G.chapter < 0 || !TIER_CHAPTER[tier] || chapterClosed(TIER_CHAPTER[tier]); }
+// a story run carries one capstone, then a second later on (data/skills.js CAPSTONES). null: room for one; 'later': the next
+// chapter that gives one hasn't closed yet; 'full': it has all a run may carry
+export function capstoneWait(){
+  if (G.chapter < 0) return null;
+  const has = skillSet().filter(s => s.tier === 3 && skillRank(s.id) > 0).length;
+  return has >= CAPSTONES.length ? 'full' : has < CAPSTONES.filter(c => chapterClosed(storyHero() === 'six' && c.six || c.chapter)).length ? null : 'later';
+}
 // (a Force Tree card or a rank's card also waits for your profile to have it: game/profile.js)
-export function skillEligible(s){ return G.skillSpent >= skillReq(s) && tierStoryOpen(s.tier) && skillRank(s.id) < s.max && (!s.avail || s.avail()) && profileOpens(s); }
+export function skillEligible(s){ return G.skillSpent >= skillReq(s) && tierStoryOpen(s.tier) && !(s.tier === 3 && capstoneWait()) && skillRank(s.id) < s.max && (!s.avail || s.avail()) && profileOpens(s); }
 
 /* ============================================================
    XP & PROGRESSION STORE — earn XP in combat, spend it between waves

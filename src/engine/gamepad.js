@@ -12,7 +12,7 @@ import { noteFlick } from '../player/jedi/cutaim.js';
 import { noteGuardFlick } from '../player/jedi/guardline.js';
 import { toggleStrafe } from '../player/strafe.js';
 import { audioInit } from '../audio/sfx.js';
-import { skipScene, holdSkip } from '../game/cutscene.js';
+import { skipScene, holdSkip, sceneIgnite } from '../game/cutscene.js';
 import { wheelStick } from '../allies/wheel.js';
 import { padAimAssist } from '../player/aim-assist.js';
 import { updateRumble } from './rumble.js';
@@ -362,6 +362,7 @@ function menu(btn, down, lx, ly, rx, ry, dt){
   if (dir !== navHold.dir){ navHold.dir = dir; navHold.t = PAD_TUNE.navRepeat[0]; if (dir) step(dir); }
   else if (dir && (navHold.t -= dt) <= 0){ navHold.t = PAD_TUNE.navRepeat[1]; step(dir); }
 
+  if (G.cutscene && btn[4] && down(14)) sceneIgnite();   // LB + LEFT — your turn to light your blade, in a duel's entrance
   if (G.cutscene){ if (down(0)) holdSkip(true); else if (!btn[0]) holdSkip(false); }   // A — tap: the next line of a cutscene; hold: skip it (game/cutscene.js)
   else if (down(0)){   // A — pick
     const list = candidates(); ensureFocus(list);

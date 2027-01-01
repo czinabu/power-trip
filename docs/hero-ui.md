@@ -218,7 +218,7 @@ in order: where am I (the title and the place), why (one line, with who says it)
 A rank, a part, a power or a keepsake takes the whole screen at a chapter's close: the words on the left, the thing itself large on
 the right (`ui/ability-card.js`, `styles/heroes/rewards.css`).
 
-![A rank, a part and a power](screenshots/reward-cards.jpg)
+![A rank for each hero, and a saber part](screenshots/reward-cards.jpg)
 
 - **A rank shows your hero**, live, outside their home, wearing what the rank brings (`raiseStand` in `ui/showcase.js`). A look that hangs
   behind starts with their back to you. Dragging turns them.

@@ -154,7 +154,9 @@ async function story(hero){
     if (pages.some(s => s.say === 'and one the fight held back')) fail(c.id + ': a line about the fight was said after it was over');
     if (!r.done) fail(c.id + ': its close never ended (' + r.phase + ' after ' + r.took.toFixed(0) + ' s)');
     const at = (kind, say) => { const s = r.seen.find(s => s.kind === kind && (!say || same(s.say, say))); return s ? s.t : Infinity; };
-    if (r.pick && at('choice') > at('page')) fail(c.id + ': its choice came after a page it hands over');
+    // (not the Jedi's own saber, which is built before the knighting and the Ledger: game/knighting.js)
+    const given = Math.min(...r.seen.filter(s => s.kind === 'page' && s.say !== 'the saber ceremony').map(s => s.t), Infinity);
+    if (r.pick && at('choice') > given) fail(c.id + ': its choice came after a page it hands over');
     // what he left there, line by line, and before anything the chapter hands over
     const find = await page.evaluate((id) => { const D = GAME.G.hero === 'mando' && GAME.trail.book[id]; return D && !D.in ? { on: [...(D.here || []), ...D.beats].map(l => Array.isArray(l) ? l : [l.who, l.say]).filter(l => l[1]) } : null; }, c.id), went = c.i % 3 !== 2;
     if (find && !r.found) fail(c.id + ': what he left there never came up');

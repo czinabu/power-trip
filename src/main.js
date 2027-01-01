@@ -213,6 +213,7 @@ import { forgetGrowthNews } from './game/hub-growth.js';
 import { updateSecrets, secretsPlaced } from './game/secrets.js';
 import { updateCurios, curiosPlaced } from './game/curios.js';
 import { updateAlignment } from './game/alignment.js';
+import { updateHeldStrike, heldState } from './game/held-strike.js';
 import { updateLeanAura, leanTheirs } from './game/lean-aura.js';
 import { showLean, auraShare } from './player/model/lean-look.js';
 import { updateJediPath } from './game/jedi-path-show.js';
@@ -379,6 +380,7 @@ function tick(ts){
     updateGrenades(wdt);
     updateOrbs(dt);
     updateBoss(live && shared.boss && shared.boss.state === 'dying' ? wdt : dt);   // co-op: a felled boss finishes dying even while this hero picks upgrades, so the partner's fight ends
+    updateHeldStrike(wdt);   // a test won, and your blade at their neck (game/held-strike.js)
     updateFinale(wdt);   // a final boss on a duellist's body: his phases, his moves, his bar (boss/finale.js)
     updateRings(dt);
     updateVents(dt);
@@ -489,7 +491,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   startLevel, startWave, spawnEnemy, startTutorial, startMission, skipObjective, startSandbox, sandboxSpawn, sandboxClear, setSandboxKit, sandboxKitAll, missionState, twistState, skipStep, trainingProgress, lessonList, openLessonBoard, spawnBoss, queueSpawn, checkUnlocks, switchStance, setHero,
   strikes: strikesLive, openSkillTree, damageEnemy, damageBoss, updateHud, nextStoreGoal, enemyHpScale, eliteChance, ELITES, cycleQuality, forceBarrier, forceMend, updatePlayer, updateEnemies, updateBolts, fireBolt, endRun, updateFlow, startEndless, startEndlessWave, genEndlessWave, MUTATORS, ENDLESS_POWERS, buyPower, keys, camera, SEE, charFadeState, CHAR_SEE,
   tryAttack, castGesture, saberThrow, forcePush, forceSlam, forceRepulse, stance, applySwingDamage, spawnChampion, startWave, bomberExplode, MUSIC, audioInit,
-  spawnBoss, updateBoss, bossStagger, BOSS_CFG, BOSS_MANDO, rings, finaleMove, spawnFinale, foeGear: startGear, foeCast: startCast, lastBlow: lastBlowNow, lastBlowState,
+  spawnBoss, updateBoss, bossStagger, BOSS_CFG, BOSS_MANDO, rings, finaleMove, spawnFinale, foeGear: startGear, foeCast: startCast, lastBlow: lastBlowNow, lastBlowState, heldState,
   BOONS, BOON_BY_ID, rollBoons, pickBoon, hurtPlayer, abil, MASTERY_JEDI, MASTERY_MANDO, trainAbility, masteryNext, earnWavePoint,
   FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus, enemyDmgScale, applySwingDamage,
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
@@ -767,10 +769,10 @@ window.GAME.APPRENTICE_UI = { apprenticeTile };   // (for tests: tools/smoke/app
 import './ui/teachings-ui.js';   // PROFILE > MASTERS
 import * as TEACH from './game/teachings.js';
 import { TEACHINGS } from './data/teachings.js';
-import { mastersOf } from './game/masters.js';
+import { mastersOf, taughtBy } from './game/masters.js';
 import { groundFires } from './player/teachings/mando.js';
 import { birds } from './state.js';
-Object.assign(window.GAME, { teachings: { ...TEACH, all: TEACHINGS, of: mastersOf, page: (of) => setProfile(true, 'masters', of), fires: groundFires, birds, openOn: trainOnLesson } });   // the masters and their ways (tools/smoke/teachings.mjs)
+Object.assign(window.GAME, { teachings: { ...TEACH, all: TEACHINGS, of: mastersOf, taughtBy, page: (of) => setProfile(true, 'masters', of), fires: groundFires, birds, openOn: trainOnLesson } });   // the masters and their ways (tools/smoke/teachings.mjs)
 import * as COMMEND from './game/commendations.js';
 import { watchRun } from './game/commendations.js';
 import { friendsTile } from './ui/commendations-ui.js';

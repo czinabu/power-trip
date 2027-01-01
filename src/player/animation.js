@@ -679,7 +679,8 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       sw.t = rc.from - rc.back * (1 - (1 - q) * (1 - q));
       player.atkT = q < 1 ? Math.max(1e-3, rc.dur - rc.t) : 0;
     } else {
-      const wdt = strikeFrame(sw, swingStep(sw, player.still && sw.struck ? sdt * CLEAR.draw : sdt));   // a held cut waits in its chamber, a light one runs quicker, a heavy slower (jedi/weight.js)
+      let wdt = strikeFrame(sw, swingStep(sw, player.still && sw.struck ? sdt * CLEAR.draw : sdt));   // a held cut waits in its chamber, a light one runs quicker, a heavy slower (jedi/weight.js)
+      if (sw.stay && sw.anim){ const left = sw.anim.ts * sw.dur + 1e-3 - sw.t; if (wdt >= left){ wdt = Math.max(0, left); sw.held = true; } }   // (stopped an inch from them, for as long as it is held there: game/held-strike.js)
       player.atkT -= wdt;
       sw.t += wdt;
     }
@@ -744,7 +745,7 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       }
       applySaberPose(R, held, true, dt);
       if (!isGunner()){ const whirl = cue.spin || player.flip; hipsTurnOn(dt, vis, R, whirl ? 0 : (HIPS.forms[form] ?? HIPS.cut) * (1 - 0.5 * inten * (moving ? 1 : 0)), true, sw.spin && sw.spin.turns ? sw.spinOff || 0 : 0); }
-      if (sw.finBeat && sw.fin.rail && !player.npc) railCut(R, held, sw, finisherCutPoint(sw), bladeSegment);
+      if (sw.finBeat && sw.fin.rail && !player.npc) { if (sw.stay && sw.anim) sw.anim.fix = null; railCut(R, held, sw, finisherCutPoint(sw), bladeSegment); }   // (held there: it goes with them as they move)
     }
     // CONTACT — the cut lands on what the blade actually sweeps through this frame (jedi/bladehit.js), during the
     // stroke itself (not the chamber or the follow-through); the strike point still runs the swing's one-off effects
@@ -752,7 +753,7 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       // (a spin-in doesn't cut until the body has come round to face the strike)
       const spun = sw.spin && sw.spin.turns && cue.k < ((sw.anim && sw.anim.ts) || 0.4) * 0.8 && !sw.finBeat;
       // (a stand-in, a hero the game plays itself: player/stand-in.js, lands its cuts its own way, at the strike below)
-      const touched = player.npc ? null : sweepBlade(sw, !sw.recoil && !(sw.split && sw.split.hand === 'main') && !spun && cue.k >= ((sw.anim && sw.anim.tc) || 0.25) * 0.6 && cue.k <= 0.92 && !sw.drawing);
+      const touched = player.npc ? null : sweepBlade(sw, !sw.recoil && !sw.stay && !(sw.split && sw.split.hand === 'main') && !spun && cue.k >= ((sw.anim && sw.anim.tc) || 0.25) * 0.6 && cue.k <= 0.92 && !sw.drawing);
       if (touched && touched.length && !sw.noHit){ sw.drag = null; applySwingDamage(sw.step, touched); sw.bite = Math.max(sw.bite || 0, biteOf(form) * (sw.drag ?? 1)); }   // (drag: by what they wear, data/armor-bite.js)
       // JAR'KAI: the off hand's follow-up cuts on its own beat (anim/saber.js saberPose.offLive)
       if (held.off && !player.npc){
@@ -765,6 +766,7 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     // has the first of its follow-through to; he fell or was thrown if it never does, and it isn't waited for long)
     const wait = sw.finBeat && sw.fin.rail && sw.anim && held && !sw.finMet && !(sw.fin.e && sw.fin.e.dead) ? (sw.anim.tf - sw.anim.ts) * FINISHER.rail.wait : 0;
     const landed = cue.k >= strikeAt(sw, form) + wait - (sw.finBeat ? 0 : 0.04);   // (a frame or two before the strike key: the blade is on its way through the front)
+    if (sw.stay) return;
     if (!sw.applied && landed && sw.heavy && player.grounded){   // a heavy's front foot stamps down: a scuff of dust
       const pp = playerPos(), f = fwd(), at = V3(pp.x + f.x * 0.35, pp.y, pp.z + f.z * 0.35);
       for (let i = 0; i < 3; i++) footDust(at, 7, 0.8);

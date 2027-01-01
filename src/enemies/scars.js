@@ -386,7 +386,7 @@ export function severLimbs(e, f, chance, hit){
    co-op guest picks them off its own blade (its trace, its puppet as it sees it) and sends them with the blow, so
    the host takes those same parts if the blow kills (net/foes.js) and the snapshot shows them on every screen */
 export function pickCuts(e, f, chance, hit){
-  if (e.fin || e.spar || !e.group || !e.group.userData || woodOn()) return null;   // (nothing comes off to a wooden saber: game/wood.js)
+  if (e.fin || e.spar || e.test || e.whole || !e.group || !e.group.userData || woodOn()) return null;   // (nothing comes off to a wooden saber: game/wood.js)
   const champ = !!(e.champion || e.warbringer);
   if (Math.random() >= (champ ? chance * 0.5 : chance)) return null;
   const T = traceOf(e, f, hit);

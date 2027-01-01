@@ -44,6 +44,9 @@ const install = () => {
     jedi: {
       tea(){ chapter('trial-first'); return whole(); }, hilt(){ chapter('jakku'); return whole(); }, names(){ chapter('mustafar'); return whole(); }, pipe(){ chapter('trial-acrobat'); return whole(); },
       steps(){ chapter('return', { ilsa: 'spared' }); return whole(); }, 'steps-alone'(){ chapter('return', { ilsa: 'struck' }); const r = whole(); need(!heard.some(h => /I was six/.test(h)), 'she is there'); return r; },
+      // the same two with Tarn dead by your hand: Vael has more to say, and Sera is the one who sits down
+      'tea-dark'(){ chapter('trial-first', { tarn: 'struck' }); const r = whole(); need(heard.some(h => /Tarn on his knees/.test(h)), 'Vael says nothing of it'); return r; },
+      'steps-sera'(){ chapter('return', { ilsa: 'struck', tarn: 'struck' }); const r = whole(); need(heard.some(h => /^SERA QUILL/.test(h)) && !heard.some(h => /^TARN/.test(h)), 'Tarn is there, or Sera isn\'t'); return r; },
       // nobody touches a key: it does it for them
       idle(){ chapter('trial-first'); return whole(false); },
       // HOLD F, early: past all of it, and nothing it did is left half done

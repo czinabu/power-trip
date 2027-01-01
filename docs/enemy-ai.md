@@ -226,6 +226,8 @@ frame per living duellist.
   turn may be one heavy cut instead of a string (Djem So and Shien most, never initiates, a crowd of three, final bosses or training
   partners): its wind-up is half as long again, lit amber, with an amber wedge on the blade, and a cut you aim into it in good time
   breaks it off. Against a guard held up for a second it is twice as likely, and if you only block it one light cut follows. In co-op the host decides; a guest's own blows and guard are judged on the guest's screen. Test: `smoke:heavy-stagger`.
+  Scripted duels (`tools/duel-sim`, 72 a style, a middling player): only light cuts win 93%, mixed 96%, only heavies 90%; only hiding behind the
+  guard 63% (60% before). Clips: `node tools/shots/heavy-stagger.mjs <out dir>`.
 - **The Force in its hand** (`src/enemies/foe-cast.js`, numbers in `FOE_POWERS`, `src/data/foe-powers.js`): an acolyte of Adept rank or
   over, or a named one, shoves you off when you have stood on it too long; from Knight rank up it also drags you in from range and
   cuts as you arrive. Its state is `cast`: the off hand up and open, the red DODGE tell, no guard. A dash or a step out of

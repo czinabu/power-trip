@@ -105,6 +105,7 @@ body[data-subback='solid'] :is(#cutscene .cs-line.near,#comms.near){padding:.45e
 #cutscene .cs-k,#cutscene .cs-skip,#cutscene .cs-gk{font-size:calc(13px*var(--ui))}
 #cutscene .cs-p{font-size:calc(16px*var(--ui))}
 #cutscene .cs-where{font-size:calc(13px*var(--ui))}
+#cutscene .cs-draw{font-size:calc(17px*var(--ui))}
 
 /* ---------- what steps out of the way (ui/hud-show.js): slow to go, instant to come back ---------- */
 #hud .hv-off{display:none!important}

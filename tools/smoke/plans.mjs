@@ -38,9 +38,13 @@ const install = () => {
       const M = bring([...PIN[0], 'officer'], [...PIN[1], [0, 14]]); let by = null; again(4, () => { wait(() => now().st === 'call', 25, () => 'nobody called with an officer there: ' + JSON.stringify([now().st, now().cd, now().back, G.orderBusy - G.gt, live().map(e => [e.type, e.state, e.order || '', flat(at(e), P()).toFixed(1), !!e.onAlly].join('/'))])); by = now().by; if (by === M[4]) return true; hit(by, 12); return false; }, 'the officer never called it: ' + (by && by.type)); note('officer calls');
     },
     pin(){
-      let L = bring(...PIN), N = called('pin'); const [g1, g2] = N.key; need(N.key.length === 2 && N.key.every(e => e.type === 'blaster'), 'not two gunners');
-      const p0 = N.key.map(e => at(e).clone()); let shots = 0, was = N.key.map(e => e.shotAt || 0), wide = 0;
-      until(() => now().id !== 'pin', 330, () => { N.key.forEach((e, i) => { if ((e.shotAt || 0) !== was[i]){ was[i] = e.shotAt; shots++; } }); for (const e of L) if (e.type === 'grunt' && flat(at(e), P()) < 5) wide = Math.max(wide, Math.abs(wrap(bear(at(e), P()) - N.S.P?.b))) || wide; });
+      let L, N, p0, shots, was, wide, blind;
+      // (a gunner who can't see you for over a second gives up the plan, as he should: a pillar between you says nothing here, so it is played again)
+      again(4, () => {
+      L = bring(...PIN); N = called('pin'); need(N.key.length === 2 && N.key.every(e => e.type === 'blaster'), 'not two gunners');
+      p0 = N.key.map(e => at(e).clone()); shots = 0; was = N.key.map(e => e.shotAt || 0); wide = 0; blind = 0;
+      until(() => now().id !== 'pin', 330, () => { blind = Math.max(0, ...N.key.map(e => e.groupPart && e.groupPart.lost || 0)) || blind; N.key.forEach((e, i) => { if ((e.shotAt || 0) !== was[i]){ was[i] = e.shotAt; shots++; } }); for (const e of L) if (e.type === 'grunt' && flat(at(e), P()) < 5) wide = Math.max(wide, Math.abs(wrap(bear(at(e), P()) - N.S.P?.b))) || wide; });
+      return !(now().id !== 'pin' && blind > 1.1); }, 'four times, and a gunner lost sight of you in each');
       need(shots >= 3, 'pinned with ' + shots + ' shots'); need(N.key.every((e, i) => flat(at(e), p0[i]) < 1.6), 'the gunners wandered off'); need(N.key.some(e => e.kneelOne > 0.5) || now().id !== 'pin', 'nobody is on a knee'); need(wide > 1, 'the blades came straight in (' + (wide * 57.3).toFixed(0) + '°)'); note(shots + ' shots, blades at ' + (wide * 57.3).toFixed(0) + '°');
       // one of them dropped: the blades stand open, and then they all give ground
       // (not as both blades are swinging: a blow on its way is finished, and leaves nobody open for this)

@@ -29,7 +29,7 @@ import { heldBolts, sendBack } from '../jedi/ward.js';
    for as long as he holds it. A blow wakes the one it lands on a beat later, and a strong will breaks out by itself. A final
    boss isn't held at all. The state is the ordinary 'stasis' (enemies/ai.js), which the co-op link already carries. */
 const GOLD = 0xffd98a;
-const LOOSE_NOW = { spawn: 1, ragdoll: 1, knockdown: 1, getup: 1, fade: 1, lock: 1, grasped: 1, stasis: 1, yield: 1, spared: 1, leap: 1, lunge: 1, sig: 1, gear: 1 };   // (not theirs to be stopped in: caught the moment they are out of it)
+const LOOSE_NOW = { spawn: 1, ragdoll: 1, knockdown: 1, getup: 1, fade: 1, lock: 1, grasped: 1, stasis: 1, yield: 1, spared: 1, held: 1, leap: 1, lunge: 1, sig: 1, gear: 1 };   // (not theirs to be stopped in: caught the moment they are out of it)
 const stopped = new Map();   // foe -> { until, hp, at }
 const woke = new Set();      // the ones this breath has had already
 export const breathing = () => player.barrierT > 0 && !!abil('barrier').still;

@@ -89,7 +89,7 @@ export const GALAXY = [
     line: 'The hidden temple and the valley outside it, in the light of the galaxy\'s heart.', missions: [], sides: [] },
   { id: 'jedha', name: 'JEDHA', region: 'MID RIM', x: 61, y: 34, col: '#d8b07a', size: 1.0, zones: ['jedha', 'ruins'], raid: 'kharel',
     line: 'The holy moon. Its old city, its temple, and the Sith gate under it, and the dead city past the gate.',
-    missions: ['last-lesson', 'vault', 'jedha-night', 'gate-wake', 'gate-heart', 'other-door'], sides: ['grave-knight'] },
+    missions: ['last-lesson', 'vault', 'jedha-night', 'jedha-six', 'gate-wake', 'gate-heart', 'other-door'], sides: ['grave-knight'] },
   { id: 'refuge', name: 'THE HIDDEN REFUGE', region: 'INNER RIM', x: 40, y: 34, col: '#9ab88a', size: 0.7,
     line: 'A forest moon where the Order hid what it could.', missions: ['refuge', 'trial-wall'], sides: [] },
   { id: 'sallow', name: 'SALLOW REACH', region: 'INNER RIM', x: 29, y: 41, col: '#8a9a90', size: 0.6,

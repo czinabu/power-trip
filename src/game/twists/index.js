@@ -50,6 +50,7 @@ import hercount from './hercount.js';
 import whostays from './whostays.js';
 import chair from './chair.js';
 import nights from './nights.js';
+import ninelamps from './ninelamps.js';
 
-export const MORE = { barrage, gap, stragglers, list, stalker, standard, minefield, searchlight, cage, pulse, vael, marked, decompress, tide, stamp, gunship, rockslide, guns, signal, collapse, flood,
+export const MORE = { ninelamps, barrage, gap, stragglers, list, stalker, standard, minefield, searchlight, cage, pulse, vael, marked, decompress, tide, stamp, gunship, rockslide, guns, signal, collapse, flood,
   tag, threecuts, voices, magnet, turned, doorstep, remotes, nograv, mandown, transports, draw, ghost, lift, lightsout, throws, convoy, calls, plates, tells, tapping, crossing, getup, stillness, hercount, thedoor, whostays, nights, chair };

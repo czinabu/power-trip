@@ -13,7 +13,7 @@
    save goes on by itself when the next chapter is added to the end of the list. One hero, alone: no squad, no apprentice, no co-op yet. */
 
 import { KEEPER_FIGHTS } from './keeper.js';
-import { SERA_FIGHTS } from './campaign-jedi.js';
+import { SERA_FIGHTS, ILSA_FIGHTS } from './campaign-jedi.js';
 import { KNIGHT_FIGHTS } from './door-six.js';
 
 export const SIX_VOICE = 'DARTH VEXIS';
@@ -122,6 +122,12 @@ export const SIX_CHAPTERS = [
     guests: [{ ...KNIGHT_FIGHTS, joins: { at: 1, from: [1.6, 30] } }, { ...SERA_FIGHTS, joins: { at: 3, from: [3.4, 33] } }],
     brief: ['You walked for two days, and then you paid somebody. There is a port on a lake that the Empire is only just finding out about.', 'You have a red blade, and nine names, and nobody there has any reason to listen to you.'],
     lines: { chapter: [], clear: [] } },
+  { id: 'jedha-six', act: 2, when: { wall: 'away' }, kind: 'mission', mission: 'jedha-six', world: 'JEDHA, THE TEMPLE AT NIGHT',
+    title: 'RETURN TO JEDHA', voice: 'ILSA VENN',
+    guests: [{ ...ILSA_FIGHTS, joins: { at: 1, from: [1.6, 20] } }, { ...KNIGHT_FIGHTS, joins: { at: 1, from: [-1.6, 21] } }],
+    brief: ['You told them about a gate under their own temple. They have only just finished burying people there.', 'Somebody asked to go up ahead of the others. She said that you would know her by the way she counts.'],
+    talk: { lines: [['THE KNIGHT', 'You\'ve been putting that off since the lake.'], [YOU, 'What?'], ['THE KNIGHT', 'Asking me what she said about you.'], [YOU, 'What did she say?'], ['THE KNIGHT', 'Ask her.']] },
+    lines: { duel: [['THE ECHO', 'You counted them on your way out. How many was it?'], [YOU, 'Nine.']].map(([who, say]) => ({ who, say })), chapter: [], clear: [] } },
   // HOW IT ENDS, by the answer to the chair: no number on it, only EPILOGUE (data/last-lamp.js)
   { id: 'lamp-citadel', act: 2, epilogue: true, when: { wall: 'back', chair: 'sat' }, kind: 'mission', mission: 'lamp-citadel', world: 'THE CITADEL, EXEGOL',
     title: 'THE LAMP BY THE DOOR',

@@ -21,6 +21,7 @@ import { cancelSwing } from './jedi/combat.js';
 import { switchWeapon, syncWeaponMesh } from './mando/weapons.js';
 import { SABER_LIGHT, FIST, ON_BELT } from './model/weapons.js';
 import { glow } from '../engine/renderer.js';
+import { socketOf } from './model/newman/gunner.js';
 import { solidOn, vibroOn, unarmed } from '../game/wood.js';
 import * as THREE from 'three';
 
@@ -42,7 +43,7 @@ function place(mesh, key){
   if (!u.hand) u.hand = mesh.parent;   // the hand socket it was mounted on (model/weapons.js mountWeapon)
   const from = mesh.parent, pos = _hp.copy(mesh.position), quat = _hq.copy(mesh.quaternion);
   if (key){
-    const at = STOW[key], sock = player.rig.sockets[at.socket];
+    const at = STOW[key], sock = socketOf(player, at.socket, isMando() ? 'mando' : isTrooper() ? 'trooper' : 'jedi');
     if (mesh.parent !== sock){ sock.add(mesh); mesh.position.set(...at.pos); mesh.rotation.set(...at.rot); if (key === 'solid' && player.man) mesh.position.z -= player.man.slung; }
   } else if (mesh.parent !== u.hand){
     u.hand.add(mesh);

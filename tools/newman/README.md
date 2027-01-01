@@ -59,6 +59,20 @@ thread, `belt.js` and `hilt.js` hang the saber outside his skirt.
 - **When he is dressed in the middle of play** his programs for the graphics card are asked for at once (`dressPlayer` in `src/ui/customizer.js`): `src/engine/links.js` leaves out of the picture
   whatever still waits for one, and he would stand there without clothes for a moment.
 
+## The Mandalorian and the ARC trooper
+
+They are the same man (`gunner.js`), in the old heroes' gear. Nothing of theirs is made anew or packed piece by piece: every suit, plate, strap and boot of `bin/` in the model's own folder is laid on him as he is built, so a new
+piece of gear needs no work here.
+
+- **`bin/suit.bin`** (72 KB) says where 6141 places on the old hero's skin are on him. `armour.js` lays a piece with it: suit, cloth and straps bend with his skin, a plate keeps its shape and goes with one joint, and cloth
+  beneath a plate goes with the plate (`beneath`), or a lifted leg comes through it. Each piece stays a piece of its own, with its name.
+- **What is built in code** (the jetpack, pouches, cape, kama, hoses, lamps) hangs on a rig of stand-ins on his bones (`standIns`), which `mando.js` and `trooper.js` dress as they would the hero's.
+- **What he carries** hangs there too: ask `socketOf` for a holster, the belt or the back, and `jointOf` for his hips, chest or right forearm. Something put on `player.rig` itself goes with the unseen hero and floats beside him.
+- **His hands** close on whatever gun he holds (`guns` in `pose.js`); his gloves are his own hands, a little thicker.
+- Without `suit.bin` or `jedi.bin` the heroes before him step in. `?body=before` shows them.
+
+`suit.bin` is packed by `game/pack_suit.py` in the lab, from the old hero's skin laid on his body. The fit it starts from stays out of the repo.
+
 ## The cloth program
 
 Here is its source: `live.c`, which includes `solver.c`. To build it:

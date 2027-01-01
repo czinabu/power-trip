@@ -13,7 +13,7 @@
 // Looks only: nothing in the game reads a figure.
 
 import * as THREE from 'three';
-import { scene, camera } from '../engine/renderer.js';
+import { scene, camera, compileFor } from '../engine/renderer.js';
 import { through } from '../engine/slowly.js';
 import { sendSlowly } from '../engine/send.js';
 import { FIGURED } from '../enemies/figured.js';
@@ -21,6 +21,9 @@ import { markable, copyMarks, clearMarks } from '../enemies/figure-marks.js';
 import { castId, lookById } from '../data/saber-cast.js';
 import { namedDress } from '../data/named-looks.js';
 import { castOf, heroFigure } from './cast.js';
+import { bodied } from './cast-bodies.js';
+import { isHere } from '../player/model/newman/files.js';
+import { qualityLevel } from '../engine/quality.js';
 import { disposeTree } from '../player/mesh.js';
 import { DIM } from '../player/model/rig.js';
 import { fistAt, hiltTurn, saberFistAt } from '../player/model/weapons.js';
@@ -32,11 +35,11 @@ import { solveArm, solveArmClear, BODY_FIT } from '../player/anim/ik.js';
    that puts its shoulders there standing straight, so its knees are a little bent · reach: how far a shoulder goes with
    a hand held out past the arm's length, and give: how much longer the arm then gets · glow: how much of the
    body's hit flash and wind-up glow its whole figure takes (the body shows it on its plates alone) · spare: figures kept built after they leave (the entrance's, for the fight) ·
-   most: how many at once; anybody past that keeps the lighter body (a sandbox full of them) */
-export const FIGURE = { lift: 0.05, size: 1.0, reach: 0.08, give: 1.14, glow: 0.09, spare: 2, most: 4 };
+   most: how many at once; anybody past that keeps the lighter body (a sandbox full of them) · full, few: how many of those on the players' new
+   body (data/cast.js `body`), and how many on a small computer: each has cloth worked out on a thread of its own. The next wear the figure from before it */
+export const FIGURE = { lift: 0.05, size: 1.0, reach: 0.08, give: 1.14, glow: 0.09, spare: 2, most: 4, full: 2, few: 1 };
 const VIS = 1.18;   // (player/model/index.js: the hero model's own size)
 const HELD = ['saber', 'offSaber', 'staff', 'gunR', 'gunL', 'wristBlade'];   // what of the body is still drawn: what is in its hands
-const SHOULDER = DIM.hipY + DIM.torsoY + DIM.chestY + DIM.shY;
 
 const worn = new Map();   // the body's group → its figure
 const spare = [];         // built, and nobody's now: [{ name, ... }]
@@ -45,16 +48,26 @@ const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const _inv = new THREE.Matrix4(), _m = new THREE.Matrix4(), _r = new THREE.Matrix4();
 const ID = Q();
 
-function build(name){
-  const i = spare.findIndex(F => F.name === name);
+const small = () => qualityLevel() === 'low' || (navigator.hardwareConcurrency || 8) <= 4;
+const bodyHere = name => { const def = castOf(name); return !!def && !!def.body && isHere(bodied(def)); };
+const roomFor = () => [...worn.values()].filter(F => F && F.target.man).length < (small() ? FIGURE.few : FIGURE.full);
+// (full: on the new body, if theirs is one and its files are here. anew: nobody is fighting, so there is time to build it. In a fight the one that
+// was built behind the loader does, also if the files came after it)
+function build(name, full = true, anew = false){
+  full = full && bodyHere(name);
+  let i = spare.findIndex(F => F.name === name && !!F.target.man === full);
+  if (i < 0 && full && !anew) i = spare.findIndex(F => F.name === name);
   if (i >= 0) return spare.splice(i, 1)[0];
   const def = castOf(name); if (!def || def.kind !== 'hero') return null;
-  const target = heroFigure(def, { unmirrored: true });
+  const target = heroFigure(def, { unmirrored: true }, full), marks = markable(target);
   target.group.userData.ghost = true;   // (the body under it is the solid one: world/persons.js)
   if (target.saberHand) target.saberHand.visible = false;   // (it holds the body's own weapon)
   const mats = new Set();
   target.vis.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.emissive) mats.add(m); });
-  return { name, target, as: def.as || 'jedi', shR: target.rig.armR.sh.position.clone(), shL: target.rig.armL.sh.position.clone(), root: target.group, mats: [...mats].map(m => ({ m, c: m.emissive.clone(), i: m.emissiveIntensity })), lit: false, marks: markable(target) };
+  if (target.man) compileFor(target.group);   // (programs of his own: without them he would be left out of the picture at first, engine/links.js)
+  // (the woman's trunk and arms are shorter than the hero's, and he is drawn in to them: newwoman/frame.js)
+  const R = target.rig, trunk = R.waist.scale.y, arm = trunk * R.chest.scale.y;
+  return { name, target, trunk, arm, high: DIM.hipY + (DIM.torsoY + DIM.chestY) * trunk + DIM.shY * arm, as: def.as || 'jedi', shR: target.rig.armR.sh.position.clone(), shL: target.rig.armL.sh.position.clone(), root: target.group, mats: [...mats].map(m => ({ m, c: m.emissive.clone(), i: m.emissiveIntensity })), lit: false, marks };
 }
 const armOf = u => u.weaponArm || u.offArmR;   // (both hands on a pole: that arm is a holding one)
 /* a figure takes a good part of a second to build: those a mission's duels will want are built with its map, behind the loader
@@ -63,20 +76,22 @@ export function readyFigures(objectives, mid){
   const names = new Set(), look = o => { if (!o || typeof o !== 'object') return; if (typeof o.name === 'string') names.add(o.name); for (const k in o) look(o[k]); };
   look(objectives);
   const want = new Set([...names].map(n => (lookById(castId(n, mid)) || namedDress(n) || {}).figure).filter(Boolean));
-  for (const name of want) if (![...worn.values()].some(F => F && F.name === name) && !spare.some(F => F.name === name)){ const F = build(name); if (F){ through(sendSlowly(F.root)); spare.push(F); } }
+  for (const name of want) if (![...worn.values()].some(F => F && F.name === name) && !spare.some(F => F.name === name && !!F.target.man === bodyHere(name))){ const F = build(name, true, true); if (F){ through(sendSlowly(F.root)); spare.push(F); } }
   while (spare.length > Math.max(FIGURE.spare, want.size)) disposeTree(spare.shift().root);
 }
-function put(g, name){
-  const F = build(name), u = g.userData;
+function put(g, name, full = true){
+  const F = build(name, full), u = g.userData;
   if (!F) return null;
   F.fresh = true; F.hid = []; u.figure = F.target;   // (tests and tools find it there)
   F.pairs = pairs(u, F.target.rig);
   // for a cut (enemies/scars.js): the figure's own joint for one of the body's
   u.figJoint = R => (F.pairs.find(p => p[0] === R) || [])[1] || null;
+  const man = F.target.man, BONES = ['head', 'spine', 'upperarm.R', 'upperarm.L', 'forearm.R', 'forearm.L', 'thigh.L', 'thigh.R', 'shin.L', 'shin.R'];   // (pairs' order)
+  u.figBone = man ? R => man.joint(BONES[F.pairs.findIndex(p => p[0] === R)]) : null;   // (and the new body's own)
   g.updateWorldMatrix(true, true);
   // the size its shoulders ask for: the body's, standing (the weapon arm's slot is at 1.74 in every one of them)
   const sh = armOf(u);
-  F.size = FIGURE.size * (sh.position.y + (sh.parent === u.chest ? u.chest.position.y : 0)) * u.vis.scale.y / (SHOULDER * VIS);
+  F.size = FIGURE.size * (sh.position.y + (sh.parent === u.chest ? u.chest.position.y : 0)) * u.vis.scale.y / (F.high * VIS);
   F.root.scale.setScalar(F.size); F.root.position.set(0, 0, 0);
   g.add(F.root);
   // the body stops being drawn (by its layers: `visible` still tells a cut which of its meshes to make the piece from)
@@ -88,7 +103,7 @@ function put(g, name){
 function drop(g, F){
   worn.delete(g);
   if (!F) return;
-  F.root.removeFromParent(); g.userData.figure = g.userData.figJoint = null;
+  F.root.removeFromParent(); g.userData.figure = g.userData.figJoint = g.userData.figBone = null;
   for (const undo of (F.target.mend || []).reverse()) while (undo.length) undo.pop()();   // (whole again: enemies/slice.js)
   F.target.mend = null;
   const caps = []; F.root.traverse(o => { if (o.userData.cap) caps.push(o); });   // (the wounds of a part it lost)
@@ -105,7 +120,7 @@ export function stepFoeFigures(dt){
   for (const [g, F] of worn) if (!FIGURED.has(g)) drop(g, F);
   for (const [g, name] of FIGURED){
     if (!g.visible || !onField(g)) continue;
-    if (!worn.has(g)) worn.set(g, worn.size < FIGURE.most ? put(g, name) : null);
+    if (!worn.has(g)) worn.set(g, worn.size < FIGURE.most ? put(g, name, roomFor()) : null);
     const F = worn.get(g);
     if (F) step(g, F, dt);
   }
@@ -137,11 +152,11 @@ function step(g, F, dt){
   // THE TRUNK, hung from the shoulders: the chest turns as the body's, the back between it and the hips half way
   turn(u.chest, _cq); _tq.copy(ID).slerp(_cq, 0.45);
   _M.addVectors(at(armOf(u), _a), at(u.offArm, _b)).multiplyScalar(0.5);
-  _cp.set(0, FIGURE.lift - DIM.shY, 0).applyQuaternion(_cq).add(_M);
+  _cp.set(0, FIGURE.lift - DIM.shY * F.arm, 0).applyQuaternion(_cq).add(_M);
   R.torso.quaternion.copy(_tq); R.chest.quaternion.copy(_q.copy(_tq).invert().multiply(_cq));
   R.hips.quaternion.identity(); R.waist.quaternion.identity();
-  _cp.sub(_t.set(0, DIM.chestY, 0).applyQuaternion(_tq));
-  R.hips.position.copy(_cp).y -= DIM.torsoY;
+  _cp.sub(_t.set(0, DIM.chestY * F.trunk, 0).applyQuaternion(_tq));
+  R.hips.position.copy(_cp).y -= DIM.torsoY * F.trunk;
   R.head.quaternion.copy(u.head.quaternion);
   R.armR.sh.position.copy(F.shR); R.armL.sh.position.copy(F.shL);
 
@@ -205,9 +220,11 @@ function frame(g, n, d, m, out){
   return out.setFromRotationMatrix(_r2.multiply(_r.transpose()));
 }
 const across = (v, d) => v.addScaledVector(d, -v.dot(d));
+const handSize = R => 1 / (R.waist.scale.y * R.chest.scale.y);   // (what is in her hand keeps its size, so the hand does too: newwoman/frame.js)
 function hold(R, A, fist, h, p, g, d){   // (d null: g is the whole hand's turn, already known)
   const sh = A.sh, wr = A.wr;
-  _s.copy(sh.position); sh.scale.setScalar(1); wr.scale.setScalar(1); wr.position.set(0, -DIM.fore, 0);
+  const big = handSize(R);
+  _s.copy(sh.position); sh.scale.setScalar(1); wr.scale.setScalar(big); wr.position.set(0, -DIM.fore, 0);
   if (d){ _side.set(0, -d.z, d.y).addScaledVector(across(_x.copy(DOWN), d), 0.2).normalize(); across(_n.copy(DOWN), g).normalize(); } else _W.copy(g);
   _f.subVectors(h, _s).normalize();   // (the forearm's way: the arm's, to start with)
   let over = 0, k = 1;
@@ -217,7 +234,7 @@ function hold(R, A, fist, h, p, g, d){   // (d null: g is the whole hand's turn,
       frame(g, _n, d, _f, _W);
       const bent = _f.angleTo(_arm) - LEAN.from; if (bent > 0) _W.premultiply(_q2.setFromAxisAngle(_x.crossVectors(_f, _arm).normalize(), Math.min(bent, LEAN.most)));
     }
-    _w.copy(fist).applyQuaternion(_W).negate().add(h);   // the wrist
+    _w.copy(fist).multiplyScalar(big).applyQuaternion(_W).negate().add(h);   // the wrist
     sh.position.copy(_s); _t.subVectors(_w, _s); let len = _t.length();
     over = Math.min(Math.max(0, len - ARM + 0.004), FIGURE.reach); len -= over;
     sh.position.addScaledVector(_t.normalize(), over);
@@ -225,7 +242,7 @@ function hold(R, A, fist, h, p, g, d){   // (d null: g is the whole hand's turn,
     _f.set(0, -1, 0).applyQuaternion(A.el.quaternion).applyQuaternion(sh.quaternion);
     k = Math.min(Math.max(1, len / (ARM - 0.002)), FIGURE.give);
   }
-  sh.scale.y = k; wr.scale.y = 1 / k;
+  sh.scale.y = k; wr.scale.y = big / k;
   wr.quaternion.copy(sh.quaternion).multiply(A.el.quaternion).invert().multiply(_W);
 }
 // where the body's elbow points, off the line of its arm
@@ -252,7 +269,7 @@ function offHand(R, u){
   if (u.staff && u.gripL && !(u.staff.userData.cut)) return staff(R, A, FIST_L, HILT_L, u.offArm, el, u.gripL);
   const on = u.offShut && u.offShut.scale.x > 0.5, f = on ? u.offShut : u.offOpen || el;
   at(f, _wh); pole(u.offArm, el, f, _wp);
-  if (!on){ A.sh.scale.setScalar(1); A.wr.scale.setScalar(1); solveArmClear(A, _wh, _wp); A.wr.quaternion.identity(); return FREE; }
+  if (!on){ A.sh.scale.setScalar(1); A.wr.scale.setScalar(handSize(R)); solveArmClear(A, _wh, _wp); A.wr.quaternion.identity(); return FREE; }
   hold(R, A, FIST_L, _wh, _wp, HILT_L, _wd.set(0, -1, 0).applyQuaternion(turn(u.offSaber && u.offSaber.visible ? u.offSaber : u.saber, _q)));
   return HILT;
 }

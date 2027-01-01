@@ -28,7 +28,7 @@ const SADDLE = { below: 0.35, takes: 0.35 };
 
 /* a piece's shape, made once, and what each of its points hangs on: found again by its place, since the ink's shape has points of its own */
 const CELL = 2e4, spot = (x, y, z) => x * 73856093 + y * 19349663 * 4096 + z * 83492791 * 65536;
-function shape(q){
+export function shape(q){
   if (q.geo) return q;
   const { P, i, w } = q, geo = new THREE.BufferGeometry(), at = new Map(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setIndex(new THREE.BufferAttribute(q.T, 1));
   if (q.N){ geo.setAttribute('normal', new THREE.BufferAttribute(q.N, 3)); geo.userData.ownNormals = true; } else geo.computeVertexNormals();
@@ -65,10 +65,13 @@ export function newMan(target, R, S, jedi, of){
   const unseen = o => { if (o.isMesh) o.layers.set(HIDDEN_LAYER); }; for (const p of jedi.parts) p.traverse(unseen); R.skirt.traverse(unseen);
   const his = new Set(jedi.parts), ofHis = o => { while (o && !his.has(o)) o = o.parent; return !!o; }; target.cloth = target.cloth.filter(C => !his.has(C.mesh)).concat(ends); target.hair = target.hair.filter(A => !ofHis(A.shown)).concat(head.hair);
 
-  if (build) build.shoulders(bones); const size = man.head ? herFrame(R, bones, n => rig.joints.findIndex(j => j.n === n), root) : 1, pose = makePose(rig, bones, R, target, build ? build.thigh : 1, size); root.scale.x = target.unmirrored ? 1 : -1; root.name = 'new man'; R.vis.add(root); jedi.parts.push(root);
+  if (build) build.shoulders(bones); const size = man.head ? herFrame(R, bones, n => rig.joints.findIndex(j => j.n === n), root) : 1, pose = makePose(rig, bones, R, target, build ? build.thigh : 1, size); root.scale.x = -1; root.name = 'new man'; R.vis.add(root); jedi.parts.push(root);
   root.updateMatrixWorld = function(force){ if (this.visible){ if (pose.solve()) force = true; head.follow(); } THREE.Object3D.prototype.updateMatrixWorld.call(this, force); };
   root.updateWorldMatrix = function(up, down){ if (up || !down) THREE.Object3D.prototype.updateWorldMatrix.call(this, up, false); };      // (nobody asks for his joints but the draw)
 
+  /* A foe's figure isn't drawn mirrored as the player is (rig.js MIRROR: a foe has its weapon at the other side), so there he is a mirror image of himself. His clothes and her hair know nothing of
+     that: for them the whole world is seen in a mirror as well, where he is himself again, and only what comes from outside, the wind, has to be turned round with it */
+  const turned = !!target.unmirrored, GLASS = new THREE.Matrix4().makeScale(-1, 1, 1), _w4 = new THREE.Matrix4();
   /* his joints: in his own frame, then for the cloth program: in the world, metres, z up, facing -y, counted from `from` */
   const nj = bones.length, Wq = bones.map(() => new THREE.Quaternion()), Wp = bones.map(() => new THREE.Vector3()), q0 = new THREE.Quaternion(), p0 = new THREE.Vector3(), s0 = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(); let scale = 1, seat = 0;
   const stand = () => { for (let i = 0; i < nj; i++){ const p = rig.joints[i].p, b = bones[i]; if (p < 0){ Wq[i].copy(b.quaternion); Wp[i].copy(b.position); } else { Wq[i].multiplyQuaternions(Wq[p], b.quaternion); Wp[i].copy(b.position).applyQuaternion(Wq[p]).add(Wp[p]); } } };
@@ -80,19 +83,19 @@ export function newMan(target, R, S, jedi, of){
   };
   const legs = pieces.find(q => q.name === 'trousers'), cloth = clothes.mesh.geometry, belt = makeBelt(rig, R, [[() => cloth.attributes.position.array, clothes.drawn.joint, clothes.drawn.part, 65535], [legs.P, legs.i, legs.w, 1]], clothes.robed && [() => clothes.outer[1].geometry.attributes.position.array, clothes.over.joint, clothes.over.part, 65535], build); pose.state.hilts = belt.sides;
   return {
-    root, rig, parts, bones, pose, clothes, belt, head, her: !!man.head, again(k){ pose.again(); clothes.again(k); if (head.again) head.again(); },
+    root, rig, parts, bones, joint: n => bones[rig.joints.findIndex(j => j.n === n)], pose, clothes, belt, head, her: !!man.head, again(k){ pose.again(); clothes.again(k); if (head.again) head.again(); },
     slung: (man.head ? HER_BACK : { up: 0.06, down: 0.09, hood: 0.045 })[overOf(jedi.look.parts)] || (man.head ? HER_BACK.none : 0),      // (how much further out a blade across his back hangs, for what he wears over his clothes: holster.js)
     dressed(){ clothes.wornOver(); for (const p of parts) if (p.userData.mergedHero && p.material.userData.heroWear) unworn(p.material); for (const p of head.apart || []) unworn(p.material, '0.0'); for (const p of straps) if ((p.userData.mergedHero || !p.isSkinnedMesh) && p.material.side !== THREE.BackSide) strapped(p.material, clothes.pressed); },
     /* time goes on for his clothes (cloth.js stepCloth, which says by whose record he goes: pose.js solve) */
     tick(dt, floor, by = target){
-      if (!root.visible) return; R.vis.updateWorldMatrix(true, false); root.updateWorldMatrix(false, false); root.matrixWorld.decompose(p0, q0, s0); scale = unit / s0.y;
+      if (!root.visible) return; R.vis.updateWorldMatrix(true, false); root.updateWorldMatrix(false, false); (turned ? _w4.multiplyMatrices(GLASS, root.matrixWorld) : root.matrixWorld).decompose(p0, q0, s0); scale = unit / s0.y;
       pose.pass(dt); pose.solve(by); stand(); belt.hang(dt, Wq, Wp);
       const rides = by.astride || !!by.ride && by.ride.kind === 'bike'; seat = Math.min(1, Math.max(0, seat + (rides ? dt : -dt) / SADDLE.takes));
       if (seat){ const hips = _p.copy(Wp[0]).applyQuaternion(q0).y * s0.y + p0.y, from = Math.max(floor, hips - 1.6); floor = from + (Math.max(from, hips - SADDLE.below) - from) * seat; }
       const road = ROAD.on ? Math.min(ROAD.v, CLOTH.gale) : 0; for (const C of ends) C.road = road;      // (on the road of the chase he stays where he is and the world runs back under him: its air blows all the same)
-      clothes.tick(dt, floor, scale, where, belt.worn, road); this.placed(dt, road);
+      clothes.tick(dt, floor, scale, where, belt.worn, road, turned); this.placed(dt, road);
     },
     /* his joints in the world, for his loose hair and his scarf's ends, which are stepped with the hero's cloth (cloth.js); hers is stepped here (../newwoman/tail.js) */
-    placed(dt = 0, road = 0){ if (head.hair.length || ends.length || head.step) root.updateMatrixWorld(true); if (head.step) head.step(dt, road); },
+    placed(dt = 0, road = 0){ if (head.hair.length || ends.length || head.step) root.updateMatrixWorld(true); if (head.step) head.step(dt, road, turned); },
   };
 }

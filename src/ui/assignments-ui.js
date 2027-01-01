@@ -14,6 +14,7 @@ import { PLACES } from '../data/places.js';
 import { partOf } from '../data/hero-benches.js';
 import { missionById } from '../data/arcade.js';
 import { missionTitle } from '../game/mission.js';
+import { storyWords } from '../game/choices.js';
 import { track } from '../game/profile.js';
 import { payoff } from '../game/payoff.js';
 import { heldAssignment, assignmentOffers, assignmentById, takeAssignment, dropAssignment, shuffleAssignments, assignmentsDone } from '../game/assignments.js';
@@ -27,7 +28,7 @@ const list = (names) => names.length > 1 ? names.slice(0, -1).join(', ') + ' and
 const pct = (f) => (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
 
 /* ---------- the head of the Missions page ---------- */
-const said = (a) => '<div class="as-from">' + esc(a.from) + '</div><h4>' + esc(a.title) + '</h4><p>' + esc(a.line) + '</p>';
+const said = (a) => '<div class="as-from">' + esc(storyWords(a.from)) + '</div><h4>' + esc(a.title) + '</h4><p>' + esc(a.line) + '</p>';
 const pays = () => '+' + WORTH.assignment + ' ' + track().unit;
 let asking = false;   // HAND IT BACK pressed once, with something done: it asks again
 export function assignShelf(open){

@@ -22,6 +22,7 @@ import robe from './bin/robe.bin?url';
 import plain from './bin/plain.bin?url';
 import armour from './bin/armour.bin?url';
 import prizes from './bin/prizes.bin?url';
+import suit from './bin/suit.bin?url';
 import herself from '../newwoman/bin/her.bin?url';
 import herTunic from '../newwoman/bin/tunic.bin?url';
 import herRobe from '../newwoman/bin/robe.bin?url';
@@ -34,11 +35,14 @@ const REST = ['robe', 'armour', 'plain', 'prizes'], link = typeof location === '
 
 /* whoever is drawn from files like these. at: where each lies; files: by name, as they are opened; closet: all there is to put on (clothes.js); ready: what else one of them takes as it is opened */
 const body = (on, at, skirt, ready = null) => ({ on, at, files: {}, closet: closet(skirt), ready, coming: {}, failed: {}, asked: new Map(), rest: null });
-export const HIS = body(!['before', 'old'].includes(link), { jedi, robe, armour, plain, prizes }, [1.225, 1.195]);
+export const HIS = body(!['before', 'old'].includes(link), { jedi, robe, armour, plain, prizes, suit }, [1.225, 1.195]);
 export const HERS = body(HIS.on, { jedi: herself, tunic: herTunic, robe: herRobe, armour: herArmour, plain: herPlain, prizes: herPrizes }, [1.237, 1.207], (name, f) => name === 'jedi' && herPictures(f));
 /* whose body a look is drawn with */
 export const whose = look => HERS.on && look && look.jedi && look.jedi.body === 'her' ? HERS : HIS;
 const needs = (of, parts) => ['jedi', REST.includes(parts.torso) ? parts.torso : of.at.tunic && 'tunic', overOf(parts) && 'robe', (parts.guard === 'battle' || parts.neck === 'scarf') && 'prizes'].filter(Boolean), partsOf = look => resolveLook(look).jedi.parts;
+
+/* what the Mandalorian and the trooper are put on him with (gunner.js): his body, and where the old hero's armour goes on it. The same for every outfit, so it comes along with whatever comes first. If it can't be had the old heroes wear theirs */
+const GUNNERS = ['jedi', 'suit'], gunnersHere = () => GUNNERS.every(n => HIS.files[n] || HIS.failed[n]);
 
 let program = null;
 async function get(at){ const got = await fetch(at); if (!got.ok) throw new Error(`${at}: ${got.status}`); return got.arrayBuffer(); }
@@ -64,18 +68,18 @@ function bring(of, name){
 }
 function bringFor(of, parts){
   const { asked } = of, names = needs(of, parts), key = [...names, parts.plate, overOf(parts)].join(); if (asked.has(key)) return asked.get(key);
-  const all = Promise.all(names.map(n => bring(of, n))).then(() => overPlates(of.closet, parts)).catch(e => {
+  const all = Promise.all([...names.map(n => bring(of, n)), ...GUNNERS.map(n => bring(HIS, n).catch(e => console.warn('the old Mandalorian and trooper are worn: ' + e.message)))]).then(() => overPlates(of.closet, parts)).catch(e => {
     if (of === HERS && !of.files.jedi){ of.on = false; console.warn('the woman did not load; the new man wears this: ' + e.message); return bringFor(HIS, parts); }
     console.warn('the new man did not load; the old hero wears this: ' + e.message);
   }).then(() => { asked.delete(key); document.dispatchEvent(new Event('new-man')); }); asked.set(key, all); return all;
 }
 
 /* all that this look puts on him is here */
-export const isHere = look => { const of = whose(look); return of.on && needs(of, partsOf(look)).every(n => of.files[n]); };
+export const isHere = look => { const of = whose(look); return of.on && needs(of, partsOf(look)).every(n => of.files[n]) && gunnersHere(); };
 /* it is not, but it is on its way, and 'new-man' says when. (false as well when it could not be had: then the old hero wears it) */
 export function onItsWay(look){
   const of = whose(look); if (!of.on) return false; const parts = partsOf(look), names = needs(of, parts);
-  if (names.some(n => of.failed[n]) || names.every(n => of.files[n]) && !unmade(of.closet, parts)) return false;
+  if (names.some(n => of.failed[n]) || names.every(n => of.files[n]) && !unmade(of.closet, parts) && gunnersHere()) return false;
   bringFor(of, parts); return true;
 }
 /* before he is built for the first time */

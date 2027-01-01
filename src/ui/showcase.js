@@ -142,7 +142,7 @@ let R, hipsY;
    vertices are skinned here every frame, and the original is kept hidden to drive the bones. On Firefox the GPU-skinned
    hands flashed a black box now and then as the stand turned. */
 let cpuSkinned = [];
-function cpuSkin(root, man = null){   // (man: the new man in his place, model/newman/man.js: he is drawn as he is in play, and the hero under him not at all)
+function cpuSkin(root, man = null, gunners = []){   // (man, gunners: the new man in his place, model/newman/man.js and gunner.js: he is drawn as he is in play, and the hero under him not at all)
   cpuSkinned = [];
   const swap = (sm, into) => {
     const geo = sm.geometry.clone();
@@ -158,8 +158,8 @@ function cpuSkin(root, man = null){   // (man: the new man in his place, model/n
     for (const c of sm.children) if (c.isSkinnedMesh) swap(c, rm);
     return rm;
   };
-  const tops = [];
-  root.traverse(o => { if (o.isSkinnedMesh && !(o.parent && o.parent.isSkinnedMesh) && !(man && (o.parent === man.root || !(o.layers.mask & 1)))) tops.push(o); });
+  const tops = [], his = [man, ...gunners].filter(Boolean).map(m => m.root);
+  root.traverse(o => { if (o.isSkinnedMesh && !(o.parent && o.parent.isSkinnedMesh) && !(his.length && (his.includes(o.parent) || !(o.layers.mask & 1)))) tops.push(o); });
   for (const sm of tops) swap(sm, sm.parent);
 }
 /* THE BLADE UP CLOSE: the game's blade is a plain rod, thick enough to read across a fight. Here, large and still, it is slimmer, round at
@@ -228,7 +228,7 @@ function flushRetired(keep = 0){   // (keep: the newest few left, while the stan
 function build(picks, look = wornLook(picks), only = null){   // (only: that hero alone, for a picture)
   if (fig.vis){ fig.group.remove(fig.vis); retire(fig.vis); if (retired.length > 4000) flushRetired(2000); }
   fig.group.add(buildHeroModel(fig, look, only, { own: true }));
-  cpuSkin(fig.vis, fig.man);
+  cpuSkin(fig.vis, fig.man, fig.gunners);
   fig.vis.traverse(o => { if (!o.isMesh) return; const m = [].concat(o.material)[0]; o.receiveShadow = false; o.castShadow = !!m && !m.transparent && m.side !== THREE.BackSide; });
   roundBlades(fig.vis);
   fig.blade.light.intensity = BLADE_LIGHT;   // the saber's real light floods a close-up; keep it low so the model reads

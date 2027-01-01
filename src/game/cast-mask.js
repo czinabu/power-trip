@@ -14,4 +14,11 @@ const MASKS = {
     return g;
   },
 };
-export function wearMask(target, kind){ const hd = target.rig && target.rig.head, make = MASKS[kind]; if (!hd || !make) return; const m = make(); m.name = 'mask:' + kind; m.traverse(o => { o.userData.noBake = true; }); hd.add(m); }
+const NEW = { at: [0, -0.012, 0.004], size: [1.06, 1.25, 1.2] };
+export function wearMask(target, kind){
+  const hd = target.rig && target.rig.head, make = MASKS[kind]; if (!hd || !make) return;
+  const m = make(); m.name = 'mask:' + kind; m.traverse(o => { o.userData.noBake = true; });
+  // (the new man's head is a little bigger, his nose further out: player/model/newman)
+  const his = target.man && target.man.bones.find(b => b.name === 'head'); if (his){ m.position.set(...NEW.at); m.scale.set(...NEW.size); }
+  (his || hd).add(m);
+}

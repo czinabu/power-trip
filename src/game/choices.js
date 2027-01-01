@@ -26,10 +26,14 @@ for (const s in CHOICES) for (const c of CHOICES[s]) for (const o of c.options){
 let swordSaid = () => 'own';
 export const onSword = (fn) => { swordSaid = fn; };
 export const answered = (id) => !!(G.story && G.story[id]);
+// outside any story (the hub, a mission off the list): what this player's Jedi did, for the one thing those go by (data/after-kast.js):
+// whether General Kast is alive, and who has her place if she isn't (allies/kit.js says)
+let lived = () => null;
+export const bindLived = (fn) => { lived = fn; };
 export function answer(id){
   if (id === 'sword') return swordSaid();   // (not a choice: 'lent' while the Jedi has no lightsaber of their own yet, else 'own': game/first-blade.js)
   if (id === 'actTwo') return G.actTwo || 'lothal';   // (Lothal first until the pick is made, as the chapters run)
-  return (G.story && G.story[id]) || (CHOICE[id] && CHOICE[id].default) || null;
+  return (G.story && G.story[id]) || (G.chapter < 0 && lived(id)) || (CHOICE[id] && CHOICE[id].default) || null;
 }
 // (the same, by the answers of a saved run instead of this one's)
 export const answerOf = (id, said) => said ? said[id] || (CHOICE[id] && CHOICE[id].default) || null : answer(id);

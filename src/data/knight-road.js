@@ -11,7 +11,8 @@
 
 export const SIX = 'SIX';
 // who speaks for the Order out there: General Kast, or, for a Knight who struck her down at her trial, the clones who came out of Longwater
-export const CLONE = { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' }, GUARD = { by: 'general', struck: CLONE, else: 'GENERAL KAST' };
+import { CLONE, GUARD } from './after-kast.js';
+export { CLONE, GUARD };
 export const SIX_FIGHTS = { name: SIX, role: 'jedi', hero: 'jedi', cast: SIX, stance: 'juyo', blade: 0xff2a3c, model: 'acolyte', color: 0x17161b, eye: 0xff2a3c, cloth: 0x171518 };
 
 const lay = (a, b) => a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)

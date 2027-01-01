@@ -58,6 +58,16 @@ async function words(){
     for (const id in QUIET.jedi) gone([Q(QUIET.jedi[id])].map(q => [q.with, q.beats]), 'the quiet scene after ' + id, dead.filter(k => order.indexOf(id) >= order.indexOf(at[k])));
     late([Q(QUIET.jedi.return)].map(q => [q.with, q.beats]), 'the quiet scene before the gate');
   }
+  // (Act IV is every hero's: there it goes by what this player's Jedi did. The rescues on Hoth do too: smoke:hoth ONLY=hinge)
+  const GATE = await import('../../src/data/campaign-gate.js');
+  for (const general of ['spared', 'struck']) for (const sexton of ['kept', 'lost']) for (const kast of ['held', 'not']) for (const gate of ['sealed', 'kept']){
+    const S = { general, sexton, kast, gate }, name = Object.values(S).join('-'), her = sexton === 'lost' ? 'HINGE' : 'COMMANDER SEXTON', q = (v) => { while (v.by) v = v[S[v.by]] || v.else; return v; };
+    const all = { chapters: GATE.GATE_CHAPTERS, choices: GATE.GATE_CHOICES, ending: GATE.GATE_EPILOGUE, calm: GATE.GATE_CALM, voice: GATE.GATE_VOICE, rise: RISE.words };
+    for (const k in all){ const t = told(all[k], S), s = JSON.stringify(t); if (general === 'struck') check(!speaks(t, 'GENERAL KAST') && !/Kast (had|keeps|lands|holds|has|is|will|thinks)/.test(s), k + ': General Kast is dead, and is there (' + name + ')');
+      if (k !== 'ending') check(s.includes(general === 'struck' ? her : 'GENERAL KAST'), k + ': nobody speaks for the temple (' + name + ')'); if (sexton === 'lost') check(!speaks(t, 'COMMANDER SEXTON'), k + ': Sexton is lost, and speaks (' + name + ')'); }
+    const Q = q(QUIET.gate['gate-warship']); check(Q.with === (general === 'struck' ? her : 'GENERAL KAST') && Q.leaves.kast === 'held' && !!Q.party, 'before the last stair: ' + Q.with + ' (' + name + ')');
+    if (general === 'struck') check(!speaks(Q.beats, 'GENERAL KAST'), 'before the last stair: she speaks (' + name + ')');
+  }
   for (const id in at){ const c = JEDI_CHOICES.find(c => c.id === id); check(c.inFight && c.after === at[id], 'the choice: ' + id); }
   console.log('· the words, ' + ways.length + ' ways through the story, Tarn, Sera and General Kast alive and dead');
 }

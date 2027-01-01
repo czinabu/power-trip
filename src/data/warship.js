@@ -12,10 +12,12 @@
 // tune) is answered in the same chapter's close: data/quiet.js `gate`, where it is Kast, and she hands you her lightsaber.
 // That comes back at the last choice and in the ending (data/campaign-gate.js, `by: 'kast'`).
 
+import { GUARD } from './after-kast.js';
+import { storyWords } from '../game/choices.js';
 import { DESTROYER_SPOTS } from '../world/arenas/destroyer.js';
 
-const KAST = 'GENERAL KAST', KHAREL = 'DARTH KHAREL';
-const you = (say, o) => ({ who: 'YOU', say, ...o }), kast = (say, o) => ({ who: KAST, say, ...o }), him = (say, o) => ({ who: KHAREL, say, rival: true, ...o });
+const KHAREL = 'DARTH KHAREL';
+const you = (say, o) => ({ who: 'YOU', say, ...o }), kast = (say, o) => ({ who: storyWords(GUARD), say, ...o }), him = (say, o) => ({ who: KHAREL, say, rival: true, ...o });
 
 export const GUNS = {
   first: 7, every: [15, 21, 30],       // s before the first, and between two of them with 0, 1 and 2 couplings cut

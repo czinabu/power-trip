@@ -185,13 +185,13 @@ export const SETS = {
     const hilt = hiltMesh(C, -0.72, 1.1, 0.1, 0xe0b04a), own = C.F && C.F.target && C.F.target.saberHand, ship = C.add(warshipMesh({ sun: [0.5, 0.7, 0.4], dark: 0.55, haze: 0x4a4a80, hazed: 0.5, lit: false }), -14, 118, -250);
     hilt.scale.setScalar(1.45); ship.scale.setScalar(190); ship.rotation.set(0.16, 0.95, 0.12);
     const hum = (n) => CRADLE.tune.slice(0, n).forEach(([t, f]) => setTimeout(() => { sfx(f * 2, 0.62, 'sine', 0.05, f * 1.99); sfx(f * 4, 0.5, 'sine', 0.008, f * 3.98); }, 500 + t * 1150));
-    C.light(0xc8d4ff, 6, 9, -0.2, 3.0, 2.0); const out = [0.0, 1.74, 0.12], away = () => [-3, 3.2, -4]; C.them.eyes = away;
+    C.light(0xc8d4ff, 6, 9, -0.2, 3.0, 2.0); const out = [0.0, own ? 1.74 : 1.55, 0.12], away = () => [-3, 3.2, -4]; C.them.eyes = away;
     return {
       act(what, late){
         const now = late < 0.4;
         if (what === 'hum' && now) hum(3);
         if (what === 'offer'){ C.them.eyes = on(hilt); if (own) own.visible = false; hilt.visible = true; C.them.hand(1, on(hilt, -0.13, 0.03, 0)); C.move(hilt, out, 0.9, { late }); if (now) tap(700, 0.05); }
-        if (what === 'taken'){ C.them.eyes = null; C.you.hand(1, on(hilt, 0.12, 0.03, 0)); /* a look at it, and onto your own belt */ C.you.hand(1, on(hilt, 0.09, -0.02, 0)); C.move(hilt, [0.1, 1.84, 0.26], 0.55, { late, rot: 0.25, then(){ C.you.eyes = null; C.move(hilt, [0.72, 1.06, 0.14], 0.7, { wait: 0.9, then(){ hilt.visible = false; C.you.hand(1, null); if (now) tap(900, 0.05); } }); } }); C.you.eyes = on(hilt); }
+        if (what === 'taken'){ C.them.eyes = null; if (!own) C.them.hand(1, null); C.you.hand(1, on(hilt, 0.12, 0.03, 0)); /* a look at it, and onto your own belt */ C.you.hand(1, on(hilt, 0.09, -0.02, 0)); C.move(hilt, [0.1, 1.84, 0.26], 0.55, { late, rot: 0.25, then(){ C.you.eyes = null; C.move(hilt, [0.72, 1.06, 0.14], 0.7, { wait: 0.9, then(){ hilt.visible = false; C.you.hand(1, null); if (now) tap(900, 0.05); } }); } }); C.you.eyes = on(hilt); }
         if (what === 'again'){ C.them.eyes = away; if (now) hum(2); }   // (and hears herself)
       },
       step(){

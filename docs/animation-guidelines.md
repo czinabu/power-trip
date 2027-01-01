@@ -525,6 +525,11 @@ every enemy shares (`enemies/mesh.js`). A look with a `figure` (`data/saber-cast
   cloth included. A cut-off part is made from the figure's own joint, with what the hand holds and the cloth that hangs from it.
 - A figure takes a good part of a second to build, so a mission builds its own behind the loader (`readyFigures`). At most
   `FIGURE.most` at once; anyone past that keeps the lighter body.
+- Whoever has a `body` in `data/cast.js` (the ten you cross sabers with by name) wears the players' new body, his or hers
+  (`player/model/newman`, `newwoman`), in scenes, duels and the codex. `game/cast-bodies.js` fetches its files. Its cloth runs on a
+  thread per person, so at most `FIGURE.full` fight in it at once (`few` on a small computer); the next wear the figure from before.
+  On a foe it is its own mirror image: `root.scale.x` stays -1, and cloth, hair and cut pieces have that taken out (`turned`).
+  Her trunk and arms are shorter, so lengths in `foe-figure.js` go by `F.trunk`, `F.arm` and `handSize`.
 
 ## Gait
 

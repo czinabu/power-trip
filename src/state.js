@@ -213,7 +213,7 @@ const makePlayer = () => whole('player', {
   aimOff: { x: 0, y: 0 },            // screen-space crosshair drift (free-aim like BF2 / Helldivers)
   // only ever written through another name for the record, so the build can't find them (see `whole`): the figure's parts and look, the
   // glow of the side leaned to, the fists' glow, the blink and the face, and what a hero the game plays is told
-  cloth: undefined, hair: undefined, trooperParts: undefined, headBare: undefined, look: undefined, man: undefined, lacks: undefined, wearU: undefined,
+  cloth: undefined, hair: undefined, trooperParts: undefined, headBare: undefined, look: undefined, man: undefined, gunners: undefined, lacks: undefined, wearU: undefined,
   auraU: undefined, auraVisor: undefined, leanFlare: undefined, leanSoot: undefined, leanClean: undefined, fistGlow: undefined,
   _weight: undefined, blink: undefined, face: undefined, npc: undefined, lead: undefined, acting: undefined,
 });

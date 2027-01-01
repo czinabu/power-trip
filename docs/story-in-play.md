@@ -247,7 +247,9 @@ everywhere afterwards, together with any of the others:
   (`stands` in `game/choices.js`). The scene that would have asked goes on with the choice's `default`.
 
 `PARTS=words npm run smoke:held` goes through every way the story can run and fails if the dead speak. It needs no browser.
-Act IV and the two Hoth rescues (`data/missions-hoth.js`, `data/side-quests.js`) don't know yet that General Kast can be dead.
+Act IV and the two Hoth rescues belong to every hero, so there it goes by what this player's own Jedi did: `GUARD`, `CLONE` and `hersOr` in
+`data/after-kast.js` say who speaks for her (`game/gate.js` carries the answers into Act IV, `bindLived` in `game/choices.js` has them for a
+mission off the list). Before the last stair Commander Sexton, or Hinge, hands you the lightsaber she left.
 
 ![The blade held at Tarn's neck, and after he has yielded](screenshots/held-strike.jpg)
 

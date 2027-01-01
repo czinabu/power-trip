@@ -57,6 +57,14 @@ const PARTS = {
     T.put(o.at[0], o.at[1] + 3); T.need(T.until(() => T.M().s && T.M().s.prog >= o.time * 0.98, 4200, (n) => { if (n % 90 === 0) T.clear(); }), 'the call never went out');
     T.need(T.until(() => GAME.PROFILE.sideWon('side:never-up', 'trooper'), 1200, (n) => { if (n % 60 === 0) T.clear(); }), 'the rescue is not won');
   }],
+  // General Kast and Sexton both dead in this player's Jedi story, whoever plays it: Hinge has her lines, and nobody says she is coming
+  hinge: ['trooper', () => {
+    const p = GAME.PROFILE.profileOf('jedi'), was = [p.tales, p.battalion && p.battalion.gone]; (((p.tales ||= {}).jedi ||= { did: {}, picks: {}, got: {} }).picks).general = 'struck'; (p.battalion ||= {}).gone = { sexton: true };
+    const heard = new Set(), hear = () => { const w = document.querySelector('#comms.on .cm-who'); if (w) heard.add(w.textContent.trim()); };
+    T.need(T.start('side:never-up', 2), 'never began'); const o = T.M().o; T.step(60); T.put(o.at[0], o.at[1] + 3);
+    T.need(T.until(() => T.M().s && T.M().s.prog >= o.time * 0.98, 4200, (n) => { hear(); if (n % 90 === 0) T.clear(); }), 'the call never went out'); T.until(() => false, 600, (n) => { hear(); if (n % 60 === 0) T.clear(); });
+    T.need([...heard].some(w => /^HINGE/.test(w)) && ![...heard].some(w => /KAST|SEXTON/.test(w)), 'heard: ' + [...heard]); p.tales.jedi.picks.general = 'spared'; GAME.clearComms();
+  }],
   cross: ['jedi', () => {
     K.field(); const w = K.W();
     K.at(1); K.take(1, 1); T.need(K.TW().st[1] === 'wait', 'they came up too soon'); K.take(1, 2);

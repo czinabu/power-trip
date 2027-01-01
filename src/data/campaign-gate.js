@@ -14,7 +14,9 @@
    told so), then the last two together: THE WARSHIP the clans' beskar paid for (data/warship.js), and what it carried. The missions are data/missions-gate.js; every objective has a way through for
    every hero (game/locks.js). The finale reads each player's own lean and the endings they reached before. */
 
-export const GATE_VOICE = 'GENERAL KAST';
+import { GUARD, CLONE } from './after-kast.js';
+
+export const GATE_VOICE = GUARD;   // (General Kast, or whoever has her place: data/after-kast.js)
 const KAST = GATE_VOICE, VAEL = 'MASTER VAEL', ARMORER = 'THE ARMORER', CAPT = 'THE CAPTAIN', CANTOR = 'THE CANTOR', KHAREL = 'DARTH KHAREL', YOU = 'YOU';
 const rival = (who, say) => ({ who, say, rival: true });
 const say = (who, line) => ({ who, say: line });
@@ -33,7 +35,8 @@ export const GATE_CHAPTERS = [
     brief: all(['Three stories ended in three places. Something was listening to all of them.',
                 'The old seals under the Jedha temple are failing. Hold them, every one of you your own way, and run down whatever comes up out of the gate.']),
     talk: { where: 'JEDHA, THE TEMPLE STEPS',
-      lines: [[KAST, 'I brought everyone I trust, and a few I do not. Whatever is under that dais has been talking to all three of your enemies.'],
+      lines: [{ by: 'general', struck: [CLONE, 'I brought every one of us who can stand. Whatever is under that dais has been talking to all three of your enemies.'],
+                else: [KAST, 'I brought everyone I trust, and a few I do not. Whatever is under that dais has been talking to all three of your enemies.'] },
               [YOU, 'Every one of them?'], [KAST, 'Every one. None of them knew it.']] },
     opening: { lines: [[KAST, 'Three seals round the dais. Each one was built to be held a different way.'], [KAST, 'Pick one each. Go.']] },
     lines: {
@@ -82,7 +85,7 @@ export const GATE_CHAPTERS = [
       duel: all([rival(CANTOR, 'I signed it with his name. Every chip was built to hear him say one word.')]),
       clear: all(['The signal in the chips was his voice. Every one was built to hear it.', 'Three roads, one name: Kharel. Back to the gate.']),
     } },
-  // (its opening is filmed: game/film-warship.js. What happens aboard: data/warship.js. It closes on Kast, before the last stair:
+  // (its opening is filmed: game/film-warship.js. What happens aboard: data/warship.js. It closes on Kast, or on whoever has her place, before the last stair:
   // data/quiet.js `gate`)
   { id: 'gate-warship', act: 3, kind: 'mission', mission: 'gate-warship', world: 'OVER JEDHA',
     title: 'THE WARSHIP',
@@ -152,11 +155,15 @@ export const GATE_RECAP = {
 export const GATE_EPILOGUE = {
   title: { sealed: 'THE GATE IS SHUT', kept: 'THE OPEN DOOR' },
   world: 'JEDHA, ONE YEAR LATER',
-  // (held: she gave you her lightsaber, before the last stair)
-  gate: { sealed: { by: 'kast', held: 'The gate is sealed. Kast had the stair filled with stone from the temple\'s own walls. The day the last one went in, she came and asked for her lightsaber back.',
-                    else: 'The gate is sealed. Kast had the stair filled with stone from the temple\'s own walls, and nobody alive knows the words that opened it.' },
-          kept: { by: 'kast', held: 'The gate is open, and guarded. Kast keeps the watch herself, day and night. She has never asked for her lightsaber back.',
-                  else: 'The gate is open, and guarded. Kast keeps a watch on it day and night, and the archivists who study it do not sleep well.' } },
+  // (held: you were given her lightsaber, before the last stair)
+  gate: { sealed: { by: 'kast', held: { by: 'general', struck: 'The gate is sealed. General Kast\'s men filled the stair with stone from the temple\'s own walls. The day the last one went in, one of them came and asked for her lightsaber back, and took it to Hoth.',
+                            else: 'The gate is sealed. Kast had the stair filled with stone from the temple\'s own walls. The day the last one went in, she came and asked for her lightsaber back.' },
+                    else: { by: 'general', struck: 'The gate is sealed. General Kast\'s men filled the stair with stone from the temple\'s own walls, and nobody alive knows the words that opened it.',
+                            else: 'The gate is sealed. Kast had the stair filled with stone from the temple\'s own walls, and nobody alive knows the words that opened it.' } },
+          kept: { by: 'kast', held: { by: 'general', struck: 'The gate is open, and guarded. General Kast\'s men keep the watch, day and night. None of them has ever asked for her lightsaber back.',
+                            else: 'The gate is open, and guarded. Kast keeps the watch herself, day and night. She has never asked for her lightsaber back.' },
+                  else: { by: 'general', struck: 'The gate is open, and guarded. General Kast\'s men keep a watch on it day and night, and the archivists who study it do not sleep well.',
+                            else: 'The gate is open, and guarded. Kast keeps a watch on it day and night, and the archivists who study it do not sleep well.' } } },
   hero: {
     jedi: { light: 'The Knight teaches the younglings that the dark is patient, and that the light has to be too.',
             dark: 'The Knight still hears a whisper under the temple some nights, and has stopped telling anyone.',

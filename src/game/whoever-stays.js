@@ -18,7 +18,7 @@ import { S as SFX, sfx } from '../audio/sfx.js';
 import { animateCivilian } from '../enemies/civilian.js';
 import { keepDark, fadeTo } from '../world/doorway.js';
 import { makeBeacon, pulseMarker, setObjectiveHud } from './objectives.js';
-import { offerWork, takeCall, workHeld } from './handwork.js';
+import { offerWork, takeCall, workHeld, workAny } from './handwork.js';
 import { comms, dropComms, commsBusy, commsSpeaker } from './story.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
 import { inFrame } from './beats.js';
@@ -27,6 +27,8 @@ import { makeFigure, stepFigure, dropFigure, drawBlade } from './cast.js';
 import { nineChild, nineEyes, nineHands } from './the-nine.js';
 import { CUT_SPOTS } from '../data/recuts.js';
 import { NINE } from '../data/the-nine.js';
+import { shareChapter, following, close } from './chapter-wire.js';
+import { heroes } from './twists/kit.js';
 import * as OWN from '../data/whoever-stays.js';
 import * as KNIGHTS from '../data/knight-stays.js';
 import { told, SIX } from '../data/knight-road.js';
@@ -39,7 +41,7 @@ export function bindStays(api){ API = { ...API, ...api }; }
 const TAG = 'stays', P = CUT_SPOTS.stays, VEXIS = 'DARTH VEXIS', ONE = 'THE FIRST BLADE', VAEL = 'MASTER VAEL', TOVE = 'TOVE', CLERK = 'THE CLERK';
 const SCENES = ['staymeet', 'staylist', 'staytold', 'staynight'], KINDS = ['staytrials', 'staylamp'], FOUR = ['toma', 'sefa', 'rua', 'dov'], STILL = 0.0009, _p = new THREE.Vector3();
 const TALL = { [VEXIS]: 2.55, [ONE]: 2.05 }, LAMP = [0, 31.2], CHALK = [-2.6, 30.7], RED = 0xff5a3a, GOLD = 0xffd890;
-const FRESH = () => ({ on: false, st: '', t: 0, i: -1, said: {}, kids: [], who: {}, mark: null, markAt: null, light: null, lit: true, ring: null, wedge: null, stone: null, stick: null, one: { a: 2.4, mode: 'walk', t: 0, len: 3, yaw: 0 }, h: 1, up: 0, hands: 0, caught: false, yaw: 0, dir: 1, dirT: 0, calm: 0, lostT: 0, lost: 0, swing: null, good: 0, tries: 0, duck: 0 });
+const FRESH = () => ({ on: false, st: '', t: 0, i: -1, said: {}, kids: [], who: {}, mark: null, markAt: null, light: null, lit: true, ring: null, wedge: null, stone: null, stick: null, one: { a: 2.4, mode: 'walk', t: 0, len: 3, yaw: 0 }, h: 1, up: 0, hands: 0, caught: false, yaw: 0, dir: 1, dirT: 0, calm: 0, lostT: 0, lost: 0, swing: null, good: 0, tries: 0, duck: 0, can: false, up3: false });
 let N = FRESH();
 export const staysState = () => N;
 const say = (lines, o) => comms(lines, { now: true, brisk: true, tag: TAG, ...o });
@@ -101,10 +103,20 @@ function place(i){
   if (i === 1) N.kids.forEach((q, k) => { const f = FOUR.indexOf(q.K.id); q.cower = STILL; if (f >= 0){ const [x, z] = P.four[f]; show(q, x, z, Math.atan2(P.ring[0] - x, P.ring[1] - z)); } else show(q, -2.4 + 1.2 * [0, 1, 2, 3, 0, 0, 4][k], 8.4, Math.PI); });
   if (i === 2){ for (const [k, q] of N.kids.entries()){ const [x, z] = P.night[k]; show(q, x, z, Math.atan2(-x, LAMP[1] - z)); } const r = of('rua'); show(r, CHALK[0], CHALK[1] - 0.55, 0.1); if (home()) fig('tove', TOVE, 6.4, 14.2, Math.PI); if (NIGHT.six) fig('six', SIX, ...inD(NIGHT, NIGHT.six)); }
 }
+// a guest's screen: the host's trials, drawn; and its own hero's hands at the lamp
+const share = shareChapter('stays', { N: () => N, keys: ['st', 'yaw', 'can', 'up3', 'lit'], fig: (id, name, x, z, yaw) => fig(id, name, x, z, yaw), drop: (id) => drop(id),
+  out: () => [N.one.mode, N.h, N.swing && [N.swing.id, N.swing.t, N.swing.w, N.swing.n, N.swing.end]],
+  into([mode, h, sw], _, first){ N.one.mode = mode; N.hTo = h; if (first) N.h = h; flame(!!N.lit); const S = N.swing; if (!sw) N.swing = null; else if (!S || S.id !== sw[0]) N.swing = { id: sw[0], t: sw[1], w: sw[2], n: sw[3], end: sw[4] }; else { S.t = close(S.t, sw[1], 0.25); S.end = sw[4]; }
+    const dark = N.st === 'dark'; if (dark !== !!N.dark){ N.dark = dark; keepDark(dark); if (!dark) fadeTo(0, 1.4); } } });
+function guestStays(dt){
+  hideProps(); if (N.stick) N.stick.visible = N.st === 'nod'; if (N.hTo != null) N.h += (N.hTo - N.h) * Math.min(1, dt * 9); if (!['stone', 'see', 'nod'].includes(N.st)) return;
+  if (N.st === 'stone' && N.up3) LOOKS.stone(dt); if (N.st === 'see' && N.who.one && N.who.one.lit) LOOKS.see(); if (N.st === 'nod' && N.swing && N.who.one){ cane(N.who.one); LOOKS.nod(dt); }
+}
+const atLamp = (on) => { player.touch = on ? { at: V3(0, 1.75, 31.9), look: V3(0, 1.7, 31.9), lean: 0.1, elbow: 0.4 } : null; };
 export function updateStays(dt, def, i){
   const L = shared.seven && shared.seven.lamp; if (!def || (def.tells || def.id) !== STAYS_ID || !L) return; if (!N.on){ N.on = true; tell(def); } if (N.i !== i){ N.i = i; if (!inHand()) place(i); }
   if (!N.light && (N.light = holdPoolLight(0xffc070, 0, 17))) N.light.position.set(L.at[0], L.at[1] + 0.55, L.at[2] - 0.9); if (N.light) N.light.intensity = N.lit ? (i === 2 ? 12 : 7) * (0.94 + 0.06 * Math.sin(G.gt * 8.7) * Math.sin(G.gt * 4.3)) : 0;
-  if (!(dt > 0)) return; for (const q of N.kids) stepKid(q, dt); stepFolk(dt);
+  if (!(dt > 0)) return; share(dt, def, i); if (following() && !inHand()){ guestStays(dt); if (i === 2) atLamp(workHeld('light')); } for (const q of N.kids) stepKid(q, dt); stepFolk(dt);
 }
 const kind = (o) => ({ cue: 'calm', music: () => ({ urgency: 0.15, danger: false, focus: true }), ...o });
 function staged(id){ setMark(null); setObjectiveHud(null); dropComms(TAG); hideProps(); N.st = 'scene'; N.t = 0; atEase(); if (!playInHand(id)) N.t = 1; }
@@ -117,38 +129,46 @@ function oneAt(r, a){ return [CENTRE.x + Math.sin(a) * r, CENTRE.z + Math.cos(a)
 function begin(st, words){ N.st = st; N.t = 0; N.up = 0; hideProps(); dropComms(TAG); say(words); const F = N.who.one || fig('one', ONE, ...oneAt(3.6, 2.6), 0); if (F){ F.away = null; F.face = null; } return F; }
 // round the circle at r, m/s: → true while the feet are going
 function stroll(F, r, v, dt){ const O = N.one; O.a += v / r * dt; const [x, z] = oneAt(r, O.a), g = F.g.position, dx = x - g.x, dz = z - g.z, d = Math.hypot(dx, dz), m = Math.min(d, Math.max(v * 1.3, 2.6) * dt); if (d > 0.01){ g.x += dx / d * m; g.z += dz / d * m; } F.walking = true; F.face = O.a + Math.PI / 2; }
+/* what each of them looks like: on the host's screen as it is worked, on a guest's by what it has been told (N.one.mode, N.h, N.can, N.swing) */
+const LOOKS = {
+  stone(dt){ const seen = N.one.mode === 'look', s = N.stone; s.visible = true; s.position.set(CENTRE.x, 0.35 + N.h * 1.35 + Math.sin(G.gt * 9) * 0.012 * (1.4 - N.h), CENTRE.z + 0.62); s.rotation.y += dt * 0.5; N.ring.visible = true; N.ring.scale.setScalar(1.5 + (seen ? 0.06 * Math.sin(G.gt * 12) : 0)); N.ring.material.color.setHex(seen || N.one.mode === 'turn' ? RED : GOLD); },
+  see(){ N.wedge.visible = true; N.wedge.rotation.y = N.yaw; N.wedge.material.color.setHex(N.can ? GOLD : RED); N.wedge.material.opacity = N.can ? 0.17 : 0.13; },
+  nod(dt){
+    const T = TRIAL.nod, F = N.who.one, S = N.swing, two = T.beat * 2, three = two + S.w + T.open; if (!F) return; S.t += dt; const over = (w, c) => floater(V3(F.g.position.x, 2.6, F.g.position.z), w, c, 'key'), left = three - S.t;
+    if (S.n === 0 && S.t > T.beat){ S.n = 1; over('ONE', '#ffd0b8'); sfx(300, 0.12, 'triangle', 0.05, 200); } if (S.n === 1 && S.t > two){ S.n = 2; over('TWO', '#ffd0b8'); sfx(300, 0.12, 'triangle', 0.05, 200); } if (S.n === 2 && left < T.open){ S.n = 3; sfx(660, 0.18, 'sine', 0.05, 660); }
+    // the arm: up between swings, and down on each of them
+    const near = Math.min(Math.abs(S.t - T.beat), Math.abs(S.t - two), Math.abs(S.t - three)), R = F.target.rig; F.busy = false; F.after = () => { if (N.st !== 'nod') { F.after = null; return; } const k = 1 - Math.max(0, 1 - near / 0.22); R.armR.sh.rotation.set(-0.9 - 1.5 * k, 0, -0.15); R.armR.el.rotation.x = -0.35 - 0.5 * k; };
+    N.ring.visible = S.n >= 2 && !S.end; N.ring.scale.setScalar(S.n === 3 ? 0.95 : 0.95 + 1.5 * Math.min(1, Math.max(0, left - T.open) / S.w)); N.ring.material.color.setHex(S.n === 3 ? GOLD : RED);
+  },
+};
 const TRIALS = {
   // THE STONE. It sinks; you can lift some of it, but not while One is looking at you
   stone(dt){
     const T = TRIAL.stone, F = N.who.one, O = N.one, q = of('toma'), h = playerPos(); if (!F) return true; if (N.t < 1.2 || q.to){ N.h = 1; O.mode = 'walk'; O.t = 0; O.len = 2.2; stroll(F, 3.7, 1.3, dt); return false; }
     O.t += dt; if (O.t > O.len){ O.t = 0; if (O.mode === 'walk'){ O.mode = 'turn'; O.len = T.tell; sfx(220, 0.18, 'triangle', 0.04, 320); } else if (O.mode === 'turn'){ O.mode = 'look'; O.len = rand(T.look); N.caught = false; } else { O.mode = 'walk'; O.len = rand(T.walk); } }
     if (O.mode === 'walk') stroll(F, 3.7, 1.3, dt); else { F.walking = false; F.face = Math.atan2(h.x - F.g.position.x, h.z - F.g.position.z); F.look = V3(h.x, 1.9, h.z); } if (O.mode === 'walk') F.look = null;
-    offerWork({ id: 'stone', x: q.m.position.x, z: q.m.position.z, r: T.r, kind: 'hold', what: 'stonehelp', time: 999 }); const held = workHeld('stone'), seen = O.mode === 'look';
+    offerWork({ id: 'stone', x: q.m.position.x, z: q.m.position.z, r: T.r, kind: 'hold', what: 'stonehelp', time: 999 }); const held = workAny('stone'), seen = O.mode === 'look';
     N.h = Math.min(1, N.h - T.sink * dt + (held && !seen ? T.lift * dt : 0)); if (held && seen && !N.caught){ N.caught = true; N.h -= 0.16; say(WORDS.hands[Math.min(N.hands++, 2)]); sfx(90, 0.4, 'sawtooth', 0.04, 60); }
     if (N.h <= 0){ N.h = 0.75; N.up = Math.max(0, N.up - 2.5); SFX.heavy(V3(q.m.position.x, 0.2, q.m.position.z)); G.shake = Math.max(G.shake, 0.12); say(WORDS.dropped); } N.up += dt;
-    const s = N.stone; s.visible = true; s.position.set(CENTRE.x, 0.35 + N.h * 1.35 + Math.sin(N.t * 9) * 0.012 * (1.4 - N.h), CENTRE.z + 0.62); s.rotation.y += dt * 0.5; N.ring.visible = true; N.ring.scale.setScalar(1.5 + (seen ? 0.06 * Math.sin(N.t * 12) : 0)); N.ring.material.color.setHex(seen || O.mode === 'turn' ? RED : GOLD);
+    N.up3 = true; LOOKS.stone(dt);
     setObjectiveHud({ title: HUD.stone, status: seen ? HUD.let : HUD.up, frac: Math.min(1, N.up / T.secs), warn: seen }); return N.up >= T.secs;
   },
   // THE BLADE, going round and round. Sefa turns, and you go with it
   see(dt){
-    const T = TRIAL.see, F = N.who.one, q = of('sefa'), h = playerPos(); if (!F) return true; if (N.t < 1.4 || q.to){ N.yaw = 0; N.calm = 0; return false; }
+    const T = TRIAL.see, F = N.who.one, q = of('sefa'); if (!F) return true; if (N.t < 1.4 || q.to){ N.yaw = 0; N.calm = 0; return false; }
     if (!F.lit){ F.lit = true; drawBlade(F.target, true); SFX.knock(F.g.position, 'metal', 0.2); } stroll(F, 1.95, 1.9, dt); F.busy = false;
     N.dirT -= dt; if (N.dirT <= 0){ N.dir = -N.dir || 1; N.dirT = 2.6 + Math.random() * 2.4; } N.yaw += T.turn * N.dir * dt; q.yaw = N.yaw; q.cower = 0.25 * (1 - N.calm);
-    const dx = h.x - CENTRE.x, dz = h.z - CENTRE.z, d = Math.hypot(dx, dz), can = d < T.far && d > 0.8 && Math.abs(wrap(Math.atan2(dx, dz) - N.yaw)) < T.half; N.calm = Math.max(0, Math.min(1, N.calm + (can ? T.gain : -1.2) * dt));
+    const can = N.can = heroes().some(({ pos: h }) => { const dx = h.x - CENTRE.x, dz = h.z - CENTRE.z, d = Math.hypot(dx, dz); return d < T.far && d > 0.8 && Math.abs(wrap(Math.atan2(dx, dz) - N.yaw)) < T.half; }); N.calm = Math.max(0, Math.min(1, N.calm + (can ? T.gain : -1.2) * dt));
     N.up = Math.max(0, N.up + (can ? dt : -dt * T.lose)); N.lostT = can ? 0 : N.lostT + dt; if (N.lostT > 1.8 && !commsBusy()){ N.lostT = -4; say(WORDS.lost[Math.min(N.lost++, 1)]); }
-    N.wedge.visible = true; N.wedge.rotation.y = N.yaw; N.wedge.material.color.setHex(can ? GOLD : RED); N.wedge.material.opacity = can ? 0.17 : 0.13; setObjectiveHud({ title: HUD.see, status: can ? HUD.seen : HUD.lost, frac: Math.min(1, N.up / T.secs), warn: !can }); return N.up >= T.secs;
+    LOOKS.see(); setObjectiveHud({ title: HUD.see, status: can ? HUD.seen : HUD.lost, frac: Math.min(1, N.up / T.secs), warn: !can }); return N.up >= T.secs;
   },
   // THE THIRD SWING. One, two, and a breath in it that is never the same length
   nod(dt){
     const T = TRIAL.nod, F = N.who.one, q = of('dov'); if (!F) return true; const at = [CENTRE.x, CENTRE.z - 1.55]; if (F.lit){ F.lit = false; drawBlade(F.target, false); }
     if (N.t < 1.6 || q.to && !N.duck){ if (!F.away && Math.hypot(F.g.position.x - at[0], F.g.position.z - at[1]) > 0.1){ F.away = at; F.pace = 2.4; } return false; } F.face = 0; F.walking = false; cane(F); if (!N.duck) q.yaw = Math.PI;
     if (!N.swing){ if (commsBusy()) return false; if (N.good >= T.waits.length || N.tries >= T.tries) return true; N.tries++; N.swing = { t: 0, w: T.waits[N.good], id: 'nod' + N.tries, n: 0, end: '' }; N.duck = 0; go(q, CENTRE.x, CENTRE.z, Math.PI); }
-    const S = N.swing, two = T.beat * 2, three = two + S.w + T.open; S.t += dt; const over = (w, c) => floater(V3(F.g.position.x, 2.6, F.g.position.z), w, c, 'key'), left = three - S.t;
-    if (S.n === 0 && S.t > T.beat){ S.n = 1; over('ONE', '#ffd0b8'); sfx(300, 0.12, 'triangle', 0.05, 200); } if (S.n === 1 && S.t > two){ S.n = 2; over('TWO', '#ffd0b8'); sfx(300, 0.12, 'triangle', 0.05, 200); } if (S.n === 2 && left < T.open){ S.n = 3; sfx(660, 0.18, 'sine', 0.05, 660); }
-    // the arm: up between swings, and down on each of them
-    const near = Math.min(Math.abs(S.t - T.beat), Math.abs(S.t - two), Math.abs(S.t - three)), R = F.target.rig; F.busy = false; F.after = () => { if (N.st !== 'nod') { F.after = null; return; } const k = 1 - Math.max(0, 1 - near / 0.22); R.armR.sh.rotation.set(-0.9 - 1.5 * k, 0, -0.15); R.armR.el.rotation.x = -0.35 - 0.5 * k; };
-    N.ring.visible = S.n >= 2 && !S.end; N.ring.scale.setScalar(S.n === 3 ? 0.95 : 0.95 + 1.5 * Math.min(1, Math.max(0, left - T.open) / S.w)); N.ring.material.color.setHex(S.n === 3 ? GOLD : RED);
-    if (!S.end){ offerWork({ id: S.id, x: playerPos().x, z: playerPos().z, r: 3, kind: 'call', what: 'nodnow' }); if (takeCall(S.id) && S.n >= 2){ S.end = S.n === 3 ? 'good' : 'soon'; if (S.end === 'good'){ N.duck = 1; go(q, CENTRE.x + (N.good % 2 ? -0.95 : 0.95), CENTRE.z + 0.35, Math.PI); } } else if (left <= 0) S.end = 'late'; }
+    LOOKS.nod(dt); const S = N.swing, left = T.beat * 2 + S.w + T.open - S.t, over = (w, c) => floater(V3(F.g.position.x, 2.6, F.g.position.z), w, c, 'key');
+    if (!S.end){ offerWork({ id: S.id, x: CENTRE.x, z: CENTRE.z, r: 60, kind: 'call', what: 'nodnow' }); if (takeCall(S.id) && S.n >= 2){ S.end = S.n === 3 ? 'good' : 'soon'; if (S.end === 'good'){ N.duck = 1; go(q, CENTRE.x + (N.good % 2 ? -0.95 : 0.95), CENTRE.z + 0.35, Math.PI); } } else if (left <= 0) S.end = 'late'; }
     setObjectiveHud({ title: HUD.nod, status: S.n === 3 ? HUD.now : HUD.wait, frac: N.good / T.waits.length, warn: S.n === 3 });
     if (left < -0.5){ const e = S.end || 'late'; if (e === 'good'){ N.good++; over('THREE', '#ffe27a'); } else { const L = WORDS[e]; say(L[Math.min(N.said[e] || 0, L.length - 1)]); N.said[e] = (N.said[e] || 0) + 1; q.cower = 0.5; setTimeout(() => { if (N.on) q.cower = STILL; }, 900); } N.swing = null; N.duck = 0; }
     return false;
@@ -174,7 +194,7 @@ export const STAY_KIND = kind({
     if (N.st === 'dark'){ if (N.t < 1) return false; keepDark(false); fadeTo(0, 1.4); N.st = 'chalk'; N.t = 0; return false; }
     if (N.st === 'scene'){ if (N.t > 0.4) N.st = 'over'; return false; }
     if (N.st === 'chalk'){ if (N.t > 1) once('home', WORDS.home); setMark(CHALK); setObjectiveHud({ title: far(CHALK) < 9 ? HUD.rua : HUD.home, status: '', frac: null }); offerWork({ id: 'chalk', x: CHALK[0], z: CHALK[1] - 0.8, r: 2.3, kind: 'call', what: 'nomarks' }); if (takeCall('chalk')){ say(WORDS.chalk); r.yaw = Math.PI; N.st = 'lamp'; N.t = 0; setMark(null); } return false; }
-    if (N.st === 'lamp'){ const h = playerPos(); r.yaw = Math.atan2(h.x - r.m.position.x, h.z - r.m.position.z); if (commsBusy() || N.t < 0.6){ setObjectiveHud(null); return false; } setMark(LAMP); setObjectiveHud({ title: HUD.lamp, status: '', frac: null }); offerWork({ id: 'light', x: 0, z: 30.6, r: 1.9, kind: 'hold', what: 'lightlamp', time: 1.8 }); if (workHeld('light')) player.touch = { at: V3(0, 1.75, 31.9), look: V3(0, 1.7, 31.9), lean: 0.1, elbow: 0.4 }; else player.touch = null;
+    if (N.st === 'lamp'){ const h = playerPos(); r.yaw = Math.atan2(h.x - r.m.position.x, h.z - r.m.position.z); if (commsBusy() || N.t < 0.6){ setObjectiveHud(null); return false; } setMark(LAMP); setObjectiveHud({ title: HUD.lamp, status: '', frac: null }); offerWork({ id: 'light', x: 0, z: 30.6, r: 1.9, kind: 'hold', what: 'lightlamp', time: 1.8 }); atLamp(workHeld('light'));
       if (takeCall('light')){ player.touch = null; flame(true); sfx(900, 0.09, 'triangle', 0.03, 1400); sfx(140, 0.5, 'sine', 0.03, 180); say(WORDS.lit); N.st = 'sit'; N.t = 0; setMark(null); } return false; }
     if (commsBusy() || N.t < 0.8) return false; setMark(LAMP); setObjectiveHud({ title: HUD.sit, status: '', frac: null }); offerWork({ id: 'sit', x: 0, z: 30.6, r: 2.2, kind: 'call', what: 'sitby' }); if (takeCall('sit')) staged('staynight'); return false;
   },
@@ -208,7 +228,7 @@ sceneBook('staynight', (_, S) => {
 });
 
 export function clearStays(){
-  if (!N.on) return; if (SCENES.includes(inHand())) clearInHand(); dropComms(TAG); setMark(null); dropProps(); dropAll(); if (N.light) releasePoolLight(N.light); for (const q of N.kids) scene.remove(q.m); if (N.st === 'dark'){ keepDark(false); fadeTo(0, 0.3); } shared.stays = null; flame(true); N = FRESH(); player.touch = player.sit = null;
+  if (!N.on) return; if (SCENES.includes(inHand())) clearInHand(); dropComms(TAG); setMark(null); dropProps(); dropAll(); if (N.light) releasePoolLight(N.light); for (const q of N.kids) scene.remove(q.m); if (N.st === 'dark' || N.dark){ keepDark(false); fadeTo(0, 0.3); } shared.stays = null; flame(true); N = FRESH(); player.touch = player.sit = null;
 }
 export function skipStays(k){ if (!KINDS.includes(k)) return false; if (SCENES.includes(inHand())) clearInHand(); setMark(null); dropComms(TAG); hideProps(); keepDark(false); fadeTo(0, 0.3); player.touch = player.sit = null; N.st = 'over'; return true; }
 export const staysSpot = () => N.markAt ? [N.markAt[0], N.markAt[1]] : null;

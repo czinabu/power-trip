@@ -96,7 +96,7 @@ jobs:
           - { name: home and worlds, suites: 'smoke:home-story smoke:coop-home-story smoke:tavi-home smoke:flight smoke:coop-flight smoke:foe-force smoke:quiet-house' }
           - { name: valley places, suites: 'smoke:valley-places smoke:last-ferry smoke:open-door smoke:force-grand smoke:force-climb smoke:sith-powers smoke:six-hero smoke:not-yet smoke:middle-road' }
           - { name: the temple, suites: 'smoke:temple smoke:coop-temple smoke:coop-temple-walk smoke:hitches smoke:deaths smoke:salute smoke:foe-salute smoke:duel-light smoke:quiet-ship smoke:other-door smoke:throne-six' }
-          - { name: the ship home, suites: 'smoke:go-home smoke:ship-trips smoke:steady-frame' }
+          - { name: the ship home, suites: 'smoke:go-home smoke:ship-trips smoke:steady-frame smoke:coop-six' }
           - { name: portraits and photos, suites: 'smoke:portrait smoke:photo smoke:routes smoke:leap smoke:brutes smoke:armor-bite smoke:runner smoke:foe-mix smoke:vell smoke:tove smoke:black-ships' }
     name: ${{ matrix.name }}
     steps: *play

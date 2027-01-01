@@ -18,7 +18,8 @@ import { FARM } from '../world/arenas/farmhouse.js';
 import { NINE } from '../data/the-nine.js';
 import { nineChild, nineEyes, nineHands } from './the-nine.js';
 import { makeBeacon, pulseMarker, setObjectiveHud } from './objectives.js';
-import { offerWork, takeCall, workHeld } from './handwork.js';
+import { offerWork, takeCall, workHeld, workAny } from './handwork.js';
+import { shareChapter } from './chapter-wire.js';
 import { comms, dropComms, commsBusy, commsSpeaker } from './story.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
 import { inFrame } from './beats.js';
@@ -58,10 +59,11 @@ function place(){
 }
 
 /* ---------- every frame of the mission ---------- */
+const share = shareChapter('lastlamp', { N: () => N, keys: ['st', 'want', 'open'], into: () => { if (N.D.shut) shutDoor(!N.open); } });
 export function updateLastLamp(dt, def){
   const key = def && Object.keys(LAST_IDS).find(k => LAST_IDS[k] === def.id); if (!key || !(LAST[key].shut ? shared.farm : shared.nights)) return;
   if (!N.on){ N.on = true; N.D = LAST[key]; N.light = holdPoolLight(0xffb060, 0, N.D.glow[1]); N.fill = holdPoolLight(0xffc890, 0, 13); place(); }
-  if (!(dt > 0)) return; const h = playerPos(), [x, y, z] = N.D.lamp; for (const q of N.kids) stepKid(q, dt); stepOne(dt);
+  if (!(dt > 0)) return; share(dt, def, 0); const h = playerPos(), [x, y, z] = N.D.lamp; for (const q of N.kids) stepKid(q, dt); stepOne(dt);
   if (N.D.shut) shared.room = Math.abs(h.x) < FARM.hx && Math.abs(h.z) < FARM.hz ? { hx: FARM.hx - 0.3, hz: FARM.hz - 0.3 } : null;
   N.lit += clamp(N.want - N.lit, -dt * 4, dt * 1.6); const k = clamp(N.lit, 0, 1) * (1 + Math.sin(G.gt * 11.3) * 0.035 + Math.sin(G.gt * 27.1) * 0.025); N.L.set(k);
   // (a little of the night comes in before it is lit, so that you can find it)
@@ -80,7 +82,7 @@ export const LASTLAMP_KIND = {
     if (N.mark) pulseMarker(N.mark, dt, G.gt); if (N.t > 1.2 && !N.said){ N.said = true; say(N.D.start); } const q = N.D.jobs[N.k];
     if (!q || N.k && commsBusy()){ setMark(null); setObjectiveHud(null); player.touch = null; if (!q && N.t > 0.8 && !commsBusy()) play(); return false; }
     const id = 'lastjob' + N.k; setMark(q.at); setObjectiveHud({ title: q.hud, status: '', frac: null }); offerWork({ id, x: q.at[0], z: q.at[1], r: q.r, kind: q.kind, what: q.what, time: q.time, trouble: false });
-    const held = q.kind === 'hold' && workHeld(id); player.touch = held && q.eye ? { at: V3(...q.eye), look: V3(...q.eye), lean: 0.12, elbow: 0.4 } : null; if (q.what === 'lightlamp') N.want = held ? 0.08 + 0.12 * Math.max(0, Math.sin(N.t * 23)) : 0;
+    const held = q.kind === 'hold' && workHeld(id); player.touch = held && q.eye ? { at: V3(...q.eye), look: V3(...q.eye), lean: 0.12, elbow: 0.4 } : null; if (q.what === 'lightlamp') N.want = workAny(id) ? 0.08 + 0.12 * Math.max(0, Math.sin(N.t * 23)) : 0;
     if (!takeCall(id)) return false; player.touch = null; if (q.what === 'lightlamp'){ N.want = 1; sfx(900, 0.09, 'triangle', 0.03, 1400); sfx(140, 0.5, 'sine', 0.03, 180); } if (q.act === 'open') opened(); if (q.say) say(q.say); N.k++; N.t = 0; if (q.what === 'sitdown') play(); return false;
   },
 };

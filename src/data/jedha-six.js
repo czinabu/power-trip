@@ -18,7 +18,7 @@ export const STEPS = { start: [0, 29, Math.PI], near: 2.9, begin: [say(YOU, 'She
 
 /* ON THE STEPS. Its frame: where you stop, +z on up to her and the dais */
 export const AGAIN = {
-  at: { x: 0, y: 0, z: 20.5, yaw: Math.PI }, you: [0, null, 0, 0], party: [], out: [0, 0, 0], gap: 0.6,
+  at: { x: 0, y: 0, z: 20.5, yaw: Math.PI }, you: [0, null, 0, 0], party: [[4.4, null, -2.8], [2.8, null, -0.8], [2, null, -3.2]], out: [0, 0, 0], gap: 0.6,
   her: { from: [0.55, 1.75, 0], beside: [1.05, 0.12, 0] },
   shots: {
     wide: { from: [-4.2, 2.0, -3.4], to: [0.3, 1.75, 1.2], fov: 46, push: 0.07 },
@@ -64,7 +64,7 @@ export const LAMPS = { kind: 'ninelamps', at: [0, 0], ring: 10.5, reach: [4.5, 1
 
 /* THE WINDOW. Its frame: at the foot of the dais, +z to the light */
 export const WINDOW = {
-  at: { x: 0, y: 0, z: 9.2, yaw: Math.PI }, near: 3.4, you: [0, null, 0, 0], party: [], out: [0, -1.2, Math.PI], gap: 0.6,
+  at: { x: 0, y: 0, z: 9.2, yaw: Math.PI }, near: 3.4, you: [0, null, 0, 0], party: [[-3.2, null, 0.4], [0.4, null, -3.6], [3.6, null, 0.4]], out: [0, -1.2, Math.PI], gap: 0.6,
   who: { her: [1.35, -0.25], knight: [-1.4, -0.35] }, light: [1.1, 13.5, 9.2],
   shots: {
     wide: { from: [3.6, 1.5, -4.6], to: [0, 3.2, 4], fov: 54, push: 0.07 },

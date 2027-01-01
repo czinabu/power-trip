@@ -65,7 +65,8 @@ export const CROSS = {
     ship: { from: [1.3, 1.9, 4.9], to: [-0.3, 2.4, -8], fov: 48, push: 0.07 },
     go: { from: [1.1, 1.8, -0.4], to: [-0.1, 2.0, -7], fov: 46, push: 0.08 },
   },
-  beats: ({ ilsa, ...rest }) => { const up = ilsa !== 'struck', KAST = guard(rest), her = up ? 'her' : 'low'; return [
+  // (`party`: there are more of you, and they come too)
+  beats: ({ ilsa, ...rest }, party) => { const up = ilsa !== 'struck', KAST = guard(rest), her = up ? 'her' : 'low'; return [
     { shot: her, act: 'call', for: 1.4 },
     ...(up ? [
       { shot: 'her', ...say(ILSA, 'That\'s him. He calls when I\'m late.', { gap: 0.7 }) },
@@ -79,15 +80,15 @@ export const CROSS = {
     { shot: 'close', ...say(VEXIS, 'Then you are Oren\'s student. He is here with me. He has stopped asking what day it is.') },
     { shot: 'you', ...say(HERO, 'Let me talk to him.') },
     { shot: 'close', ...say(VEXIS, 'I was going to finish it tonight. I would sooner have somebody to talk to.', { gap: 0.8 }) },
-    { shot: 'ship', ...say(VEXIS, 'Her ship knows the way. Come back in her place, by yourself, and he lives. Nobody will come after you if you don\'t. You will only know.', { gap: 0.8 }) },
+    { shot: 'ship', ...say(VEXIS, 'Her ship knows the way. Come back in her place, ' + (party ? 'and he lives. Bring whoever is standing next to you, and nobody else.' : 'by yourself, and he lives.') + ' Nobody will come after you if you don\'t. You will only know.', { gap: 0.8 }) },
     { shot: 'two', ...say(KAST, 'He is lying to you.') },
     up ? { shot: 'her', ...say(ILSA, 'He isn\'t. He never has to.', { gap: 1.2 }) } : { shot: 'you', ...say(HERO, 'I don\'t think he is.', { gap: 1.2 }) },
     { shot: 'two', act: 'ask', wait: 'answer', for: 0.4 },
   ]; },
-  then: ({ ilsa, tarn, sera, ...rest }) => { const up = ilsa !== 'struck', KAST = guard(rest); return {
+  then: ({ ilsa, tarn, sera, ...rest }, party) => { const up = ilsa !== 'struck', KAST = guard(rest); return {
     went: [
       { shot: 'you', ...say(HERO, 'I let go of that door once. I\'m not doing it again.', { gap: 0.8 }) },
-      { shot: 'two', ...say(KAST, 'You would be going alone, Knight. I can\'t send anybody after you.') },
+      { shot: 'two', ...say(KAST, 'You would be going ' + (party ? 'without the rest of us' : 'alone') + ', Knight. I can\'t send anybody after you.') },
       { shot: 'you', ...say(HERO, ['I know.', tarn !== 'struck' && 'Tell Tarn that I\'m sorry.', sera !== 'struck' && 'Tell Sera that there was nothing she could have said.', tarn === 'struck' && sera === 'struck' && 'Nobody else has to.'].filter(Boolean).join(' '), { gap: 0.8 }) },
       ...(up ? [{ shot: 'her', ...say(ILSA, 'There\'s somebody called Harl, in the bed by the window. Say that I\'m late.', { gap: 1.4 }) }] : [{ shot: 'low', for: 1.8 }]),
       { shot: 'go', act: 'go', for: 2.2 },

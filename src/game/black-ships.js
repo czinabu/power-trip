@@ -18,14 +18,16 @@ import { floater } from '../fx/floaters.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
 import { animateCivilian } from '../enemies/civilian.js';
 import { makeBeacon, pulseMarker, setObjectiveHud, hostilesAlive } from './objectives.js';
-import { offerWork, takeCall, workHeld } from './handwork.js';
+import { offerWork, takeCall, workHeld, workAny } from './handwork.js';
+import { shareChapter, following } from './chapter-wire.js';
+import { tell as tellAll, onTold } from './story-wire.js';
 import { comms, dropComms, commsBusy, commsSpeaker } from './story.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
 import { inFrame } from './beats.js';
 import { answer } from './choices.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
 import { nineChild, nineEyes, nineHands } from './the-nine.js';
-import { hurtMe, foesIn, shoveMe } from './twists/kit.js';
+import { hurtMe, foesIn, shoveMe, heroes } from './twists/kit.js';
 import { ready, takeFoe, ours, giveFoe, faceTo, closeOn } from './twists/foehand.js';
 import { CUT_SPOTS } from '../data/recuts.js';
 import { NINE } from '../data/the-nine.js';
@@ -40,7 +42,7 @@ const tell = (def) => { ({ WORDS, MEET, AFTER } = told(OWN, KNIGHTS, def.id === 
 let API = { mark: (m) => m, unmark(){}, color: () => 0xffffff, send(){} };
 export function bindShips(api){ API = { ...API, ...api }; }
 const TAG = 'ships', P = CUT_SPOTS.ash, VEXIS = 'DARTH VEXIS', TOVE = 'TOVE', CLERK = 'THE CLERK', SCENES = ['shipsmeet', 'shipsafter'], KINDS = ['shipsroad', 'shipsgate', 'shipsfall'], STILL = 0.0009, _p = new THREE.Vector3(), WHITE = 0xfff2d8, RED = 0xff4a2a;
-const FRESH = () => ({ on: false, st: '', t: 0, i: -1, said: {}, kids: [], who: {}, mark: null, markAt: null, glow: null, door: null, shut: 1, gate: 1, cutters: [], wave: 0, called: false, gapT: 0, burst: 0, aid: '', ship: null, far: [], beam: null, disc: null, lamp: null, spot: { x: 0, z: -36, mode: 'seek', t: 0, len: 3, tx: 0, tz: -36, n: 0, shotT: 0 }, pull: 0, stage: 0, allT: 0, held: false, down: 0, fires: [] });
+const FRESH = () => ({ on: false, st: '', t: 0, i: -1, said: {}, kids: [], who: {}, mark: null, markAt: null, glow: null, door: null, shut: 1, gate: 1, cutters: [], wave: 0, called: false, gapT: 0, burst: 0, aid: '', ship: null, far: [], beam: null, disc: null, lamp: null, spot: { x: 0, z: -36, mode: 'seek', t: 0, len: 3, tx: 0, tz: -36, n: 0, shotT: 0, all: 0, log: [] }, pull: 0, stage: 0, allT: 0, held: false, down: 0, fires: [] });
 let N = FRESH();
 export const shipsState = () => N;
 const say = (lines, o) => comms(lines, { now: true, brisk: true, tag: TAG, ...o });
@@ -69,7 +71,7 @@ const atGate = (now) => { for (const q of N.kids){ const [x, z] = MEET.kids[q.K.
 
 /* ---------- everybody else ---------- */
 function fig(id, name, x, z, yaw){ const F = makeFigure(name, x, z, yaw, { scene: true, empty: true }); if (!F) return null; if (F.target && F.target.saberHand) F.target.saberHand.visible = false; F.g.position.y = floor(x, z); return N.who[id] = F; }
-const dropAll = () => { for (const F of Object.values(N.who)) dropFigure(F); N.who = {}; };
+const dropAll = () => { for (const F of Object.values(N.who)) dropFigure(F); N.who = {}; }, dropWho = (id) => { if (N.who[id]) dropFigure(N.who[id]); delete N.who[id]; };
 function stepFolk(dt){
   const sp = commsSpeaker(); for (const F of Object.values(N.who)){ const g = F.g.position; F.talk = sp === F.name;
     if (F.away){ const dx = F.away[0] - g.x, dz = F.away[1] - g.z, d = Math.hypot(dx, dz), v = Math.min(d, 2.3 * dt); F.walking = d > 0.06; if (F.walking){ g.x += dx / d * v; g.z += dz / d * v; g.y = floor(g.x, g.z); F.g.rotation.y = turn(F.g.rotation.y, Math.atan2(dx, dz), dt * 6); } else F.away = null; }
@@ -96,12 +98,22 @@ function sky(dt){ const come = N.sky || 0; N.far.forEach((m, k) => { m.visible =
 function place(i){
   brood(); sets(); dropAll(); lamp(); N.sky = i ? 4 : 0; N.shut = i ? 1 : 0; stones(i === 0); if (i === 0) atGate(true); else for (const q of N.kids) inside(q, true); if (i === 2) hail();
 }
+const share = shareChapter('ships', { N: () => N, keys: ['st', 'shut', 'gate', 'pull', 'stage', 'held', 'sawing'], fig: (id, name, x, z, yaw) => fig(id, name, x, z, yaw), drop: dropWho,
+  out: () => [N.sky || 0, shared.ash.stones.map(q => q.up ? 1 : 0), N.down ? 1 : 0, N.spot.x, N.spot.z, N.spot.mode, N.spot.log, N.disc && N.disc.visible ? 1 : 0],
+  into([sky, up, down, x, z, mode, log, on], _, first){
+    const S = N.spot; if (sky > (N.sky || 0)) N.sky = Math.max(0.01, sky); up.forEach((u, k) => { if (!!u !== shared.ash.stones[k].up) stones(!!u, k); }); if (down && !N.down) N.down = 0.01;
+    if (first || !S.seen && S.seen !== 0){ S.x = x; S.z = z; } S.tx = x; S.tz = z; S.mode = mode; S.on = !!on; for (const [n, sx, sz] of log) if (n > (S.seen || 0)){ if (!first && N.ship) shot(sx, sz); S.seen = n; } if (S.seen == null) S.seen = 0; } });
+// a guest's screen: the ship, its light and the pull on it, as the host has them
+function guestShips(dt){
+  if (N.i !== 2) return; if (!N.ship) hail(); hover(dt); const S = N.spot, k = Math.min(1, dt * 8); S.x += (S.tx - S.x) * k; S.z += (S.tz - S.z) * k;
+  if (N.down){ dark(); player.touch = null; handsDown(dt); return; } if (S.on) lightAt(S.mode === 'see' || S.mode === 'fire', N.stage >= 3); else dark(); handsUp(dt); strain(dt);
+}
 export function updateShips(dt, def, i){
   if (!def || (def.tells || def.id) !== SHIPS_ID || !shared.ash) return; if (!N.on){ N.on = true; tell(def); } if (N.i !== i){ const was = N.i; N.i = i; if (was < 0 || i !== was + 1) place(i); }
   if (N.glow) N.glow.intensity = 9 * (0.94 + 0.06 * Math.sin(G.gt * 8.7) * Math.sin(G.gt * 4.3));
   for (const s of shared.ash.stones) if (!s.up && s.g.position.y > -1.6) s.g.position.y = Math.max(-1.6, s.g.position.y - dt * 1.5);
-  if (!(dt > 0)) return; for (const q of N.kids) stepKid(q, dt); stepFolk(dt); sky(dt);
-  const open = N.st === 'scene' && N.i === 2 || N.kids.some(q => q.m.visible) ? 1 : 0; N.shut += ((open ? 0 : 1) - N.shut) * Math.min(1, dt * 3); for (const l of N.leaves){ l.position.x = l.userData.s * (1.12 + 2.2 * (1 - N.shut)); l.position.z = Math.sin(G.gt * 47) * 0.02 * N.cutters.filter(c => c.at).length; }
+  if (!(dt > 0)) return; share(dt, def, i); if (following() && inHand() !== 'shipsmeet') guestShips(inHand() ? 0 : dt); for (const q of N.kids) stepKid(q, dt); stepFolk(dt); sky(dt);
+  const open = N.st === 'scene' && N.i === 2 || N.kids.some(q => q.m.visible) ? 1 : 0; N.shut += ((open ? 0 : 1) - N.shut) * Math.min(1, dt * 3); for (const l of N.leaves){ l.position.x = l.userData.s * (1.12 + 2.2 * (1 - N.shut)); l.position.z = Math.sin(G.gt * 47) * 0.02 * (N.sawing = following() ? N.sawing || 0 : N.cutters.filter(c => c.at).length); }
   const bad = N.i === 1 && N.gate < 1; N.seam.visible = N.shut > 0.96; N.seam.scale.x = 1 + (1 - N.gate) * 4; N.seam.material.color.setHex(N.gate < 0.4 ? RED : bad ? 0xff9a4a : 0xffc070);
 }
 const kind = (o) => ({ music: () => ({ urgency: 0.2, danger: false, focus: true }), ...o });
@@ -129,6 +141,8 @@ export const ROADSIDE_KIND = kind({
 });
 
 /* ---------- the gate ---------- */
+const tended = () => { if (player.hp > 0 && !player.downed) player.hp = Math.min(100, player.hp + 45); };   // (whoever is at the gate has their hands seen to)
+onTold('ships:aid', () => { if (N.on) tended(); });
 const GATE = HOLD.gate, near = (e) => Math.hypot(e.group.position.x - GATE[0], e.group.position.z - GATE[1]);
 // two at a time leave you and go for it. A blow takes one off it, and then it wants you
 function cutters(dt){
@@ -149,7 +163,7 @@ export const GATEHOLD_KIND = kind({
     N.t += dt; if (N.st === 'over') return true; const W = HOLD.waves, up = hostilesAlive() + G.spawnQueue.length, on = cutters(dt);
     N.gate = Math.max(0, Math.min(1, N.gate + (on ? -HOLD.cut * on : HOLD.mend) * dt)); if (on && N.gate < 0.7) once('cut', WORDS.cut); if (N.gate <= 0) burst(); if (home() && N.wave === 2 && up && !commsBusy()) once('tove', WORDS.tove);
     if (N.aid === 'ask' && !up){ const at = [GATE[0], GATE[1] + 0.6], q = of('dov'); if (!q.m.visible) show(q, INSIDE[0], INSIDE[1] + 0.6, 0), go(q, at[0] + 0.5, at[1] - 1.1, 0); setMark(at); pulseMarker(N.mark, dt, G.gt); setObjectiveHud({ title: HUD.hands, status: '', frac: null }); offerWork({ id: 'dovaid', x: at[0], z: at[1], r: 2.4, kind: 'call', what: 'holdstill' }); N.aidT = (N.aidT || 0) + dt;
-      if (takeCall('dovaid')){ player.hp = Math.min(100, player.hp + 45); say(WORDS.aid[way()]); sfx(520, 0.3, 'sine', 0.04, 780); N.aidT = 99; } if (N.aidT > 14){ N.aid = 'done'; setMark(null); inside(q); N.gapT = 3; } return false; }
+      if (takeCall('dovaid')){ tended(); tellAll('ships:aid', 1); say(WORDS.aid[way()]); sfx(520, 0.3, 'sine', 0.04, 780); N.aidT = 99; } if (N.aidT > 14){ N.aid = 'done'; setMark(null); inside(q); N.gapT = 3; } return false; }
     N.gapT -= dt; setObjectiveHud({ title: HUD.gate, status: on ? HUD.cut : up ? HUD.held : HUD.next, frac: N.gate, warn: on > 0 });
     if (N.wave >= W.length){ if (up || N.gapT > -1) return false; if (once('over', WORDS.over)){ N.t = 0; return false; } return N.t > 1 && !commsBusy() && player.grounded; }
     if (up > HOLD.left || N.gapT > 0) return false; const w = W[N.wave]; if (!N.called){ N.called = true; N.gapT = HOLD.lead; say([w.call, ...(w.more || [])]); return false; }
@@ -177,31 +191,43 @@ function hover(dt){
   if (N.down){ N.down += dt; const f = N.down; m.position.y = Math.max(0.2, m.position.y - f * 11 * dt); m.position.z += (WRECK.z - m.position.z) * dt * 1.6; m.rotation.z += (0.22 - m.rotation.z) * dt * 1.6; m.rotation.x += (0.16 - m.rotation.x) * dt; if (m.position.y < 1.4 && !N.crash){ N.crash = 0.01; G.shake = 1; flashLight(0xff8a40, 40, 60, V3(x, 6, z), 1.4); SFX.heavy(V3(x, 1, z)); sfx(44, 2.4, 'sawtooth', 0.12, 22); for (let n = 0; n < 16; n++) sparks(V3(x + (n - 8) * 2.4, 1, WRECK.z + (Math.random() - 0.5) * 8), 0xff8a30, 12, 14, { life: 1.6, size: 0.35 }); if (N.blaze = holdPoolLight(0xff8038, 0, 30)) N.blaze.position.set(x - 2, 5, WRECK.z - 7); fires(); } if (N.blaze) N.blaze.intensity = 26 * (0.85 + 0.15 * Math.sin(G.gt * 13) * Math.sin(G.gt * 5.1)); if (N.crash && Math.random() < dt * 14) sparks(V3(x + (Math.random() - 0.5) * 22, 1 + Math.random() * 5, WRECK.z - 2), Math.random() < 0.5 ? 0xff8a30 : 0x584a5e, 3, 4, { life: 1.4, size: 0.3 }); return; }
   const F = m.userData.from; m.position.set(F.x + (x + sway - F.x) * k, F.y + (heightNow() - F.y) * k, F.z + (z - F.z) * k); const shake = N.held ? 0.03 + 0.05 * N.pull : 0.01; m.rotation.z = Math.sin(G.gt * 1.1) * 0.03 + Math.sin(G.gt * 23) * shake * 0.4 + N.pull * 0.12; m.rotation.x = -N.pull * 0.1 + Math.sin(G.gt * 19) * shake * 0.3;
 }
+// one shot of its guns. Each screen judges its own hero by it
+function shot(x, z){
+  const L = FALL.light, h = playerPos(), y = floor(x, z), from = N.ship.position; for (let k = 0; k < 7; k++) sparks(V3(from.x + (x - from.x) * k / 7, from.y + (y - from.y) * k / 7, from.z + (z - from.z) * k / 7), RED, 1, 1, { life: 0.12, size: 0.5 }); sparks(V3(x, y + 0.2, z), 0xffa050, 9, 8, { life: 0.5, size: 0.22 }); SFX.heavy(V3(x, y, z)); flashLight(RED, 9, 9, V3(x, y + 1, z), 0.12); G.shake = Math.max(G.shake, 0.18); if (Math.hypot(h.x - x, h.z - z) < L.hurtR && h.y < y + 1.6){ hurtMe(L.dmg, x, z); shoveMe(3, x, z, 1.5); }
+}
 // its light: it wanders the yard, finds you, looks at you for a breath, and fires where you were. Then it has to find you again
 function search(dt){
-  const S = N.spot, L = FALL.light, h = playerPos(), hot = S.mode === 'see' || S.mode === 'fire'; S.t += dt;
+  const S = N.spot, L = FALL.light, H = heroes().map(q => q.pos), h = H.length ? H.reduce((a, b) => Math.hypot(b.x - S.x, b.z - S.z) < Math.hypot(a.x - S.x, a.z - S.z) ? b : a) : playerPos(), hot = S.mode === 'see' || S.mode === 'fire'; S.t += dt;
   const all = N.stage >= 3; if (all){ S.tx = FALL.spot[0]; S.tz = FALL.spot[1] - 1.6; } else if (S.mode === 'seek'){ if (S.t > S.len){ S.tx = h.x; S.tz = h.z; } if (S.t > S.len && Math.hypot(S.x - h.x, S.z - h.z) < L.r * 0.7){ S.mode = 'see'; S.t = 0; once('seen', WORDS.seen); sfx(740, 0.3, 'square', 0.03, 740); } }
   if (S.mode === 'see'){ if (Math.hypot(S.x - h.x, S.z - h.z) > L.r + 1.2) { S.mode = 'blind'; S.t = 0; } else if (S.t > L.see){ S.mode = 'fire'; S.t = 0; S.n = 0; S.shotT = 0; S.at = [S.x, S.z]; } }
-  if (S.mode === 'fire'){ S.shotT -= dt; if (S.shotT <= 0 && S.n < L.burst){ S.n++; S.shotT = L.every; const x = S.at[0] + (Math.random() - 0.5) * 2.4, z = S.at[1] + (Math.random() - 0.5) * 2.4, y = floor(x, z), from = N.ship.position; for (let k = 0; k < 7; k++) sparks(V3(from.x + (x - from.x) * k / 7, from.y + (y - from.y) * k / 7, from.z + (z - from.z) * k / 7), RED, 1, 1, { life: 0.12, size: 0.5 }); sparks(V3(x, y + 0.2, z), 0xffa050, 9, 8, { life: 0.5, size: 0.22 }); SFX.heavy(V3(x, y, z)); flashLight(RED, 9, 9, V3(x, y + 1, z), 0.12); G.shake = Math.max(G.shake, 0.18); if (Math.hypot(h.x - x, h.z - z) < L.hurtR && h.y < y + 1.6){ hurtMe(L.dmg, x, z); shoveMe(3, x, z, 1.5); } } if (S.n >= L.burst && S.shotT <= -0.2){ S.mode = 'blind'; S.t = 0; } }
+  if (S.mode === 'fire'){ S.shotT -= dt; if (S.shotT <= 0 && S.n < L.burst){ S.n++; S.shotT = L.every; const x = S.at[0] + (Math.random() - 0.5) * 2.4, z = S.at[1] + (Math.random() - 0.5) * 2.4; S.log = [...S.log.slice(-5), [++S.all, x, z]]; shot(x, z); } if (S.n >= L.burst && S.shotT <= -0.2){ S.mode = 'blind'; S.t = 0; } }
   if (S.mode === 'blind' && S.t > 0.1){ if (!S.away){ const a = Math.random() * Math.PI * 2; S.away = true; S.tx = FALL.spot[0] + Math.sin(a) * 11; S.tz = Math.min(-35, FALL.spot[1] + Math.cos(a) * 5); } if (S.t > L.blind){ S.away = false; S.mode = 'seek'; S.t = 0; S.len = L.seek[0] + Math.random() * (L.seek[1] - L.seek[0]); S.tx = h.x + (Math.random() - 0.5) * 9; S.tz = h.z + (Math.random() - 0.5) * 5; } }
   const v = (S.mode === 'fire' ? 0 : S.mode === 'see' ? 0.55 : S.mode === 'blind' ? 2 : 1) * L.speed * dt, dx = S.tx - S.x, dz = S.tz - S.z, d = Math.hypot(dx, dz); if (S.mode === 'see'){ S.tx = h.x; S.tz = h.z; } if (d > 0.01){ const m = Math.min(d, v); S.x += dx / d * m; S.z += dz / d * m; }
+  lightAt(hot, all);
+}
+function lightAt(hot, all){
+  const S = N.spot, L = FALL.light;
   const from = N.ship.position, y = floor(S.x, S.z) + 0.08, up = _p.set(from.x - S.x, from.y - y, from.z - S.z), len = up.length(), r = all ? L.r * 2 : L.r; N.disc.visible = N.beam.visible = true; N.disc.position.set(S.x, y, S.z); N.disc.scale.setScalar(r); N.beam.position.set(S.x + up.x / 2, y + up.y / 2, S.z + up.z / 2); N.beam.scale.set(r, len, r); N.beam.quaternion.setFromUnitVectors(UP, up.normalize());
   const c = hot || all ? 0xff6a4a : WHITE; N.disc.material.color.setHex(c); N.beam.material.color.setHex(c); if (!N.lamp) N.lamp = holdPoolLight(WHITE, 0, 14); if (N.lamp){ N.lamp.position.set(S.x, y + 4, S.z); N.lamp.intensity = 14; N.lamp.color.setHex(c); }
 }
 const UP = new THREE.Vector3(0, 1, 0);
 const dark = () => { if (N.disc) N.disc.visible = N.beam.visible = false; if (N.lamp) releasePoolLight(N.lamp); N.lamp = null; };
 function come(k){ const ids = FALL.out[k]; if (!ids) return; ids.forEach((id, n) => { const q = of(id), at = FALL.stand[k * 3 + n]; show(q, INSIDE[0] + (n - 1) * 0.9, INSIDE[1] + 0.8, 0); go(q, at[0], at[1], 0); q.hands = true; }); say(WORDS.out[k]); }
+const handsUp = (dt) => { for (const q of N.kids) if (q.hands && !q.to){ q.up = Math.max(0, Math.min(1, q.up + dt * 2)); q.yaw = Math.atan2(N.ship.position.x - q.m.position.x, N.ship.position.z - q.m.position.z); } }, handsDown = (dt) => { for (const q of N.kids) if (q.up) q.up = Math.max(0, q.up - dt * 0.7); };
+function strain(dt){
+  player.touch = workHeld('pullship') ? { at: V3(0, playerPos().y + 2.5, playerPos().z + 0.6), look: N.ship.position, lean: -0.1, elbow: 0.5 } : null;
+  if (N.held){ G.shake = Math.max(G.shake, 0.05 + 0.08 * N.pull); if (Math.random() < dt * 8) sparks(V3(N.ship.position.x + (Math.random() - 0.5) * 22, N.ship.position.y - 2, N.ship.position.z + (Math.random() - 0.5) * 6), 0xff9a50, 3, 4, { life: 0.9, size: 0.25 }); if ((N.hum = (N.hum || 0) - dt) <= 0){ N.hum = 0.5; sfx(50 + N.pull * 30, 0.6, 'sine', 0.05, 44); } }
+}
 export const FALL_KIND = kind({
   cue: 'battle', music: () => ({ urgency: 0.55 + 0.4 * N.pull, danger: true, focus: false }),
   begin(o, s){ s.on = true; N.st = 'ship'; N.t = 0; N.pull = 0; N.stage = 0; N.allT = 0; if (!N.ship) hail(); say(WORDS.ship); },
   update(o, s, dt){
     N.t += dt; if (N.st === 'over') return true; hover(dt); if (inHand()) return false; if (N.st === 'scene'){ if (N.t > 0.4) N.st = 'over'; return false; }
-    if (N.down){ dark(); setObjectiveHud(null); player.touch = null; for (const q of N.kids) if (q.up) q.up = Math.max(0, q.up - dt * 0.7); if (N.down > 4.6 && player.grounded) staged('shipsafter'); return false; }
+    if (N.down){ dark(); setObjectiveHud(null); player.touch = null; handsDown(dt); if (N.down > 4.6 && player.grounded) staged('shipsafter'); return false; }
     if (N.come < 0.95 || N.t < 3){ setObjectiveHud({ title: o.title, status: '', frac: 0 }); setMark(FALL.spot); return false; } search(dt); if (N.mark) pulseMarker(N.mark, dt, G.gt);
-    const all = N.stage >= 3, hot = N.spot.mode === 'see' || N.spot.mode === 'fire'; setMark(FALL.spot); offerWork({ id: 'pullship', x: FALL.spot[0], z: FALL.spot[1], r: FALL.r, kind: 'hold', what: 'pullship', time: 999 }); const held = N.held = workHeld('pullship');
-    for (const q of N.kids) if (q.hands && !q.to){ q.up = Math.max(0, Math.min(1, q.up + dt * 2)); q.yaw = Math.atan2(N.ship.position.x - q.m.position.x, N.ship.position.z - q.m.position.z); }
-    player.touch = held ? { at: V3(0, playerPos().y + 2.5, playerPos().z + 0.6), look: N.ship.position, lean: -0.1, elbow: 0.5 } : null;
-    if (held){ G.shake = Math.max(G.shake, 0.05 + 0.08 * N.pull); if (Math.random() < dt * 8) sparks(V3(N.ship.position.x + (Math.random() - 0.5) * 22, N.ship.position.y - 2, N.ship.position.z + (Math.random() - 0.5) * 6), 0xff9a50, 3, 4, { life: 0.9, size: 0.25 }); if ((N.hum = (N.hum || 0) - dt) <= 0){ N.hum = 0.5; sfx(50 + N.pull * 30, 0.6, 'sine', 0.05, 44); } }
+    const all = N.stage >= 3, hot = N.spot.mode === 'see' || N.spot.mode === 'fire'; setMark(FALL.spot); offerWork({ id: 'pullship', x: FALL.spot[0], z: FALL.spot[1], r: FALL.r, kind: 'hold', what: 'pullship', time: 999 }); const held = N.held = workAny('pullship');
+    handsUp(dt);
+    strain(dt);
     if (all){ N.allT = Math.max(0, Math.min(FALL.all, N.allT + (held ? dt : -dt * 0.5))); setObjectiveHud({ title: HUD.pull, status: HUD.all, frac: 0.75 + 0.25 * N.allT / FALL.all, warn: !held }); N.pull = 0.75 + 0.25 * N.allT / FALL.all; if (N.allT >= FALL.all){ N.down = 0.01; setMark(null); } return false; }
     N.pull = Math.max(N.stage * 0.25, Math.min(1, N.pull + (held ? FALL.pull * (1 + 0.35 * N.stage) : -FALL.sag) * dt)); setObjectiveHud({ title: HUD.pull, status: hot ? HUD.light : HUD.dark, frac: N.pull, warn: hot });
     if (N.pull >= (N.stage + 1) * 0.25){ come(N.stage); N.stage++; }

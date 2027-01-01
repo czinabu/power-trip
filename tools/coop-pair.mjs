@@ -11,13 +11,20 @@ import { launchSimBrowser } from './sim-browser.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), poll = { timeout: 120000, polling: 200 };
 export const need = (ok, why) => { if (!ok) throw new Error(why); };
-export async function coopPair({ port, missions = [], errors = [], install, campaign = null, hero = 'jedi' }){   // campaign: whose story it is (the host's hero) · hero: the guest's
+export async function coopPair({ port, missions = [], errors = [], install, campaign = null, hero = 'jedi', speed = 1 }){   // campaign: whose story it is (the host's hero) · hero: the guest's · speed: how many of the game's frames go by for each of the page's, its clock and timers with them
   const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=' + port;
   const server = PeerServer({ port, host: '127.0.0.1', path: '/' }), browser = await launchSimBrowser(), pair = { host: null, guest: null, errors };
-  async function open(name){
+  async function open(name, save){   // (save: what its autosave slot holds as the game starts)
     const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
+    if (save) await page.addInitScript((d) => { try { localStorage.setItem('sw_save_auto', d); } catch(e){} }, save);
     page.on('pageerror', e => errors.push(name + ': ' + (e.stack || e.message)));
     page.on('console', m => { if (m.type() === 'error') errors.push(name + ': ' + m.text()); });
+    if (speed > 1) await page.addInitScript((K) => {
+      const now = performance.now.bind(performance), later = window.setTimeout.bind(window), often = window.setInterval.bind(window), raf = window.requestAnimationFrame.bind(window); let list = [], at = 0, asked = false;
+      performance.now = () => now() * K; window.setTimeout = (fn, ms = 0, ...a) => later(fn, ms / K, ...a); window.setInterval = (fn, ms = 0, ...a) => often(fn, Math.max(4, ms / K), ...a);
+      const ask = () => { if (!asked){ asked = true; raf(turn); } }, turn = () => { asked = true; const from = at || now() * K, to = at = now() * K; for (let k = 1; k <= K; k++){ const l = list; list = []; for (const cb of l) cb(from + (to - from) * k / K); } asked = false; if (list.length) ask(); };
+      window.requestAnimationFrame = (cb) => { list.push(cb); ask(); return list.length; };
+    }, speed);
     await page.addInitScript((missions) => {
       try {
         localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1');
@@ -63,20 +70,20 @@ export async function coopPair({ port, missions = [], errors = [], install, camp
     throw new Error(what + ' never happened · host ' + JSON.stringify(await pair.host.evaluate(info)) + (pair.guest ? ' · guest ' + JSON.stringify(await pair.guest.evaluate(info)) : ''));
   };
   pair.each = (page, fn) => page.evaluate(`C.each = ${fn || null}`);
-  async function meet(){
-    const [h, g] = await Promise.all([open('host'), open('guest')]); pair.host = h; pair.guest = null;
+  async function meet(save){   // (save: the host goes on with this run of Six's, from the menu, instead of starting a story)
+    const [h, g] = await Promise.all([open('host', save), open('guest')]); pair.host = h; pair.guest = null;
     await h.evaluate(() => document.getElementById('mode-coop').click()); await h.click('#coophost');
     await h.waitForFunction(() => document.querySelector('#coopstatus .code'), null, poll);
     const code = await h.evaluate(() => document.querySelector('#coopstatus .code').textContent);
     await g.evaluate(() => document.getElementById('mode-coop').click()); await g.fill('#coopcode', code); await g.click('#coopjoin');
     for (const p of [h, g]) await p.waitForFunction(() => /Connected/.test(document.getElementById('coopstatus').textContent), null, poll);
-    await h.click('#coopclose'); await h.$eval('#hero-' + (campaign || 'jedi'), el => el.click()); await h.$eval(campaign ? '#mode-campaign' : '#mode-mission', el => el.click()); if (!campaign) await h.evaluate(() => document.getElementById('msn-refuge').click());
-    await toPlay(h); if (campaign) await h.evaluate(() => { GAME.startChapter(1); });
+    await h.click('#coopclose'); await h.$eval('#hero-' + (save ? 'six' : campaign || 'jedi'), el => el.click()); await h.$eval(campaign ? '#mode-campaign' : '#mode-mission', el => el.click()); if (!campaign) await h.evaluate(() => document.getElementById('msn-refuge').click());
+    await toPlay(h); if (campaign && !save) await h.evaluate(() => { GAME.startChapter(1); });
     await g.waitForFunction(() => document.getElementById('coopjoinrun').style.display !== 'none', null, poll);
     await g.click('#coopclose'); await g.$eval('#hero-' + hero, el => el.click()); await g.evaluate(() => document.getElementById('mode-coop').click()); await g.click('#coopjoinrun');
     await toPlay(g); pair.guest = g; await pair.until(g, () => GAME.G.coopGuest && (GAME.missionState().def || !GAME.G.mission), 30, 'the guest joining');
   }
-  pair.meet = meet;
+  pair.meet = meet; pair.open = open;
   // objective `i` of a mission, the guest brought into it the way a dropped link is mended (net/foes.js)
   pair.start = async (id, i, [a, b]) => {
     if (!pair.host || !pair.guest) await meet();
@@ -89,12 +96,12 @@ export async function coopPair({ port, missions = [], errors = [], install, camp
     await pair.until(host, () => GAME.partnerInfo().here, 10, 'the guest being there on the host\'s screen');
   };
   // a chapter of the story with both of them in it, as far as objective `i` (-1: its last), what has been chosen by then, and what
-  // the host has or hasn't got (kit: G.unlocked)
-  pair.chapter = async (id, i = 0, story = {}, kit = {}) => {
+  // the host has or hasn't got (kit: G.unlocked). six: the host is Six, in Six's own story
+  pair.chapter = async (id, i = 0, story = {}, kit = {}, six = false) => {
     if (!pair.host || !pair.guest) await meet();
     const { host, guest } = pair;
     for (const p of [host, guest]) await p.evaluate(() => { C.up(); C.each = null; C.tough = true; C.leave = false; });
-    const n = await host.evaluate(([id, story, kit]) => { GAME.G.story = { ...story }; const n = GAME.chapters().findIndex(c => c.id === id); GAME.startChapter(n); Object.assign(GAME.G.unlocked, kit); return n; }, [id, story, kit]);
+    const n = await host.evaluate(([id, story, kit, six]) => { if (six) GAME.six.who(); else if (GAME.G.storyHero === 'six') GAME.G.storyHero = null; GAME.G.story = { ...story }; const n = GAME.chapters().findIndex(c => c.id === id); GAME.startChapter(n); Object.assign(GAME.G.unlocked, kit); return n; }, [id, story, kit, six]);
     // (somebody can still have the last chapter's upgrade page up: here nobody waits for them)
     for (const [p, w] of [[host, 'host'], [guest, 'guest']]) await pair.until(p, `(() => { const t = document.getElementById('skilltree'), b = document.getElementById('continueBtn'); if (t.style.display === 'flex') b.click(); return GAME.G.chapter === ${n} && !GAME.G.cardUp && !GAME.G.skillSelect && !GAME.G.cutscene && (!GAME.G.mission || !!GAME.missionState().o); })()`, 45, 'the ' + w + ' in ' + id);
     await pair.until(host, `(() => { const M = GAME.missionState(); if (!GAME.G.mission) return true; const n = M.def.objectives.length; if (M.i === (${i} < 0 ? n + ${i} : ${i})) return !!M.o && !!M.s && Object.keys(M.s).length > 0;

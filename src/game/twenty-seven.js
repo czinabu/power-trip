@@ -13,7 +13,8 @@ import { groundAt } from '../world/collision.js';
 import { holdPoolLight, releasePoolLight } from '../fx/lights.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
 import { makeBeacon, pulseMarker, setObjectiveHud } from './objectives.js';
-import { offerWork, takeCall, workHeld } from './handwork.js';
+import { offerWork, takeCall, workHeld, workAny } from './handwork.js';
+import { shareChapter, following } from './chapter-wire.js';
 import { comms, dropComms, commsBusy, commsSpeaker } from './story.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
 import { inFrame } from './beats.js';
@@ -54,6 +55,8 @@ const post = () => { if (!AFTER.post) return; const [x, z, y] = AFTER.post, F = 
 
 /* ---------- every frame of the mission ---------- */
 function place(i){ const S = shared.nights; dropAll(); if (!i && six(ASK)) N.who.six.face = 0; N.want = i ? 1 : 0; N.lit = N.want; N.n = i ? 27 : 0; S.chalk.set(N.n); if (i) setMark(null); }
+const dropWho = (id) => { if (N.who[id]) dropFigure(N.who[id]); delete N.who[id]; };
+const share = shareChapter('nights', { N: () => N, keys: ['st', 'want', 'n', 'k'], fig: (id, name, x, z, yaw) => fig(id, name, x, z, yaw), drop: dropWho, into: () => shared.nights.chalk.set(N.n) });
 export function updateNights(dt, def, i){
   const S = shared.nights; if (!def || (def.tells || def.id) !== NIGHTS_ID || !S) return;
   if (!N.on){ N.on = true; tell(def); N.lamp = holdPoolLight(0xffb060, 0, 17); N.wall = holdPoolLight(0xffc088, 0, 11); S.dark = 0; S.answer = answered; }
@@ -62,12 +65,14 @@ export function updateNights(dt, def, i){
   if (N.lamp){ N.lamp.position.set(x, 1.3, z); N.lamp.intensity = (17 + 12 * (S.dark || 0)) * k; }
   // (what it throws on the wall is a light of its own: the real one is on the floor and nine metres off)
   if (N.wall){ N.wall.position.set(wx + 1.4, 2.6, wz - 3.4); N.wall.intensity = (4 + 9 * k) * (1 - (S.dark || 0)); }
-  stepFolk(dt);
+  share(dt, def, i); if (following() && !inHand() && i === 0){ if (N.st === 'chalk' && workHeld('nchalk' + N.k)) chalkHand(); else player.touch = null; } stepFolk(dt);
 }
 const kind = (o) => ({ cue: 'calm', music: () => ({ urgency: 0.15, danger: false, focus: true }), ...o });
 function staged(id){ setMark(null); setObjectiveHud(null); dropComms(TAG); N.st = 'scene'; N.t = 0; if (!playInHand(id)) N.t = 1; }
 
 /* ---------- the lamp, and the chalk ---------- */
+// your hand where the chalk has got to
+function chalkHand(){ const [wx, wz] = shared.nights.at.wall, col = Math.floor(N.n / 5) % 5, q = V3(wx + 1.75 - col * 0.72 - (N.n % 5) * 0.12, 2.95 - Math.floor(N.n / 25) * 0.8 - (N.n % 1) * 0.45, wz - 0.05); player.touch = { at: q, look: q, lean: -0.05, elbow: 0.6 }; const p = playerPos(); player.faceYaw = Math.atan2(wx - p.x, wz - p.z); }
 export const NIGHTMARKS_KIND = kind({
   begin(o, s){ s.on = true; N.st = 'lamp'; N.t = 0; N.k = 0; atEase(); },
   update(o, s, dt){
@@ -75,14 +80,14 @@ export const NIGHTMARKS_KIND = kind({
     if (N.mark) pulseMarker(N.mark, dt, G.gt); const S = shared.nights;
     if (N.st === 'lamp'){
       if (N.t > 0.7 && !N.said.start){ N.said.start = true; say(WORDS.start); } const at = S.at.lamp; setMark(at); setObjectiveHud({ title: HUD.lamp, status: '', frac: null }); offerWork({ id: 'nlamp', x: at[0], z: at[1], r: 2.2, kind: 'hold', what: 'lightlamp', time: 1.5 });
-      const held = workHeld('nlamp'); N.want = held ? 0.08 + 0.12 * Math.max(0, Math.sin(N.t * 23)) : 0; player.touch = held ? { at: V3(at[0], 0.6, at[1]), look: V3(at[0], 0.4, at[1]), lean: 0.4, elbow: 0.4 } : null;
+      const mine = workHeld('nlamp'), held = workAny('nlamp'); N.want = held ? 0.08 + 0.12 * Math.max(0, Math.sin(N.t * 23)) : 0; player.touch = mine ? { at: V3(at[0], 0.6, at[1]), look: V3(at[0], 0.4, at[1]), lean: 0.4, elbow: 0.4 } : null;
       if (takeCall('nlamp')){ N.want = 1; sfx(900, 0.09, 'triangle', 0.03, 1400); sfx(140, 0.5, 'sine', 0.03, 180); say(WORDS.lamp); player.touch = null; N.st = 'chalk'; N.t = 0; } return false;
     }
     // hold F by the wall, and your hand goes along it
     const C = CHALK, to = C.goes[N.k]; if (to == null){ if (N.t > 0.9 && !commsBusy()) staged('nightsask'); return false; } const from = N.k ? C.goes[N.k - 1] : 0;
     if (far(C.at) < 3 && bladeLit()) atEase(); setMark(C.at); setObjectiveHud({ title: HUD.chalk, status: Math.floor(N.n) ? Math.floor(N.n) + '' : '', frac: N.n / 27 });
-    const id = 'nchalk' + N.k, busy = commsBusy() && N.k > 0; if (busy){ player.touch = null; return false; } offerWork({ id, x: C.at[0], z: C.at[1], r: C.r, kind: 'hold', what: 'drawmarks', time: C.time, trouble: false }); const held = workHeld(id), [wx, wz] = S.at.wall;
-    if (held){ N.held = Math.min(1, (N.held || 0) + dt / C.time); N.n = from + (to - from) * N.held; S.chalk.set(N.n); const col = Math.floor(N.n / 5) % 5, q = V3(wx + 1.75 - col * 0.72 - (N.n % 5) * 0.12, 2.95 - Math.floor(N.n / 25) * 0.8 - (N.n % 1) * 0.45, wz - 0.05); player.touch = { at: q, look: q, lean: -0.05, elbow: 0.6 }; const p = playerPos(); player.faceYaw = Math.atan2(wx - p.x, wz - p.z);
+    const id = 'nchalk' + N.k, busy = commsBusy() && N.k > 0; if (busy){ player.touch = null; return false; } offerWork({ id, x: C.at[0], z: C.at[1], r: C.r, kind: 'hold', what: 'drawmarks', time: C.time, trouble: false }); const held = workAny(id);
+    if (held){ N.held = Math.min(1, (N.held || 0) + dt / C.time); N.n = from + (to - from) * N.held; S.chalk.set(N.n); if (workHeld(id)) chalkHand(); else player.touch = null;
       if (Math.floor(N.n * 2) !== N.tick){ N.tick = Math.floor(N.n * 2); sfx(1500 + (N.tick % 5) * 70, 0.05, 'triangle', 0.025, 900); } }
     else { player.touch = null; if (N.held){ N.held = 0; N.n = from; S.chalk.set(from); } }
     if (takeCall(id)){ player.touch = null; N.n = to; N.held = 0; S.chalk.set(to); say(WORDS.marks[N.k]); N.k++; N.t = 0; } return false;

@@ -2419,6 +2419,7 @@ function updateMissionGuest(dt){
   updateSnatch(dt, true);
   updateTrooperStory(dt, M.def, Math.max(0, M.i), !!M.o, true);
   updateAfterYou(dt, M.def, Math.max(0, M.i)); updateOpenDoor(dt, M.def, Math.max(0, M.i)); updateFerry(dt, M.def, Math.max(0, M.i));
+  { const i = Math.max(0, M.i); updateKnightRoad(M.def); updateStays(dt, M.def, i); updateShips(dt, M.def, i); updateNights(dt, M.def, i); updateRoad(dt, M.def, i); updateChair(dt, M.def, i); updateLastLamp(dt, M.def); updateDoorSix(dt, M.def, i); updateCrossed(dt, M.def, i); updateEnds(dt, M.def); updateJedhaSix(dt, M.def, i); }   // (Crossed Out from chapter 12, and the Knight's road: game/chapter-wire.js)
   updateWarship(dt, M.def, Math.max(0, M.i), null, !!M.o); updateKnighting(dt, M.def, Math.max(0, M.i), true);
   updateReturns(dt, M.def, Math.max(0, M.i), !!M.o, true);
   updateTrail(dt, true);

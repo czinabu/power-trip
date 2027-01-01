@@ -16,7 +16,7 @@ export const NIGHTS = 'Nineteen';
 /* THE LAST CHAIN. Its frame: under the steps of the throne, +z on toward it */
 export const FREED = {
   hud: 'GO TO MASTER VAEL',
-  at: { x: 0, y: 0, z: -13, yaw: Math.PI }, near: 4, you: [0, null, 0, 0], party: [], out: [0, -1.4, 0], gap: 0.6,
+  at: { x: 0, y: 0, z: -13, yaw: Math.PI }, near: 4, you: [0, null, 0, 0], party: [[1.6, null, -3.2], [4, null, -0.4], [4.4, null, 1.6]], out: [0, -1.4, 0], gap: 0.6,
   who: { vael: [VAEL, 0.35, 2.0, Math.PI, false], knight: [KNIGHT, -1.75, 1.5, 2.2], ilsa: [ILSA, 2.3, 0.7, -1.9] },
   shots: {
     wide: { from: [3.8, 2.1, -3.0], to: [0, 1.7, 1.2], fov: 50, push: 0.07 },
@@ -49,7 +49,7 @@ export const FREED = {
 const red = (S) => S.blade !== 'white';
 export const COUNTED = {
   hud: 'GO TO THE GATE',
-  at: { x: 0, y: 0, z: 11, yaw: 0 }, near: 4, you: [0, null, 0, 0], party: [], out: [0, -1.2, Math.PI], gap: 0.6, kids: {
+  at: { x: 0, y: 0, z: 11, yaw: 0 }, near: 4, you: [0, null, 0, 0], party: [[-4.8, null, 2], [5.2, null, -2], [2, null, -2.4]], out: [0, -1.2, Math.PI], gap: 0.6, kids: {
     harl: [0.1, 2.0], rua: [-0.75, 2.35], bex: [0.95, 2.2], ona: [1.7, 2.75], ivo: [-1.55, 2.5], sefa: [0.45, 3.05], dov: [-2.25, 2.95], toma: [2.4, 3.1], wen: [-0.5, 3.25] },
   who: { ilsa: [ILSA, -3.0, 1.0, 1.4], vael: [VAEL, 3.2, 1.7, -2.0, false] },
   shots: {

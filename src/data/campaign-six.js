@@ -10,7 +10,8 @@
    children is never excused, by anybody who should know better.
 
    It comes a few chapters at a time. The last one there is closes like any other, and the run waits there (game/six-run.js), so a
-   save goes on by itself when the next chapter is added to the end of the list. One hero, alone: no squad, no apprentice, no co-op yet. */
+   save goes on by itself when the next chapter is added to the end of the list. No squad, no apprentice. The first eleven chapters are for
+   one player; from the wall on (`partyReady`) it can be hosted, and a guest comes as whoever they are, with their own powers. */
 
 import { KEEPER_FIGHTS } from './keeper.js';
 import { SERA_FIGHTS, ILSA_FIGHTS } from './campaign-jedi.js';
@@ -201,3 +202,9 @@ const CLOSES = {
   'thirtieth-night': 'thirtieth-night',   // (the second capstone: data/skills.js CAPSTONES)
 };
 export const closesFor = (id) => CLOSES[id] || 'later';
+// CO-OP: everything after the choice at the wall can be hosted (net/foes.js runKind, ui/menus.js)
+export const partyReady = (c) => !!(c && c.when);
+// ...and a guest of it is never handed Six's climb but their own: all that the other three stories hand out by then, and the last of it as
+// the chapters go by (how many of Six's have to be behind them: game/flow.js chapterClosed)
+const GUEST_WAITS = { spearhead: 2, chains: 3, exegol: 5 };
+export const guestHolds = (id, done) => done >= (GUEST_WAITS[id] || 0);

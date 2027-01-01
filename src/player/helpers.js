@@ -24,7 +24,7 @@ export const heldGrip = () => isGunner() ? G.saberGrip : formGrip(G.stance, G.sa
 // the colour of the Jedi's blade itself: the crystal picked in the customizer, else the form's colour
 export const bladeColor = (st = STANCES[G.stance]) => vibroOn() ? STEEL : G.arm === 'lent' && G.hero === 'jedi' ? LENT : healedBlade() ? HEALED : player.look?.jedi?.saber ?? st.blade;
 // SIX, once the red is let go (data/spearhead-six.js `blade`): no colour at all, for the rest of that story
-export const HEALED = 0xe8f0ff, healedBlade = () => G.chapter >= 0 && G.storyHero === 'six' && !!G.story && G.story.blade === 'white';
+export const HEALED = 0xe8f0ff, healedBlade = () => G.chapter >= 0 && !G.storyLed && G.storyHero === 'six' && !!G.story && G.story.blade === 'white';
 // the blade in hand burns in the colour it should (a story that begins, ends or is loaded can change it under you)
 export function tuneBlade(hex = bladeColor()){
   for (const b of [player.blade, player.offSaber]) if (b){ if (b.glow) b.glow.material.color.setHex(hex); if (b.light) b.light.color.setHex(hex); }

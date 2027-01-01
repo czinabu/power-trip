@@ -14,7 +14,7 @@ const YOU = 'YOU', KNIGHT = 'THE KNIGHT', VAEL = 'MASTER VAEL', say = (who, line
 
 export const FOOT = {
   hud: 'GO TO MASTER VAEL',
-  at: { x: 0, y: 0, z: -4, yaw: Math.PI }, near: 4, you: [0, null, 0, 0], party: [], out: [0, 0.8, 0], gap: 0.6,
+  at: { x: 0, y: 0, z: -4, yaw: Math.PI }, near: 4, you: [0, null, 0, 0], party: [[-2.4, null, -2.8], [4, null, 0], [4.4, null, -2]], out: [0, 0.8, 0], gap: 0.6,
   who: { vael: [VAEL, 0.75, 1.75, Math.PI, false], knight: [KNIGHT, -1.45, 1.35, 2.4] },
   shots: {
     wide: { from: [3.6, 2.1, -3.2], to: [-0.2, 1.8, 1.2], fov: 50, push: 0.07 },

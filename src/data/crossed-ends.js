@@ -22,7 +22,7 @@ export const NIGHT = {
     { at: [L[0] + 0.2, L[2] + 1.0], r: 1.4, kind: 'hold', what: 'lightlamp', time: 1.7, hud: 'LIGHT THE LAMP', eye: [L[0], L[1] + 0.3, L[2]], say: [say(VEXIS, 'You needn\'t have lit that.'), say(YOU, 'It has to be lit before it\'s dark.'), say(VEXIS, 'I can\'t tell when that is, in here.')] },
     { at: [C.x + 0.6, C.z + 0.9], r: 1.6, kind: 'call', what: 'sitwith', hud: 'SIT DOWN' },
   ],
-  you: [C.x, null, C.z, -2.42], out: [C.x + 0.7, C.z + 0.9, -2.4], gap: 0.6,
+  you: [C.x, null, C.z, -2.42], party: [[-3.0, null, -20.9, 2.7], [1.7, null, -17.4], [-1.7, null, -17.4]], out: [C.x + 0.7, C.z + 0.9, -2.4], gap: 0.6,
   shots: {
     wide: { from: [3.3, 2.3, -20.4], to: [-0.4, 1.2, -24.4], fov: 50, push: 0.06 },
     him: { from: [0.35, 1.85, -23.55], to: [-1.1, 2.1, -24.9], fov: 44, push: 0.07 },
@@ -58,7 +58,7 @@ export const NIGHT = {
 /* THE OTHER SIDE OF THE WALL. Its frame: out at the back of the house, +z toward the wall and the marks on it */
 export const NAME = {
   hud: 'GO ROUND THE BACK', first: [say('HARL', 'He\'s been out there for ages. He\'s only looking at the wall.'), say(YOU, 'I\'ll go and get him.')],
-  at: { x: MARKS[0] - 0.4, y: 0, z: MARKS[2] - 2.3, yaw: 0 }, near: 3, you: [0, null, 0, 0.5], party: [], out: [0, -1.2, 0], gap: 0.6,
+  at: { x: MARKS[0] - 0.4, y: 0, z: MARKS[2] - 2.3, yaw: 0 }, near: 3, you: [0, null, 0, 0.5], party: [[0.4, null, -3.6], [2.8, null, -5.6], [0.8, null, -6]], out: [0, -1.2, 0], gap: 0.6,
   who: { vael: [VAEL, 1.35, 0.35, -1.7, false] }, crate: [0.75, 0.95], kids: { harl: [3.9, 1.2, -1.8], rua: [4.6, 0.7, -1.7] },
   shots: {
     wide: { from: [-3.4, 2.0, -3.9], to: [0.5, 1.6, 1.0], fov: 52, push: 0.05 },

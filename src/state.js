@@ -110,6 +110,7 @@ export const G = whole('G', {
   modeSel: 'campaign',   // menu pick: 'campaign' | 'endless' | 'training' | 'mission' | 'sandbox' | 'temple' | 'zone' (an open zone: game/zone.js)
   story: {},             // the campaign story's choices so far, { choice id: answer } (game/choices.js), saved with the run
   who: null,             // 'six' while the fourth hero is picked: Six, on the Jedi's body (asSix)
+  storyLed: false,      // a co-op guest in the host's story (game/campaign.js hostStory), and after the host has gone: the story is the host's, and this hero's side, powers and record stay their own
   storyHero: null,      // whose story a campaign run tells (data/campaign.js storyHero): null is the hero's own; a co-op guest takes the host's
   missionId: 'refuge',   // which story mission (data/missions.js) the menu's MISSIONS list has picked
   endless: false,        // true while a survival run is active
@@ -148,7 +149,7 @@ export const sixRun = () => G.storyHero === 'six' && G.chapter >= 0 && G.mode !=
 // SIX IN HAND, in any mode: the fourth hero on the select screen (G.who, player/hero.js setHero), or their own story being played. The
 // body, the saber forms and the movement are the Jedi's, so code about those goes on asking for 'jedi'; whose record, look, powers and
 // voice it is asks asSix() or recordOf(). While Six is in hand, 'jedi' in a record's name means Six's
-export const asSix = () => G.hero === 'jedi' && (G.who === 'six' || sixRun());
+export const asSix = () => G.hero === 'jedi' && (G.who === 'six' || sixRun() && !G.storyLed);
 export const recordOf = (h = G.hero) => h === 'jedi' && asSix() ? 'six' : h;
 export const isGunner = (h = G.hero) => h === 'mando' || h === 'trooper';
 // THE JETPACK is earned: the Armorer forges it at the close of Act I (data/store.js MANDO_AUTO 'jet1'). Until then the

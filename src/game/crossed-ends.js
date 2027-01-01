@@ -16,7 +16,8 @@ import { sfx } from '../audio/sfx.js';
 import { FARM } from '../world/arenas/farmhouse.js';
 import { CELL } from '../world/arenas/vael-cell.js';
 import { makeBeacon, pulseMarker, setObjectiveHud } from './objectives.js';
-import { offerWork, takeCall, workHeld } from './handwork.js';
+import { offerWork, takeCall, workHeld, workAny } from './handwork.js';
+import { shareChapter } from './chapter-wire.js';
 import { comms, commsBusy, commsSpeaker, dropComms } from './story.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
 import { castBody, stepBody, dropBody } from './bodies.js';
@@ -33,6 +34,7 @@ function setMark(at){ if (N.mark) API.unmark(N.mark); N.mark = at ? API.mark(mak
 function doorShut(on){ const q = shared.farm && shared.farm.shut; if (!q) return; const i = solids.indexOf(q); if (on === i >= 0) return; if (on) solids.push(q); else solids.splice(i, 1); solidsChanged(); }
 
 /* ---------- every frame ---------- */
+const share = shareChapter('ends', { N: () => N, keys: ['st', 'want'] });
 export function updateEnds(dt, def){
   const F = shared.farm, cell = def && def.id === END_IDS.vael; if (!def || !(cell || def.id === END_IDS.ended) || !F || !F.cell) return;
   if (!N.on){
@@ -40,7 +42,7 @@ export function updateEnds(dt, def){
     if (cell){ F.cell.lights(true); N.him = castBody('DARTH VEXIS', ...NIGHT.him); if (N.him && N.him.g.userData.saber) N.him.g.userData.saber.visible = false; } else N.want = N.lit = 1;
   }
   const h = playerPos(), R = CELL.room, H = CELL.hall; if (cell) shared.room = h.z < R.z + R.hz ? { x: R.x, z: R.z + 0.2, hx: R.hx - 0.3, hz: R.hz - 0.1 } : { x: H.x, z: H.z, hx: H.hx - 0.3, hz: H.hz - 0.3 };
-  if (!(dt > 0)) return; N.lit += clamp(N.want - N.lit, -dt * 4, dt * 1.6); const k = clamp(N.lit, 0, 1) * (1 + Math.sin(G.gt * 11.3) * 0.035 + Math.sin(G.gt * 27.1) * 0.025), at = cell ? NIGHT.lamp : FARM.lamp; F.lamp.set(k);
+  if (!(dt > 0)) return; if (cell) share(dt, def, 0); N.lit += clamp(N.want - N.lit, -dt * 4, dt * 1.6); const k = clamp(N.lit, 0, 1) * (1 + Math.sin(G.gt * 11.3) * 0.035 + Math.sin(G.gt * 27.1) * 0.025), at = cell ? NIGHT.lamp : FARM.lamp; F.lamp.set(k);
   if (N.a){ N.a.position.set(at[0], at[1] + 0.75, at[2] + (cell ? 0.5 : 0)); N.a.intensity = (cell ? 15 : 22) * k; }
   // (the passage's own light; or what there is of the moon on the back of the house)
   if (N.b){ if (cell) N.b.position.set(clamp(h.x, -7, 7), 3.3, H.z + 0.6); else N.b.position.set(NAME.at.x - 1.6, 4.2, NAME.at.z - 2.6); N.b.intensity = cell ? 20 : 26; }
@@ -56,7 +58,7 @@ CROSSED_KINDS.cellnight = {
     if (N.mark) pulseMarker(N.mark, dt, G.gt); if (N.t > 1 && !N.said){ N.said = true; comms(NIGHT.start, { now: true, brisk: true, tag: TAG }); }
     const q = NIGHT.jobs[N.k], id = 'cell' + N.k; if (N.k && commsBusy()){ if (N.mark) setMark(null); setObjectiveHud(null); player.touch = null; return false; }
     if (!N.mark || N.mark.userData.at !== q.at) setMark(q.at); setObjectiveHud({ title: q.hud, status: '', frac: null }); offerWork({ id, x: q.at[0], z: q.at[1], r: q.r, kind: q.kind, what: q.what, time: q.time, trouble: false });
-    const held = q.kind === 'hold' && workHeld(id); player.touch = held && q.eye ? { at: V3(...q.eye), look: V3(...q.eye), lean: 0.1, elbow: 0.4 } : null; if (q.what === 'lightlamp') N.want = held ? 0.08 + 0.12 * Math.max(0, Math.sin(N.t * 23)) : 0;
+    const held = q.kind === 'hold' && workHeld(id); player.touch = held && q.eye ? { at: V3(...q.eye), look: V3(...q.eye), lean: 0.1, elbow: 0.4 } : null; if (q.what === 'lightlamp') N.want = workAny(id) ? 0.08 + 0.12 * Math.max(0, Math.sin(N.t * 23)) : 0;
     if (!takeCall(id)) return false; player.touch = null; setMark(null);
     if (q.what === 'lightlamp'){ N.want = 1; sfx(900, 0.09, 'triangle', 0.03, 1400); sfx(140, 0.5, 'sine', 0.03, 180); }
     if (q.say) comms(q.say, { now: true, brisk: true, tag: TAG }); N.k++; N.t = 0.5;

@@ -71,11 +71,13 @@ function begin(id, arg, asGuest){
   if (player.downed) getUp(player.downed, 'home');
   if (!K.armed) G.calm = true; T.me = player.hp > 0 && !player.downed;
   holdHero((camera, dt) => { if (T.K && T.K.lens) return T.K.lens(camera, dt); const s = T.D && (T.D.shots[T.shot] || T.D.shots[T.P.beats[0].shot]); if (s) lensTo(camera, T.A, s, T); }, { ride: true, ease: !K.ready && !K.armed, armed: !!K.armed });
-  if (T.me){ const k = slot(), [x, y, z, yaw] = k ? T.D.party[k - 1] || T.D.party[0] : T.D.you; stand(x, y, z, yaw ?? (k ? Math.atan2(-x, -z) : Math.PI)); }
+  if (T.me){ const k = slot(), [x, y, z, yaw] = k ? partySpot(k) : T.D.you; stand(x, y, z, yaw ?? (k ? Math.atan2(-x, -z) : Math.PI)); }
   if (K.begin) K.begin();
   for (let i = 0; i < 4; i++) squadClear(0, true);
   return true;
 }
+// where hero k of a shared run stands while it plays: the scene's own mark for him, or well back from it if it has none
+const partySpot = (k) => { const P = T.D.party, [x, , z] = T.D.you; return (P && (P[k - 1] || P[0])) || [x + (k === 2 ? -2.2 : 2.2), null, z - 3 - (k > 2 ? 2 : 0)]; };
 // stood in the frame, facing yaw in it (between one lens and the next, so nobody sees him moved)
 function stand(x, y, z, yaw){
   at(x, y || 0, z, _p); const p = playerPos(); p.set(_p.x, y == null ? groundAt(_p.x, _p.z, T.A.y + 1) : _p.y, _p.z);

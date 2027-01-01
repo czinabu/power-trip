@@ -17,8 +17,8 @@ import { RING } from '../data/empty-chair.js';
 const FROM = 2.4;   // m from the middle of the chair: the front of the steps
 export function rings(){
   const [cx, cz] = CUT_SPOTS.chair.seat, out = [], C = {
-    last: '', hits: 0, get n(){ return out.length; },
-    fire(dmg){ const m = ringMesh(0xa85cff, 0.05, 0.9), lo = ringMesh(0xd8b8ff, 0.012, 1); m.position.set(cx, 0.12, cz); lo.position.set(cx, 0.32, cz); scene.add(m, lo); out.push({ m, lo, r: FROM, dmg, done: false }); flashLight(0xa85cff, 9, 16, V3(cx, 3, cz + 2), 0.25); sfx(74, 0.9, 'sine', 0.1, 38); sfx(300, 0.35, 'triangle', 0.03, 120); G.shake = Math.max(G.shake, 0.14); },
+    last: '', hits: 0, fired: 0, get n(){ return out.length; },
+    fire(dmg){ C.fired++; const m = ringMesh(0xa85cff, 0.05, 0.9), lo = ringMesh(0xd8b8ff, 0.012, 1); m.position.set(cx, 0.12, cz); lo.position.set(cx, 0.32, cz); scene.add(m, lo); out.push({ m, lo, r: FROM, dmg, done: false }); flashLight(0xa85cff, 9, 16, V3(cx, 3, cz + 2), 0.25); sfx(74, 0.9, 'sine', 0.1, 38); sfx(300, 0.35, 'triangle', 0.03, 120); G.shake = Math.max(G.shake, 0.14); },
     step(dt){
       const h = playerPos(), d = Math.hypot(h.x - cx, h.z - cz);
       for (let i = out.length - 1; i >= 0; i--){

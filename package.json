@@ -232,6 +232,7 @@
     "smoke:foe-force": "node tools/smoke/foe-force.mjs",
     "smoke:force-climb": "node tools/smoke/force-climb.mjs",
     "smoke:coop-sith": "node tools/smoke/coop-sith.mjs",
+    "smoke:coop-six": "node tools/smoke/coop-six.mjs",
     "smoke:six-hero": "node tools/smoke/six-hero.mjs",
     "smoke:sith-powers": "node tools/smoke/sith-powers.mjs",
     "smoke:side-pick": "node tools/smoke/side-pick.mjs",

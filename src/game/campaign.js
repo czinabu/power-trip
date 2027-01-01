@@ -34,7 +34,7 @@ import { recordChapters } from './sandbox-unlocks.js';
 import { choiceAfter, stands, choose, resetStory, storyChoices, answer, answered, storyWords } from './choices.js';
 import { inHand } from './in-hand.js';
 import { sideTag, wordsFor } from '../ui/side-mark.js';
-import { alignChoice, askGuests, setOwnChoice } from './alignment.js';
+import { alignChoice, askGuests, askHeard, setOwnChoice } from './alignment.js';
 import { groupVote, castVote, openVote } from './group-choice.js';
 import { LAST_BLOW } from '../data/last-blow.js';
 import { victory } from './summary.js';
@@ -62,6 +62,7 @@ import { svgIcon } from '../ui/icons.js';
 import { staysHome } from '../allies/apprentice.js';
 import { track } from './profile.js';
 import { toBeContinuedCard } from './six-run.js';
+import { tell, onTold } from './story-wire.js';
 import { lastKeepsakes } from './keepsakes.js';
 import { homeDue, flyHome } from './go-home.js';
 import { leaveBy, hopBy } from './ship-trips.js';
@@ -78,11 +79,14 @@ export function chapterLabel(pos = G.chapter){
 }
 
 /* ---------- starting and moving through the run ---------- */
+// CO-OP: the story a guest follows is the host's (whose it is, what has been chosen in it, its NEW GAME+ tier), before any of it is built:
+// which chapters there are, and every word in them, goes by it. The hero, the side and the powers stay the guest's own (G.storyLed)
+export function hostStory(sh, st, ng){ G.storyHero = sh || null; if (st) G.story = st; G.ngPlus = ng | 0; G.storyLed = true; }
 // BEGIN CAMPAIGN: a fresh build on chapter 1
 export function startCampaign(){
   if (G.ngNext != null){ G.ngPlus = G.ngNext; G.ngNext = null; }   // NEW GAME+ (data/ngplus.js), armed by its button; a restart keeps the run's tier
   G.gateKitDue = false;   // (Act IV's veteran page: game/gate.js)
-  G.actTwo = null; G.storyHero = null;   // (the story is this hero's own: data/campaign.js storyHero; the ARC trooper's opens on its prologue)
+  G.storyLed = false; G.actTwo = null; G.storyHero = null;   // (the story is this hero's own: data/campaign.js storyHero; the ARC trooper's opens on its prologue)
   resetStory();   // (and nothing in it has been chosen yet: game/choices.js)
   G.levelIdx = 0; G.waveTotal = -1;   // (as a fresh build starts: a prologue's checkpoint is taken before its build resets)
   startChapter(0, { fresh: true });
@@ -122,7 +126,7 @@ export function restartChapter(){ startChapter(G.chapter); }
 // a loaded save: back on its chapter, with the card to say where the story was. A save from before the chapters
 // (it knew only the level) picks up on the chapter that opens that level.
 export function resumeChapter(run){
-  G.actTwo = run.actTwo || null; G.storyHero = run.tale || null;   // (tale: a run of a shared story, Act IV's 'gate')
+  G.storyLed = false; G.actTwo = run.actTwo || null; G.storyHero = run.tale || null;   // (tale: a run of a shared story, Act IV's 'gate')
   const pos = run.chapter != null && run.chapter >= 0 ? run.chapter : CHAPTER_OF_LEVEL[run.idx] || 0;
   if (G.checkpoint && !(G.checkpoint.ch >= 0)) G.checkpoint.ch = pos;
   startChapter(pos, { retry: true, card: true });
@@ -141,7 +145,7 @@ function standOnField(c){
 // a run saved as its chapter closed (it left for training from the unlock screen): the chapter stays won. Back at its
 // close: the upgrade page it hadn't reached yet, then the road on to the next chapter (game/flow.js 'chapterdone')
 export function resumeAtClose(run){
-  G.actTwo = run.actTwo || null; G.storyHero = run.tale || null;
+  G.storyLed = false; G.actTwo = run.actTwo || null; G.storyHero = run.tale || null;
   G.chapter = run.chapter; G.chapterClosed = run.chapter; G.quietDone = run.quiet ? run.chapter : null;   // (its quiet scene seen already: game/quiet.js)
   MUSIC.setAct((chapterAt(run.chapter) || {}).act, (chapterAt(run.chapter) || {}).id);
   refreshWorn();
@@ -152,7 +156,7 @@ export function resumeAtClose(run){
 }
 // a run that went home at the end of its chapter (game/go-home.js): nothing of that close is left to see, so on to the next one
 export function resumeFromHome(run){
-  G.actTwo = run.actTwo || null; G.storyHero = run.tale || null;
+  G.storyLed = false; G.actTwo = run.actTwo || null; G.storyHero = run.tale || null;
   G.chapter = G.chapterClosed = G.quietDone = G.homeDone = run.chapter;
   if (run.chapter + 1 === actTwoAt() && !G.actTwo) standOnField(chapterAt(run.chapter));   // (the pick is asked over the field it was left from)
   nextChapter();
@@ -162,8 +166,9 @@ export function joinCampaign(pos, actTwo, wave, waveTotal){
   const gate = storyHero() === 'gate';   // Act IV: every story's kit at once, without the fanfare (game/gate.js)
   G.kitQuiet = gate;
   try {
+    const tale = G.storyHero;
     startLevel(0);   // a full fresh setup (kit, build, stats)
-    G.waveTotal = waveTotal; G.actTwo = actTwo || null;   // (the host's run: its order of chapters; G.storyHero is set with it, net/foes.js)
+    G.storyHero = tale; G.waveTotal = waveTotal; G.actTwo = actTwo || null;   // (the host's run: its order of chapters; G.storyHero is set with it, net/foes.js)
     startChapter(pos, { guest: true });
     if (!G.mission) G.wave = wave;
     if (gate) veteranKit(true);
@@ -253,7 +258,9 @@ export function nextChapter(){
 }
 
 // CROSSED OUT as far as it goes today (game/six-run.js): the run is kept at its close, so CONTINUE goes on from here when there is more
-function toBeContinued(){ openCard(toBeContinuedCard(), (go) => { closeCard(true); window.dispatchEvent(new CustomEvent('six-menu', { detail: go })); }); }
+// (a party has it on every screen)
+onTold('six:end', function last(){ if (!G.coopGuest) return; if (cardUp() || G.skillSelect || inHand()) return void setTimeout(last, 300); toBeContinued(); });
+function toBeContinued(){ tell('six:end', 1); openCard(toBeContinuedCard(groupVote()), (go) => { closeCard(true); window.dispatchEvent(new CustomEvent('six-menu', { detail: go })); }); }
 
 /* ---------- the chapter card ---------- */
 const card = document.getElementById('chapcard');
@@ -396,17 +403,17 @@ function showPick(pos, sandboxOpened){
 // (`own`: a guest's copy), the card waits for every pick, shows them all, and a roll settles a split. The winner is the
 // story on every screen; the host saves it. `back`: the hero is back in hand after it (the pointer is taken back)
 function showChoice(ch, then, own = false, back = own){
-  const c = chapterAt(G.chapter), group = groupVote();
+  const c = chapterAt(G.chapter), group = groupVote(), T = group && ch.together;   // (together: how it reads when there is more than one of you)
   if (!own){ askGuests(ch.id); openVote(ch.id); }
   const hint = group ? 'Everyone picks at once. If you differ, a roll decides the story. Your own pick moves your own ' + alignWords()
     : 'This choice stays with you for the rest of the story';
   // (one that is asked in play has only what is at stake to say for itself, when the objective it is asked in was skipped)
-  askChoice({ kicker: 'ACT ' + ROMAN[c ? c.act : 2] + ' · ' + (group ? 'A GROUP CHOICE' : 'A CHOICE'), title: ch.title, lines: storyWords(ch.lines || [ch.stake]), who: ch.who || storyVoice(undefined, chapterAt(G.chapter)),
-    options: ch.options, hint, keep: group, sided: true },
+  askChoice({ kicker: 'ACT ' + ROMAN[c ? c.act : 2] + ' · ' + (group ? 'A GROUP CHOICE' : 'A CHOICE'), title: ch.title, lines: storyWords((T && T.lines) || ch.lines || [ch.stake]), who: ch.who || storyVoice(undefined, chapterAt(G.chapter)),
+    options: T ? ch.options.map(q => T[q.key] ? { ...q, line: T[q.key] } : q) : ch.options, hint, keep: group, sided: true },
     (k) => {
       alignChoice(ch.id, k);   // (this player's own pick, whatever the group's comes to)
       const settle = (win) => {
-        if (G.coopGuest){ choose(ch.id, win); if (cardUp()) closeCard(!back); if (then) then(); return; }   // (the host's run carries it too: net/foes.js)
+        if (G.coopGuest){ askHeard(ch.id); choose(ch.id, win); if (cardUp()) closeCard(!back); if (then) then(); return; }   // (the host's run carries it too: net/foes.js)
         choose(ch.id, win);
         autosave('choice', { finished: ch.after === 'end' });   // (a story's last one is made with the campaign already won: game/summary.js recordWin)
         if (cardUp()) closeCard(!back);
@@ -435,8 +442,9 @@ export function settleFate(ch, key){ alignChoice(ch.id, key); choose(ch.id, key)
    it is this chapter's and still open; settled alone (settleFate's way); or put to the party over the scene (shared.sceneAsk) */
 export const sceneChoice = (id) => { const c = G.chapter >= 0 && chapterAt(G.chapter); return c && !answered(id) && storyChoices(storyHero()).find(ch => ch.id === id && ch.after === c.id && stands(ch)) || null; };
 export const settleChoice = settleFate;
+// (answered by the time the screen is clear: a guest whose card came with the host's word for it, setOwnChoice below)
 export function askInScene(ch, done){
-  (function wait(){ if (shared.sceneAsk !== ch.id && shared.sceneAsk !== null) return; if (screenClear()) showChoice(ch, () => done(answer(ch.id)), false, true); else setTimeout(wait, 300); })();
+  (function wait(){ if (shared.sceneAsk !== ch.id && shared.sceneAsk !== null) return; if (answered(ch.id)) return void done(answer(ch.id)); if (screenClear()) showChoice(ch, () => done(answer(ch.id)), false, true); else setTimeout(wait, 300); })();
 }
 export function askFate(ch, done){
   (function wait(){

@@ -5,7 +5,7 @@
 //   beat   a needle over a bar: F on the mark. The press is worth seconds of work, which the objective collects (takeWork)
 //   call   one press (takeCall)
 //   hold   F held down until it is done, `time` s (takeCall, once). It moves with the hand: workFill says how far it has
-//          got, and it runs back when F is let go
+//          got, and it runs back when F is let go. One with no end to it is as good as the hands on it: workAny, whoever's they are
 //   pull   the needle is something in the world (driveWork says where it is, on every screen for itself): F on the mark, once
 //          each time it comes round. Between times F is your own
 //
@@ -27,7 +27,7 @@ import { deed } from './commendations.js';
 import { mirror } from '../ui/body-flags.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
-const H = { sites: [], frame: [], bank: new Map(), calls: new Set(), asked: new Map(), at: null, t: 0, dir: 1, mark: 0.6, rest: 0, el: null, shown: '', crowd: false, seen: 0, held: false, fill: 0, live: false };
+const H = { sites: [], frame: [], bank: new Map(), calls: new Set(), holds: new Map(), sayT: 0, asked: new Map(), at: null, t: 0, dir: 1, mark: 0.6, rest: 0, el: null, shown: '', crowd: false, seen: 0, held: false, fill: 0, live: false };
 const KINDS = ['beat', 'call', 'hold', 'pull'];   // (as a guest is sent them)
 // s: { id, x, z, r, y (a deck's height), kind: 'beat' | 'call' | 'hold' | 'pull', what (HAND_WORDS), time (a hold's), own: only the hero on the
 // host's screen has it, seat: only the hero in that seat has it (net.slot, 0 alone), ahead of anything else in reach, release: it is asking you to let go of a hold, show: what its bar says, when that isn't how long it has been held }.
@@ -39,14 +39,16 @@ export function takeCall(id){ return H.calls.delete(id); }
 let drive = () => null;
 export function driveWork(fn){ drive = fn; }   // fn(id) → how far through its move a pull's needle is (0..1), or null while there is nothing to pull on
 export const workHeld = (id) => !!(H.at && H.at.id === id && H.held);   // F is down on this one (keys.f isn't: the press went to the work)
+// ...and is anybody in the party holding it? (the host: a guest says so for as long as it does)
+export const workAny = (id) => { if (workHeld(id)) return true; for (const [k, at] of H.holds) if (k.endsWith('|' + id) && G.gt - at < 0.6 && G.gt >= at) return true; return false; };
 export const workFill = (id) => H.at && H.at.id === id && H.at.kind === 'hold' ? H.fill : 0;
 export function resetWork(){
-  H.sites = []; H.frame = []; H.bank.clear(); H.calls.clear(); H.at = null; H.rest = H.fill = 0; H.held = false;
+  H.sites = []; H.frame = []; H.bank.clear(); H.calls.clear(); H.holds.clear(); H.at = null; H.rest = H.fill = 0; H.held = false;
   if (H.el){ H.el.className = ''; } H.shown = '';
 }
 export const workSnap = () => H.sites.some(s => !s.own) ? H.sites.filter(s => !s.own).map(s => [s.id, r2(s.x), r2(s.z), r2(s.r), r2(s.y || 0), KINDS.indexOf(s.kind), s.what, s.seat ?? -1, s.time || 0]) : undefined;
 export function workGuest(list){
-  H.frame = (list || []).map(a => ({ id: a[0], x: a[1], z: a[2], r: a[3], y: a[4], kind: KINDS[a[5]] || 'beat', what: a[6], seat: a[7] >= 0 ? a[7] : undefined, time: a[8] || undefined }));
+  H.frame = H.frame.filter(s => s.own).concat((list || []).map(a => ({ id: a[0], x: a[1], z: a[2], r: a[3], y: a[4], kind: KINDS[a[5]] || 'beat', what: a[6], seat: a[7] >= 0 ? a[7] : undefined, time: a[8] || undefined })));
 }
 export const workInfo = () => ({ sites: H.sites, at: H.at && H.at.id, needle: H.t, mark: H.mark, rest: H.rest, crowd: H.crowd, fill: H.fill, held: H.held, live: H.live });   // (tests)
 
@@ -105,6 +107,7 @@ on('hw', (m) => {
   if (net.role !== 'host' || typeof m.i !== 'string') return;
   const s = H.sites.find(x => x.id === m.i);
   if (!s) return;
+  if (m.h){ if (s.kind === 'hold') H.holds.set(m.from + '|' + m.i, G.gt); return; }
   const last = H.asked.get(m.from) ?? -9;
   if (G.gt - last < HAND.ask && G.gt >= last) return;
   H.asked.set(m.from, G.gt);
@@ -123,6 +126,7 @@ export function updateWork(dt){
   if (s && s.id !== was && s.kind === 'hold' && keys.f && shared.handsFull){ H.held = true; spendF(); }   // (F was down already, to move on: it is on this from here)
   if (s && s.id !== was){ newMark(); H.rest = s.kind === 'beat' ? 0.25 : 0; H.q = null; }
   if (s) H.crowd = s.kind === 'beat' && crowded();
+  if (s && s.kind === 'hold' && H.held && G.coopGuest && !s.own && (H.sayT -= dt) <= 0){ H.sayT = 0.2; if (net.role === 'guest' && connected()) send({ t: 'hw', i: s.id, h: 1 }); }
   H.live = false;
   if (s && s.kind === 'pull'){
     const u = drive(s.id); H.live = u != null; H.mark = 0.5; H.t = u ?? 0;

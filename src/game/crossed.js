@@ -20,7 +20,6 @@ import { playerPos } from '../player/helpers.js';
 import { atEase } from '../player/holster.js';
 import { groundAt } from '../world/collision.js';
 import { allies } from '../allies/squad.js';
-import { askTwo, dropTwo, twoWays } from '../ui/two-ways.js';
 import { makeBeacon, pulseMarker, setObjectiveHud } from './objectives.js';
 import { comms, dropComms, commsBusy } from './story.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
@@ -29,7 +28,8 @@ import { castBody, stepBody, dropBody, unarm } from './bodies.js';
 import { NINE } from '../data/the-nine.js';
 import { animateCivilian } from '../enemies/civilian.js';
 import { nineChild, nineEyes, nineHands } from './the-nine.js';
-import { sceneChoice, settleChoice } from './campaign.js';
+import { sceneChoice } from './campaign.js';
+import { sceneAnswer } from './scene-choice.js';
 import { crossOver } from './side-trade.js';
 
 let API = { mark: (m) => m, unmark(){}, color: () => 0xffffff };
@@ -71,13 +71,13 @@ export function crossedPart(kind, part, hooks = {}){
   };
   sceneBook(kind, (_, S) => {
     const D0 = hooks.told ? hooks.told(part) : part, D = D0.beatsFor ? { ...D0, beats: D0.beatsFor(G.story || {}) } : D0, kids = Object.entries(part.kids || {}).map(([id, at]) => castKid(id, at, part));
-    const A = { ...D.at, y: groundAt(D.at.x, D.at.z, 1.4) }, X = {}, names = Object.values(D.who).map(w => w[0]), ch = D.choice && sceneChoice(D.choice), W = ch && twoWays(ch, D.ways); let st = '', said = null, held = false;
+    const A = { ...D.at, y: groundAt(D.at.x, D.at.z, 1.4) }, X = {}, names = Object.values(D.who).map(w => w[0]), ch = D.choice && sceneChoice(D.choice), Q = D.choice && sceneAnswer(ch, D.ways, { id: D.choice, key: D.default }); let st = '', said = null, held = false;
     atEase(); hide(true, names); for (const k in D.who){ const [name, x, z, yaw = 0, armed] = D.who[k], [px, pz, py] = inD(D, [x, z, yaw]); X[k] = castBody(name, px, pz, py); if (X[k] && armed === false) unarm(X[k]); }
     const api = { S, D, A, X, at: (k) => X[k] && X[k].g.position, go: {}, look: {} }; if (hooks.begin) hooks.begin(X, api);
     const give = (key) => { said = api.said = key; st = 'said'; held = keys.f; if (D.then && D.then[key]) S.branch(key); };
     return { D, A, get noSkip(){ return st === 'ask' || held; }, skipTo: (Q) => !D.choice || said ? null : Q.beats[D.beats.length - 1].t0 + 0.01,
       act(what, late){ if (what === 'ask') st = 'ask'; else if (hooks.act) hooks.act(what, late, X, api); },
-      wait(){ if (said) return false; if (!ch){ give(D.default); return false; } const w = askTwo(W, 1 / 60); if (w){ settleChoice(ch, D.ways[w]); give(D.ways[w]); } return !said; },
+      wait(){ if (said) return false; if (!Q) return false; Q.wait(give); return !said; },
       step(dt){
         held = held && keys.f; if (D.choice) shared.sceneAsk = st === 'ask' && !said ? D.choice : null;
         const h = playerPos(), me = V3(h.x, h.y + 1.65, h.z), k0 = Object.keys(X).find(k => X[k] && D.who[k][0] === S.speaker), sp = k0 && X[k0].g.position;
@@ -90,7 +90,7 @@ export function crossedPart(kind, part, hooks = {}){
         if (hooks.step) hooks.step(dt, X, api);
         if (S.mine) player.touch = (hooks.touch && hooks.touch(X, api)) || { look: api.look.you || (sp ? V3(sp.x, h.y + 1.65, sp.z) : kid ? V3(kid.m.position.x, h.y + 1.05, kid.m.position.z) : spotIn(D, 0, 1.7, 4)) };
       },
-      end(){ if (D.choice){ dropTwo(); shared.sceneAsk = null; if (!said && ch){ settleChoice(ch, D.default); said = api.said = D.default; } } player.touch = null; if (hooks.end) hooks.end(X, api); for (const k in X) if (X[k]) dropBody(X[k]); for (const q of kids) scene.remove(q.m); hide(false, names); } };
+      end(){ if (Q) said = api.said = Q.end(said, S); player.touch = null; if (hooks.end) hooks.end(X, api); for (const k in X) if (X[k]) dropBody(X[k]); for (const q of kids) scene.remove(q.m); hide(false, names); } };
   });
 }
 

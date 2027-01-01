@@ -25,6 +25,9 @@ import { CHOIR } from '../data/factions.js';
 import { SQUAD } from '../data/allies.js';
 import { makeBeacon, pulseMarker, setObjectiveHud, hostilesAlive } from './objectives.js';
 import { offerWork, takeCall } from './handwork.js';
+import { shareChapter, following } from './chapter-wire.js';
+import { heroes } from './twists/kit.js';
+import { partnerStand } from '../net/partner.js';
 import { comms, dropComms, commsBusy, commsSpeaker } from './story.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
 import { inFrame } from './beats.js';
@@ -94,13 +97,13 @@ function stepLines(dt){
 }
 
 /* ---------- the shooting ---------- */
-// who is between them and that side? You, or the plate
-const mine = (s) => { const h = playerPos(); return h.x * s > FIRE.side && Math.abs(h.z - mid()) < 4; }, held = (s) => N.plateT > 0 && N.plateSide === s;
+// who is between them and that side? Any of you, or the plate. (A bolt at somebody else's hero is only drawn: each screen judges its own)
+const over = (s) => heroes().filter(({ pos: h }) => h.x * s > FIRE.side && Math.abs(h.z - mid()) < 4), held = (s) => N.plateT > 0 && N.plateSide === s;
 const zap = (from, to, dmg = FIRE.dmg, short) => { const d = to.clone().sub(from), b = fireBolt(from, d, FIRE.speed, dmg, false, Math.random() < 0.5); if (short){ b.life = d.length() / FIRE.speed; N.hits.push({ t: b.life, at: to.clone(), plate: short === 'plate' }); } };
 function volley(s){
-  const m = mid(), from = V3(s * (P.lip + 0.6), 1.5, m + (Math.random() - 0.5) * 15), h = playerPos(); flashLight(0xff7a4a, 5, 8, from, 0.08);
+  const m = mid(), from = V3(s * (P.lip + 0.6), 1.5, m + (Math.random() - 0.5) * 15), H = over(s), q = H[Math.floor(Math.random() * H.length)], h = q && q.pos; flashLight(0xff7a4a, 5, 8, from, 0.08);
   if (held(s)) zap(from, V3(s * 2.0, 0.5 + Math.random() * 1.6, m + (Math.random() - 0.5) * 3.2), 0, 'plate');
-  else if (mine(s)) zap(from, V3(h.x + (Math.random() - 0.5) * 0.3, h.y + 1.05 + (Math.random() - 0.5) * 0.4, h.z + (Math.random() - 0.5) * 0.4));
+  else if (q){ const to = V3(h.x + (Math.random() - 0.5) * 0.3, h.y + 1.05 + (Math.random() - 0.5) * 0.4, h.z + (Math.random() - 0.5) * 0.4); if (q.local) zap(from, to); else zap(from, to, 0, 'plate'); }
   else { N.V.hit++; zap(from, V3(-s * (0.3 + Math.random()), 0.1, m + (Math.random() - 0.5) * 5), 0, 'road'); }
 }
 function crossfire(dt){
@@ -115,34 +118,47 @@ function crossfire(dt){
 function stepHits(dt){ N.hits = N.hits.filter(q => { if ((q.t -= dt) > 0) return true; sparks(q.at, q.plate ? 0xffd08a : 0xff8a50, 6, 6, { life: 0.4, size: 0.18 }); SFX.knock(q.at, q.plate ? 'metal' : 'stone', 0.5); return false; }); }
 const calm = () => { N.V = { p: 'rest', t: 0, side: 1, n: 0, shotT: 0, hit: 0, last: 0 }; };
 
-// a plate torn up out of the road: it stands on whichever side of them you are not
+// a plate torn up out of the road: it stands on whichever side of them nobody is
+const open = (was) => { const l = heroes().some(h => h.pos.x < -FIRE.side), r = heroes().some(h => h.pos.x > FIRE.side); return l === r ? was : r ? -1 : 1; };
 function plate(dt){
   if (!N.plate){ const m = N.plate = new THREE.Group(), a = new THREE.MeshStandardMaterial({ color: 0x5c6470, roughness: 0.65, metalness: 0.5 }), b = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.7, metalness: 0.5 }), put = (w, h, d, x, y, q) => { const g = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), q); g.position.set(x, y, 0); g.castShadow = true; m.add(g); };
     put(4.4, 1.9, 0.16, 0, 0, a); put(2.6, 0.7, 0.15, -0.6, 1.25, a); put(1.2, 0.5, 0.15, 1.3, -1.15, a); for (const x of [-1.6, 0, 1.6]) put(0.16, 2.2, 0.28, x, 0, b); put(4.6, 0.14, 0.26, 0, 0.55, b); m.rotation.order = 'YXZ'; m.traverse(o => { o.userData.noBake = o.userData.passThrough = true; }); scene.add(m); }
-  const m = N.plate; N.plateT = Math.max(0, N.plateT - dt); N.plateRest = Math.max(0, N.plateRest - dt); if (N.plateT > 0){ const h = playerPos(); if (Math.abs(h.x) > FIRE.side) N.plateSide = h.x > 0 ? -1 : 1; } const up = N.plateT > 0 ? 1 : 0; N.plateK = Math.max(0, Math.min(1, (N.plateK || 0) + (up ? dt * 4 : -dt * 2.5))); m.visible = N.plateK > 0.01; if (!m.visible) return;
+  const m = N.plate; N.plateT = Math.max(0, N.plateT - dt); N.plateRest = Math.max(0, N.plateRest - dt); if (N.plateT > 0 && !following()) N.plateSide = open(N.plateSide); const up = N.plateT > 0 ? 1 : 0; N.plateK = Math.max(0, Math.min(1, (N.plateK || 0) + (up ? dt * 4 : -dt * 2.5))); m.visible = N.plateK > 0.01; if (!m.visible) return;
   N.plateX = (N.plateX ?? 2) + (N.plateSide * 2.05 - (N.plateX ?? 2)) * Math.min(1, dt * 9); m.position.set(N.plateX, -1.2 + 2.55 * N.plateK + Math.sin(G.gt * 3.1) * 0.04, mid()); m.rotation.set(0, Math.PI / 2, Math.sin(G.gt * 2.3) * 0.04); if (Math.random() < dt * 8) sparks(V3(N.plateX, 0.2, mid() + (Math.random() - 0.5) * 4), 0x9aa8c0, 1, 1.5, { life: 0.5, size: 0.14 });
 }
-function tear(){ const h = playerPos(); N.plateT = FIRE.plate.time; N.plateRest = FIRE.plate.time + FIRE.plate.rest; N.plateSide = h.x > 0 ? -1 : 1; N.plateX = N.plateSide * 2.05; G.shake = Math.max(G.shake, 0.35); SFX.heavy(V3(N.plateX, 0, mid())); sfx(70, 0.7, 'sine', 0.08, 150); for (let i = 0; i < 4; i++) sparks(V3(N.plateX, 0.3, mid() + (i - 1.5)), 0xb8b0a0, 5, 6, { life: 0.6, size: 0.2 }); if (once('plate', WORDS.plate)); }
+function tear(){ N.plateT = FIRE.plate.time; N.plateRest = FIRE.plate.time + FIRE.plate.rest; N.plateSide = open(playerPos().x > 0 ? -1 : 1); torn(); if (once('plate', WORDS.plate)); }
+function torn(){ N.plateX = N.plateSide * 2.05; G.shake = Math.max(G.shake, 0.35); SFX.heavy(V3(N.plateX, 0, mid())); sfx(70, 0.7, 'sine', 0.08, 150); for (let i = 0; i < 4; i++) sparks(V3(N.plateX, 0.3, mid() + (i - 1.5)), 0xb8b0a0, 5, 6, { life: 0.6, size: 0.2 }); }
 
 /* ---------- the lamp ---------- */
 function lampOn(){ if (!N.lamp){ const tin = new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.5, metalness: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: 0x3a3430, roughness: 0.8 }); N.lamp = oilLamp(tin, dark); N.lamp.g.scale.setScalar(1.15); N.lamp.g.traverse(o => { o.userData.noBake = o.userData.passThrough = o.userData.noOutline = true; }); scene.add(N.lamp.g); } if (!N.light) N.light = holdPoolLight(0xffb668, 0, 16); }
-const hand = () => { const h = playerPos(), y = player.faceYaw; return V3(h.x + Math.sin(y) * 0.5 + Math.cos(y) * 0.22, h.y + 1.32, h.z + Math.cos(y) * 0.5 - Math.sin(y) * 0.22); };
+// (it is in the hand of whoever's story this is)
+const bearer = () => { const B = following() && partnerStand().find(q => q.slot === 0); return B ? { h: B.pos, y: B.yaw } : { h: playerPos(), y: player.faceYaw }; };
+const hand = () => { const { h, y } = bearer(); return V3(h.x + Math.sin(y) * 0.5 + Math.cos(y) * 0.22, h.y + 1.32, h.z + Math.cos(y) * 0.5 - Math.sin(y) * 0.22); };
 function stepLamp(dt){
-  if (!N.lamp) return; N.lit = Math.min(1, N.lit + dt * 1.2); let p = hand(); if (N.lampBy){ const q = N.lampBy.m, y = q.rotation.y; p = V3(q.position.x + Math.sin(y) * 0.3, q.position.y + 1.02, q.position.z + Math.cos(y) * 0.3); } else if (N.carry && !inHand()) player.touch = { at: p, elbow: 0.5 };
-  N.lamp.g.visible = N.lampBy || N.carry; N.lamp.g.position.set(p.x, p.y - 0.58, p.z); const k = N.lit * (1 + Math.sin(G.gt * 11.3) * 0.035); N.lamp.set(k); if (N.light){ const y = N.lampBy ? N.lampBy.m.rotation.y : player.faceYaw; N.light.position.set(p.x + Math.sin(y) * 0.7, p.y + 0.4, p.z + Math.cos(y) * 0.7); N.light.intensity = N.lamp.g.visible ? 8 * k : 0; }
+  if (!N.lamp) return; N.lit = Math.min(1, N.lit + dt * 1.2); let p = hand(); if (N.lampBy){ const q = N.lampBy.m, y = q.rotation.y; p = V3(q.position.x + Math.sin(y) * 0.3, q.position.y + 1.02, q.position.z + Math.cos(y) * 0.3); } else if (N.carry && !inHand() && !following()) player.touch = { at: p, elbow: 0.5 };
+  N.lamp.g.visible = N.lampBy || N.carry; N.lamp.g.position.set(p.x, p.y - 0.58, p.z); const k = N.lit * (1 + Math.sin(G.gt * 11.3) * 0.035); N.lamp.set(k); if (N.light){ const y = N.lampBy ? N.lampBy.m.rotation.y : bearer().y; N.light.position.set(p.x + Math.sin(y) * 0.7, p.y + 0.4, p.z + Math.cos(y) * 0.7); N.light.intensity = N.lamp.g.visible ? 8 * k : 0; }
 }
 
 /* ---------- every frame of the mission ---------- */
 function place(i){
   brood(); lines(); dropAll(); calm(); shared.stormStill = false; N.lampBy = null; N.carry = false; N.up = i === 2 ? 1 : 0; N.lead = i ? (i === 1 ? P.wrecks[LAST] + 1.4 : P.meet - 0.5) : P.wrecks[0] + 1.4; N.leg = 0; if (home()) fig('tove', TOVE, 0, N.lead - 3.5, 0); if (clerk()) fig('clerk', CLERK, 0.5, N.lead - 3.5, 0); if (MEET.six) fig('six', SIX, 0, N.lead + 1.15, 0); file(true); if (i === 2){ lampOn(); N.lampBy = N.kids.find(q => q.K.id === 'sefa'); }
 }
+const share = shareChapter('road', { N: () => N, keys: ['st', 'lead', 'z', 'lie', 'up', 'carry', 'plateSide'], fig: (id, name, x, z, yaw) => fig(id, name, x, z, yaw), drop: dropWho, out: () => [N.V.p, N.V.side, N.V.n, N.plateT, N.lampBy ? 1 : 0],
+  into([p, side, n, plateT, by], _, first){
+    Object.assign(N.V, { p, side, n }); if (p === 'fire' && N.fired !== n){ N.fired = n; if (!first) N.shots = { n: 0, t: 0, sides: side ? [side] : [-1, 1] }; } if (plateT > 0 && !(N.plateT > 0) && !first) torn(); N.plateT = plateT;
+    N.lampBy = by ? N.kids.find(q => q.K.id === 'sefa') : null; if (by || N.carry) lampOn(); if (N.st === 'lamp' && !N.eased){ N.eased = true; atEase(); } } });
+// a guest's screen: the same shooting, at this screen's own hero; and a blade lit by the lamp is shot at whoever lit it
+function guestRoad(dt){
+  const S = N.shots; if (S){ S.t -= dt; while (S.t <= 0 && S.n < FIRE.bolts){ S.t += FIRE.every; S.n++; for (const s of S.sides) volley(s); } if (S.n >= FIRE.bolts) N.shots = null; }
+  if (N.i !== 1 || N.st !== 'lamp') return; const from = P.wrecks[LAST] + 1.4, far = Math.max(0, Math.min(1, (N.z - from) / (P.meet - from))); if (far < LAMP.quiet) wide(dt, far); N.litT = bladeLit() ? N.litT + dt : 0; if (N.litT > LAMP.shy){ N.litT = LAMP.shy - 1.2; warned(); }
+}
 export function updateRoad(dt, def, i){
   if (!def || (def.tells || def.id) !== ROAD_ID) return; if (!N.on){ N.on = true; tell(def); } if (N.i !== i){ const was = N.i; N.i = i; if (was < 0 || i !== was + 1) place(i); }
-  if (!(dt > 0)) return; N.lie = Math.max(0, N.lie - dt); const low = N.lie > 0; for (const q of N.kids){ q.cower += ((low ? 1 : STILL) - q.cower) * Math.min(1, dt * 8); stepKid(q, dt); } stepFolk(dt); plate(dt); stepHits(dt); stepLines(dt); stepLamp(dt);
+  if (!(dt > 0)) return; share(dt, def, i); if (following() && !inHand()) guestRoad(dt); N.lie = Math.max(0, N.lie - dt); const low = N.lie > 0; for (const q of N.kids){ q.cower += ((low ? 1 : STILL) - q.cower) * Math.min(1, dt * 8); stepKid(q, dt); } stepFolk(dt); plate(dt); stepHits(dt); stepLines(dt); stepLamp(dt);
 }
 const kind = (o) => ({ music: () => ({ urgency: 0.2, danger: false, focus: true }), ...o });
 function staged(id){ setMark(null); setObjectiveHud(null); dropComms(TAG); N.st = 'scene'; N.t = 0; if (!playInHand(id)) N.t = 1; }
-const by = () => Math.abs(playerPos().z - mid()) < FIRE.near && Math.abs(playerPos().x) < 9;
+const by = () => heroes().some(({ pos: h }) => Math.abs(h.z - mid()) < FIRE.near && Math.abs(h.x) < 9);
 
 export const ROADFIRE_KIND = kind({
   cue: 'battle', music: () => ({ urgency: 0.35 + 0.12 * N.leg, danger: N.st !== 'wait', focus: false }),
@@ -159,7 +175,7 @@ export const ROADFIRE_KIND = kind({
     if (N.st === 'back'){ N.lead = Math.max(from + 1.4, N.lead - 5 * dt); for (const q of N.kids) q.pace = 5.4; file(); setObjectiveHud({ title: HUD.back, status: '', frac: null, warn: true }); if (N.lead <= from + 1.4 && N.t > 1.2){ N.st = 'wait'; N.t = 0; for (const q of N.kids) q.pace = 3.2; } return false; }
     // walking
     const V = N.V, open = N.lead < to - 1.2; if (open || V.p !== 'rest') crossfire(dt); const both = V.side === 0 && V.p !== 'rest', close = by();
-    if ((k >= 2) && !N.plateRest){ const h = playerPos(); offerWork({ id: 'roadplate', x: h.x, z: h.z, r: 4, kind: 'call', what: 'tearplate' }); if (takeCall('roadplate')) tear(); }
+    if ((k >= 2) && !N.plateRest){ offerWork({ id: 'roadplate', x: 0, z: mid(), r: 16, kind: 'call', what: 'tearplate' }); if (takeCall('roadplate')) tear(); }
     if (!N.lie && close) N.lead = Math.min(to + 1.4, N.lead + FIRE.pace * dt); file();
     setObjectiveHud({ title: HUD.walk, status: N.lie ? HUD.down : V.p === 'rest' ? HUD.quiet : both ? N.plateT > 0 ? HUD.held : HUD.both : V.side > 0 ? HUD.left : HUD.right, frac: Math.max(0, Math.min(1, (N.lead - from - 1.4) / (to - from))), warn: V.p !== 'rest' || N.lie > 0 });
     if (N.nerve >= FIRE.nerve){ N.st = 'back'; N.t = 0; N.lie = 0; N.falls++; calm(); say(WORDS.back); return false; }
@@ -167,6 +183,9 @@ export const ROADFIRE_KIND = kind({
     return false;
   },
 });
+// a lit blade is shot at; and what goes high and wide of a lamp
+const warned = () => { const h = playerPos(); for (const s2 of [-1, 1]) zap(V3(s2 * (P.lip + 0.6), 1.5, h.z + (Math.random() - 0.5) * 12), V3(h.x, h.y + 1.1, h.z)); };
+function wide(dt, far){ if ((N.V.shotT -= dt) <= 0){ N.V.shotT = 0.16 + far * 1.3 + Math.random() * 0.2; const s2 = Math.random() < 0.5 ? -1 : 1, z = N.z + (Math.random() - 0.5) * 16; zap(V3(s2 * (P.lip + 0.6), 1.5, z), V3(-s2 * 6, 0.1, z + (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 4)), 0, 'road'); } }
 export const ROADLAMP_KIND = kind({
   cue: 'calm',
   begin(o, s){ s.on = true; N.st = 'bare'; N.t = 0; N.leg = LAST; N.lead = P.wrecks[LAST] + 1.4; calm(); },
@@ -179,9 +198,9 @@ export const ROADLAMP_KIND = kind({
     const from = P.wrecks[LAST] + 1.4, far = Math.max(0, Math.min(1, (N.z - from) / (P.meet - from))), lit = bladeLit(); N.litT = lit ? N.litT + dt : 0; N.carry = !lit; if (!lit && !N.lie) N.z = Math.min(Math.max(N.z, h.z), N.z + LAMP.pace * dt); N.lead = N.z + 1.2;
     N.kids.forEach((q, n) => { const a = n / 9 * Math.PI * 2 + 0.35, r = 1.25 + (n % 2) * 0.35; q.pace = 2.6; go(q, Math.sin(a) * r * 0.95 + Math.max(-3, Math.min(3, h.x)) * 0.6, N.z + Math.cos(a) * r - 0.2, 0); }); for (const [id, x] of [['tove', -0.9], ['clerk', 0.9]]) if (N.who[id]) N.who[id].away = [x, N.z - 2.6]; if (N.who.six) N.who.six.away = [0, N.z - 2.1];
     setMark(P.meetAt); setObjectiveHud({ title: lit ? HUD.lit : HUD.lamp, status: '', frac: far, warn: lit });
-    if (lit){ N.up = Math.max(0, N.up - dt); once('lit' + (N.lits = N.lits || 0), WORDS.lit); offerWork({ id: 'roadout2', x: h.x, z: h.z, r: 4, kind: 'hold', what: 'bladeout', time: 0.6 }); if (takeCall('roadout2')){ atEase(); N.lits++; } if (N.litT > LAMP.shy){ N.litT = LAMP.shy - 0.5; N.lie = 1; for (const s2 of [-1, 1]) zap(V3(s2 * (P.lip + 0.6), 1.5, h.z + (Math.random() - 0.5) * 12), V3(h.x, h.y + 1.1, h.z)); } return false; }
+    if (lit){ N.up = Math.max(0, N.up - dt); once('lit' + (N.lits = N.lits || 0), WORDS.lit); offerWork({ id: 'roadout2', x: h.x, z: h.z, r: 4, kind: 'hold', what: 'bladeout', time: 0.6 }); if (takeCall('roadout2')){ atEase(); N.lits++; } if (N.litT > LAMP.shy){ N.litT = LAMP.shy - 0.5; N.lie = 1; warned(); } return false; }
     // they go on shooting for a while, high and wide of it, and then they don't
-    if (far < LAMP.quiet){ if ((N.V.shotT -= dt) <= 0){ N.V.shotT = 0.16 + far * 1.3 + Math.random() * 0.2; const s2 = Math.random() < 0.5 ? -1 : 1, z = N.z + (Math.random() - 0.5) * 16; zap(V3(s2 * (P.lip + 0.6), 1.5, z), V3(-s2 * 6, 0.1, z + (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 4)), 0, 'road'); } if (far > 0.12) once('one', WORDS.one); }
+    if (far < LAMP.quiet){ wide(dt, far); if (far > 0.12) once('one', WORDS.one); }
     else { N.up = Math.min(1, N.up + dt * 0.28); if (!commsBusy()) once('hush', WORDS.hush); }
     if (far >= 1 && h.z > P.meet - 1.4 && player.grounded) staged('roadkast'); return false;
   },

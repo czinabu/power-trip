@@ -45,7 +45,7 @@ import './player/mesh.js';
 import { refreshWorn } from './game/wardrobe.js';
 import { portraitNow } from './ui/portrait.js';   // your own hero on the loading screen
 import { loadInto, nothingToSee } from './ui/loading.js';
-import { setHero } from './player/hero.js';
+import { setHero, pickWho } from './player/hero.js';
 import { updateTrail, trailInfo, TRAIL_TUNE } from './fx/trail.js';
 import { stance } from './player/helpers.js';
 import { switchStance } from './player/jedi/stance.js';
@@ -829,10 +829,10 @@ import * as ASH_DATA from './data/ash-road.js';
 import * as OTHER_DATA from './data/other-door.js';
 import * as QUIET_DATA from './data/quiet-ship.js';
 import { CUT_SPOTS as QUIET_SPOTS } from './data/recuts.js';
-import { sixSaved, sixOver, latestRun as latestSaved } from './game/saved-runs.js';
+import { sixSaved, sixOver, sixHostable, latestRun as latestSaved } from './game/saved-runs.js';
 import { storeSet as storeNow } from './game/progression.js';
 import { runKind as kindOfRun } from './net/foes.js';
-Object.assign(window.GAME, { crossed: crossedApi, crossedEnds: endsState, six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi', null) }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, stays: { ...staysApi, D: STAYS_DATA }, ships: { ...shipsApi, D: SHIPS_DATA }, nights: { ...nightsApi, D: NIGHTS_DATA }, road: { ...roadApi, D: ROAD_DATA }, chair: { ...chairApi, D: CHAIR_DATA }, last: { ...lastLampApi, D: LAST_DATA }, jedhaSix: jedhaSixApi, doorSix: { ...doorSixApi, D: DOOR_SIX_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, tove: { ...toveApi, D: TOVE_DATA }, quietHouse: { ...houseApi, D: HOUSE_DATA }, keeper: { ...keeperApi, D: KEEPER_DATA }, count: { ...countApi, D: COUNT_DATA }, thirtieth: { ...thirtiethApi, D: THIRTY_DATA }, vaelsNight: { ...vaelsNightApi, D: VNIGHT_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
+Object.assign(window.GAME, { crossed: crossedApi, crossedEnds: endsState, six: { who: () => { pickWho('six'); GAME.G.storyHero = 'six'; }, start: startSix, play: playSix, saved: sixSaved, over: sixOver, hostable: sixHostable, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi', null) }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, stays: { ...staysApi, D: STAYS_DATA }, ships: { ...shipsApi, D: SHIPS_DATA }, nights: { ...nightsApi, D: NIGHTS_DATA }, road: { ...roadApi, D: ROAD_DATA }, chair: { ...chairApi, D: CHAIR_DATA }, last: { ...lastLampApi, D: LAST_DATA }, jedhaSix: jedhaSixApi, doorSix: { ...doorSixApi, D: DOOR_SIX_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, tove: { ...toveApi, D: TOVE_DATA }, quietHouse: { ...houseApi, D: HOUSE_DATA }, keeper: { ...keeperApi, D: KEEPER_DATA }, count: { ...countApi, D: COUNT_DATA }, thirtieth: { ...thirtiethApi, D: THIRTY_DATA }, vaelsNight: { ...vaelsNightApi, D: VNIGHT_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
 import { missionShelves, missionForHero } from './data/mission-groups.js';
 import { remixable } from './data/remixes.js';
 import * as OPEN_DOOR from './game/open-door.js';

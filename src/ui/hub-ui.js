@@ -11,7 +11,7 @@ import { audioInit, S } from '../audio/sfx.js';
 import { setStationOpener, setWayOut, goWing, hubWing, curHub, runLabel } from '../game/hub.js';
 import { hubLaunch, hubSetOff, hubLaunchZone, hubToMenu, hubOpenPanel, survivalUnlocked, joinHostRun, goTemple, setHubPanelCloser, overlay } from './menus.js';
 import { sandboxUnlocked } from '../game/sandbox.js';
-import { canResume, gateRun, gateNext, savedChapter, sixSaved, sixOver } from '../game/saved-runs.js';
+import { canResume, gateRun, gateNext, savedChapter, sixSaved, sixOver, sixHostable } from '../game/saved-runs.js';
 import { titled } from '../game/campaign.js';
 import { gateOpen } from '../game/gate.js';
 import { RAIDS, MODS, raidMods, raidIdFor, today, nextRotationIn, raidsOpen } from '../data/raids.js';
@@ -124,10 +124,10 @@ const campaignFresh = () => { if (canResume()) return false; const p = profileOf
 const campaignButton = (title = 'THE CAMPAIGN', cont = 'CONTINUE THE CAMPAIGN') => B(canResume() ? cont : title,
   canResume() ? 'Pick your story up where you left it' : campaignFresh() ? 'Start here' : '13 chapters, three acts',
   () => askParty('THE CAMPAIGN', () => hubLaunch('campaign')));
-// ...and the Sith's: CROSSED OUT (game/six-run.js), for one player
+// ...and the Sith's: CROSSED OUT (game/six-run.js), for one player as far as the wall, for a party from there
 const sixButton = () => { const run = sixSaved(), on = run && !sixOver(run);
   return B(on ? 'CONTINUE CROSSED OUT' : 'CROSSED OUT', on ? savedChapter(run, 'jedi').split(' · ').map(titled).join(' · ') : run ? 'As far as it goes for now. Play it again from the start' : 'Your story. Start here',
-    () => hubLaunch('six'), party() ? 'Only outside a party' : null); };
+    () => askParty('CROSSED OUT', () => hubLaunch('six')), party() && !sixHostable(run) ? 'Only outside a party' : null); };
 const sandboxLock = () => sandboxUnlocked() ? null : asSix() ? 'Clear Seven, chapter 4' : 'Clear Act I of the campaign';
 // THE FAR-OFF LOCKS: a new hero's table would be half padlocks (Act IV, the raid, survival, the gate's zone), each a whole
 // campaign away. A button with `later` (its short name) folds, with any others, into one MORE TO COME line; a lock that is

@@ -27,8 +27,9 @@ async function game(browser, seed = {}){
   g.click = (s) => page.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, s);
   g.come = async (fn, arg, s = 60) => { for (const t = Date.now(); Date.now() - t < s * 1000;){ if (await page.evaluate(fn, arg)) return true; for (const q of ['#forms.open [data-go]', '#abilitycard.open [data-pick="0"]', '#abilitycard.open [data-next]']) await g.click(q); await page.waitForTimeout(120); } return false; };
   g.begin = async (mode) => { for (const s of ['#hero-jedi', '#mode-' + mode, '#goText']) await g.click(s); };
-  g.close = (id) => page.evaluate((id) => { const G = GAME.G, at = GAME.chapters().findIndex(c => c.id === id); document.getElementById('chapcard').classList.remove('open'); document.body.classList.remove('chapcard-up'); G.cardUp = G.skillSelect = false;
-    G.story = { ...G.story, ilsa: 'spared', ledger: 'saved', chips: 'stand', hilt: 'his' }; if (!G.actTwo && at > 5) G.actTwo = 'lothal'; G.chapter = at; G.chapterClosed = at; G.quietDone = at; G.homeDone = null; GAME.nextChapter(); }, id);
+  // (whole: the way the game itself gets there, over the last picture of the place)
+  g.close = (id, whole) => page.evaluate(([id, whole]) => { const G = GAME.G, at = GAME.chapters().findIndex(c => c.id === id); document.getElementById('chapcard').classList.remove('open'); document.body.classList.remove('chapcard-up'); G.cardUp = G.skillSelect = false;
+    G.story = { ...G.story, ilsa: 'spared', ledger: 'saved', chips: 'stand', hilt: 'his' }; if (!G.actTwo && at > 5) G.actTwo = 'lothal'; G.chapter = at; G.chapterClosed = at; G.quietDone = at; G.homeDone = null; if (whole){ GAME.run.setPhase('chapterdone', 0.1, { enter: true, why: 'smoke test' }); GAME.run.setPhase('travel', 0.1); } else GAME.nextChapter(); }, [id, whole]);
   g.at = () => page.evaluate(() => { const F = GAME.flight.state, t = document.querySelector('.fl-talk'); return { on: GAME.flight.on(), phase: F.phase, t: F.t, talk: t.classList.contains('on') ? t.textContent : '', say: document.querySelector('.fl-say.on') ? document.querySelector('.fl-say').textContent : '', ship: (JSON.parse(localStorage.getItem('sw_ship_at') || '{}')).temple, y: F.S ? F.S.pos.y : 0 }; });
   g.run = async (s) => { await page.evaluate((s) => GAME.flight.run(s), s); return g.at(); };
   g.until = async (phase, most = 20) => { for (let s = 0; s < most; s += 0.25){ const a = await g.run(0.25); if (!a.on || a.phase === phase) return a; } return g.at(); };
@@ -44,7 +45,8 @@ async function game(browser, seed = {}){
 const parts = {
   async first(browser){
     const g = await game(browser), { page } = g; await g.begin('campaign'); step(await g.come(() => !!document.querySelector('#chapcard.open')), 'first: the story is up');
-    await g.close('trial-first'); step(await g.airborne(), 'first: a mission ends with her climbing away from it');
+    await g.close('trial-first', true); step(await g.airborne(), 'first: a mission ends with her climbing away from it');
+    check(await g.come(() => { const v = document.getElementById('doorfade'); return !v || getComputedStyle(v).opacity === '0' || v.style.opacity === '0'; }, null, 12), 'first: with the last picture of it gone from in front');
     let a = await g.run(1); check(a.phase === 'rise' && a.ship === 'refuge' && !/Straight/.test(a.say), 'first: the first way home isn\'t asked about: ' + a.phase + ', ' + a.say);
     a = await g.until('spool', 12); check(a.phase === 'spool', 'first: she turns and jumps by herself'); await page.evaluate(() => GAME.flight.run(3)); step(await g.come(() => GAME.G.hub && GAME.flight.on()), 'first: and the temple comes up behind the jump');
     a = await g.run(1); check(a.phase === 'tunnel' && /Vael/.test(a.talk) && /Skip to the landing/.test(a.say), 'first: out of a jump, with Vael talking: ' + a.talk + ' | ' + a.say);

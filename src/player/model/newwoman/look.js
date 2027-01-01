@@ -39,14 +39,26 @@ const SOFT = `
   outgoingLight += surf;`;
 /* where no edge of light runs across her neck: from under her chin to her collarbones, in front (metres: top and bottom, each from there to there, and how far to the side) */
 const NECK = { top: [1.540, 1.505], low: [1.385, 1.43], side: [0.125, 0.085] };
+/* marks on her face, for those of the story's who have them (data/cast.js): laid on by where a spot is on her, seen from in front (metres: across, and up from the floor). The customizer offers her none */
+const MARKS = {
+  // a Mirialan's: small diamonds in a row over each cheekbone, one on her chin and three on her brow
+  mirialan: `float dot_ = 9.0; vec2 f = vec2(abs(mk.x), mk.y);
+    for (int i = 0; i < 4; i++){ vec2 d = abs(f - vec2(0.0235 + float(i) * 0.0092, 1.6145 + float(i) * 0.0028)); dot_ = min(dot_, d.x / 0.0034 + d.y / 0.0044); }
+    vec2 d1 = abs(f - vec2(0.0, 1.5475)), d2 = abs(f - vec2(0.0, 1.6935)), d3 = abs(f - vec2(0.0105, 1.6965)); dot_ = min(dot_, min(d1.x / 0.0034 + d1.y / 0.0052, min(d2.x / 0.0036 + d2.y / 0.0052, d3.x / 0.0030 + d3.y / 0.0042)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.037, 0.112), (1.0 - smoothstep(1.0 - min(0.5, fwidth(dot_)), 1.0 + min(0.5, fwidth(dot_)), dot_)) * 0.9 * step(0.03, vDetP.z));`,
+  // an old cut, from over one brow down across the cheek
+  scar: `vec2 a_ = vec2(0.045, 1.688), b_ = vec2(0.033, 1.583) - a_; float k_ = clamp(dot(mk - a_, b_) / dot(b_, b_), 0.0, 1.0), far = length(mk - a_ - b_ * k_ - vec2(0.0022 * sin(k_ * 7.0), 0.0)), wide = 0.0019 * (0.35 + 0.65 * sin(3.1416 * clamp(k_, 0.04, 0.96)));
+    if (vDetP.z > 0.03){ diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.5, 0.5), (1.0 - smoothstep(wide, wide + 0.0024, far)) * 0.75); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.75 + vec3(0.05, 0.03, 0.03), 1.0 - smoothstep(wide * 0.5, wide, far)); }`,
+};
 /* her skin, one piece from her hair to her collar, and her hands. unit: metres to one of her own units; folds: how much of each fold shows (face.js) */
-export function skinOf(S, { pics, unit }, folds){
+export function skinOf(S, { pics, unit }, folds, marks){
+  const marked = MARKS[marks] ? `\n  { vec2 mk = vDetP.xy * ${unit.toFixed(4)}; ${MARKS[marks]} }` : '';
   const at = ([a, b], x) => `smoothstep(${(a / unit).toFixed(4)}, ${(b / unit).toFixed(4)}, ${x})`, m = S.mat('skin', { hers: 1 }), hair = S.mat('hair').color;
   m.map = pics.face; m.normalMap = pics.normal;
-  return more(m, 'her skin', sh => {
+  return more(m, marked ? 'her skin ' + marks : 'her skin', sh => {
     Object.assign(sh.uniforms, { uLip: { value: new THREE.Color(1.03, 0.70, 0.70) }, uHairC: { value: hair }, uFold: { value: pics.fold }, uFolds: { value: folds } });
     sh.vertexShader = 'attribute float inkWide;\nvarying float vQuiet;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vQuiet = inkWide;');      // (no rim of light either where her ink is quiet: a crease, not an edge)
-    sh.fragmentShader = 'uniform vec3 uLip, uHairC, uFolds;\nuniform sampler2D uFold;\nfloat gRimPic;\nvarying float vQuiet;\n' + sh.fragmentShader.replace('#include <map_fragment>', BARE).replace('outgoingLight += surf;', SOFT)
+    sh.fragmentShader = 'uniform vec3 uLip, uHairC, uFolds;\nuniform sampler2D uFold;\nfloat gRimPic;\nvarying float vQuiet;\n' + sh.fragmentShader.replace('#include <map_fragment>', BARE + marked).replace('outgoingLight += surf;', SOFT)
       .replace('band * uRim * uRimK', `band * uRim * uRimK * gRimPic * smoothstep(-0.62, 0.0, inverseTransformDirection(nn, viewMatrix).y) * (1.0 - 0.92 * ${at(NECK.top, 'vDetP.y')} * ${at(NECK.low, 'vDetP.y')} * ${at(NECK.side, 'abs(vDetP.x)')})`);
   });
 }

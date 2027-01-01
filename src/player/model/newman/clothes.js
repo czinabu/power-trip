@@ -151,8 +151,8 @@ export function makeClothes(outfit, S, bones, root){
   const clothes = { mesh: drapes[0].mesh, meshes, outer: drapes.map(d => d.mesh), first: outfit.draws, drawn: outfit.draws[0], over: outfit.draws[1], robed: kits.length > 1, pressed: outfit.pressed[1], wornOver: () => { for (const m of meshes) folds(m.material); }, giveBack, get used(){ return asked; }, get ms(){ return ms; }, get takes(){ return takes; }, get busy(){ return busy; }, get ready(){ return ready; },
     /* he stands still for a picture, or was put somewhere by hand: dressed anew */
     again(moments = CLOTH.rest){ how = 'fresh'; still_ = moments; },
-    /* dt on. where(turns, places, base): fills in his joints in the program's axes, metres from base (man.js); scale: metres to a world unit; floor: a height in the world; hilts: how far one hangs on his belt, left and right (belt.js); rush: how fast the world runs back past him (along -z) while he stays where he is */
-    tick(dt, floor, scale, where, hilts, rush = 0){
+    /* dt on. where(turns, places, base): fills in his joints in the program's axes, metres from base (man.js); scale: metres to a world unit; floor: a height in the world; hilts: how far one hangs on his belt, left and right (belt.js); rush: how fast the world runs back past him (along -z) while he stays where he is; turned: all of it is seen in a mirror (man.js) */
+    tick(dt, floor, scale, where, hilts, rush = 0, turned = false){
       if (over || !(dt > 0)) return; asked = performance.now(); owed += dt;
       for (const c of threads) if (c !== clothes && asked - c.used > CLOTH.spare * 1000) c.giveBack();
       if (!thread && !own && !ready){ if (!threads.has(clothes)) start(); return; }
@@ -162,9 +162,9 @@ export function makeClothes(outfit, S, bones, root){
       _v.fromArray(places); _q.set(turns[1], turns[2], turns[3], turns[0]); if (!how && (_v.distanceTo(hips) > Math.max(CLOTH.leap[0], CLOTH.leap[1] * Math.min(since, CLOTH.leap[2])) || _q.angleTo(turn) > CLOTH.round)){ how = 'carry'; still_ = 4; }
       let shift = null; if (how || Math.hypot(_v.x, _v.y) > CLOTH.far || Math.abs(_v.z) > CLOTH.far){ const x = Math.round(_v.x), y = Math.round(_v.y), z = Math.round(_v.z); base.x += x; base.y += y; base.z += z; for (let i = 0; i < nj; i++){ places[i*3] -= x; places[i*3+1] -= y; places[i*3+2] -= z; } _v.fromArray(places); if (!how) shift = [-x, -y, -z]; }
       hips.copy(_v); turn.copy(_q);
-      windAt((base.x + _v.x) / scale, (base.z + _v.z) / scale, -(base.y + _v.y) / scale, wind);
+      const mirror = turned ? -1 : 1; windAt(mirror * (base.x + _v.x) / scale, (base.z + _v.z) / scale, -(base.y + _v.y) / scale, wind);
       if (rush) wind[2] -= rush * (0.6 + 0.4 * breath(base.x, base.y));
-      const m = { turns, places, dt: long, steps: Math.max(2, Math.round(long * 60 * steps * (own || easy && (kits.length < 2 || takes > CLOTH.light.full) ? CLOTH.light.steps : 1))), wind: [wind[0] * scale, -wind[2] * scale, wind[1] * scale], ground: floor > -1e4 ? [1, floor * scale - base.z] : [0, 0], hilts: [...hilts], shift, how, since, still: still_, room: room || new ArrayBuffer(size) }; room = null; how = null;
+      const m = { turns, places, dt: long, steps: Math.max(2, Math.round(long * 60 * steps * (own || easy && (kits.length < 2 || takes > CLOTH.light.full) ? CLOTH.light.steps : 1))), wind: [mirror * wind[0] * scale, -wind[2] * scale, wind[1] * scale], ground: floor > -1e4 ? [1, floor * scale - base.z] : [0, 0], hilts: [...hilts], shift, how, since, still: still_, room: room || new ArrayBuffer(size) }; room = null; how = null;
       if (own){ const t = performance.now(); moment(own, m, m.room); took(performance.now() - t); hang(m.room); } else { busy = true; thread.postMessage(m, [m.room, turns.buffer, places.buffer]); }
     },
   };

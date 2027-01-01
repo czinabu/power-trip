@@ -208,6 +208,14 @@ function around(e, L, R, fig){
   const n = nextOf(u, L, R); if (n) next.add(n);
   return { split, next, whole };
 }
+/* the same on the players' new body, whose joints are his own (player/model/newman): b the one that is cut through, and with it the helpers that keep its
+   skin smooth (`name~1` on it, `name^1` beside it). What hangs from it goes; above the waist all go that stand beyond the cut */
+function aroundHis(L, man, b){
+  const of = n => man.bones.filter(o => o.name === n || o.name.startsWith(n + '~') || o.name.startsWith(n + '^')), split = new Set(of(b.name)), next = new Set(), whole = new Set();
+  if (L.kind === 'waist'){ split.add(man.joint('chest')); for (const n of ['neck', 'clavicle.L', 'clavicle.R']) whole.add(man.joint(n)); }
+  else for (const c of b.children) if (!c.isMesh && !split.has(c)) next.add(c);
+  return { split, next, whole };
+}
 const nextOf = (u, L, R) => L.foot ? u[L.foot] : L.kind === 'arm' ? elbowOf(R) : null;
 
 /* where a cut crosses part L of `e`: C its line (partsFor), s how far down it, n the plane's normal. Kept off the joints and
@@ -238,6 +246,7 @@ function cutPart(e, L, at, dir){
   const H = heightOf(e), X = new THREE.Vector3().lerpVectors(C.a, C.b, at.s), n = at.n.clone().applyQuaternion(R.getWorldQuaternion(_qi)).normalize();
   const fig = u.figJoint ? u.figJoint(R) : null;
   const cuts = [around(e, L, R, null)]; if (fig) cuts.push(around(e, L, R, fig));
+  const man = fig && u.figure.man, his = man && u.figBone(R); if (his) cuts.push(aroundHis(L, man, his));
   const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, X);
   const Q = slice(e.group, plane, {
     cuts, outline: { c: X, r: P.cap * (L.kind === 'waist' ? 1.5 : 1.9) * H },
@@ -250,7 +259,7 @@ function cutPart(e, L, at, dir){
   for (const o of Q.went) o.userData.off = o.userData.cut = true;
   sliced.push({ g: e.group, undo: Q.undo });
   if (u.figure) (u.figure.mend || (u.figure.mend = [])).push(Q.undo);
-  woundOn(fig || R, Q.centre, Q.cap, Q.ring(-1), droid);
+  woundOn(his || fig || R, Q.centre, Q.cap, Q.ring(-1), droid);
   Q.piece.updateMatrixWorld(true);
   woundOn(Q.piece, Q.centre, Q.cap, Q.ring(1), droid);
   scene.add(Q.piece);

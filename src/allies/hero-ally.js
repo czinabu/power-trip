@@ -30,6 +30,7 @@ import { launchFlip, flipStyle } from '../player/anim/agility.js';
 import { deflectAnim } from '../player/jedi/combat.js';
 import { SWING_PATTERNS, STANCES } from '../data/stances.js';
 import { CAST } from '../data/cast.js';
+import { bodied } from '../game/cast-bodies.js';
 import { HERO_MOVES, HERO_LOOKS } from '../data/hero-allies.js';
 import { sheathed, stepBlade } from './ally-blade.js';
 import { noteHeroShot, stepHeroGunVisual, replayHeroGunVisual, replayHeroGuard, heroPoseVelocity, applyHeroAir, newHeroVisualEpoch, acceptHeroVisualWire } from './hero-ally-visual.js';
@@ -48,8 +49,8 @@ export function readyAllies(defs){
 /* the body: a stand-in dressed as the def says (its cutscene figure's look, if it has one) */
 export function buildHeroAlly(def){ const i = early.findIndex(q => q.def === def); return i < 0 ? make(def) : early.splice(i, 1)[0].S; }
 function make(def){
-  const look = def.cast && CAST[def.cast] ? CAST[def.cast].look : def.heroLook || (typeof def.look === 'string' ? HERO_LOOKS[def.look] : HERO_LOOKS[def.name]);
-  const S = makeStandIn(def.hero, look || {}, { stance: def.stance, weapon: def.weapon, blade: def.blade, scale: def.heroScale, yours: !!(def.cast && CAST[def.cast] && CAST[def.cast].yours) });
+  const who = def.cast && CAST[def.cast] || null, look = who ? bodied(who) : def.heroLook || (typeof def.look === 'string' ? HERO_LOOKS[def.look] : HERO_LOOKS[def.name]);
+  const S = makeStandIn(def.hero, look || {}, { stance: def.stance, weapon: def.weapon, blade: def.blade, scale: def.heroScale, yours: !!(who && (who.yours || who.body)) });
   if (def.path && PATHS[def.path]) dyeThread(S.state, PATHS[def.path].dye, true);   // (the path they walk, on the hem: Tavi, allies/tavi-lessons.js)
   const g = S.group;
   g.userData.bodyMat = { emissive: new THREE.Color(), emissiveIntensity: 0 };   // (the squad's hit flash has nothing to tint)

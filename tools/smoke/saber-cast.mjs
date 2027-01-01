@@ -44,7 +44,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
 // the duel foe's look as built: its id on the foe, and the face it wears
 const foeLook = (page) => page.evaluate(() => { const e = GAME.enemies.find(o => o.champion); const L = e && e.group.userData.look; return e ? { id: e.look, side: L && L.side, style: L && L.face && L.face.style, name: e.callName, model: e.group.userData.model, staff: !!e.group.userData.staff } : null; });
 
-async function duel(page, mid, obj, want, tag){
+async function duel(page, mid, obj, want, tag, body = null){
   await page.evaluate(([m, o]) => GAME.startMission(m, o), [mid, obj]);
   await toPlay(page);
   await page.waitForFunction(() => GAME.G.cutscene, null, poll);
@@ -52,6 +52,8 @@ async function duel(page, mid, obj, want, tag){
   await shot(page, tag + '-entrance');
   await page.evaluate(() => GAME.cutscene.skipScene());
   await page.waitForFunction(() => GAME.enemies.some(e => e.champion), null, poll);
+  // (drawn on the players' new body, if theirs is one: data/cast.js `body`, game/foe-figure.js)
+  if (body) await page.waitForFunction(b => { const e = GAME.enemies.find(o => o.champion), f = e && e.group.userData.figure; return f && f.man && f.man.root.visible && f.man.her === (b === 'her'); }, body, { ...poll, timeout: 60000 }).catch(() => fail(tag + ': not drawn on the new body'));
   const got = await foeLook(page);
   if (!got || Object.keys(want).some(k => got[k] !== want[k])) fail(tag + ': the duel foe wore ' + JSON.stringify(got) + ', not ' + JSON.stringify(want));
   if (SHOTS){ await page.waitForTimeout(3500); await shot(page, tag + '-duel'); }
@@ -66,7 +68,7 @@ try {
   await toPlay(page);
   await page.waitForFunction(() => document.querySelector('#chapcard.open'), null, poll);
   await page.evaluate(() => { const b = document.querySelector('#chapcard.open [data-go]'); if (b) b.click(); });
-  await duel(page, 'last-lesson', 0, { id: 'ILSA VENN', side: 'jedi' }, 'jedi-ilsa');
+  await duel(page, 'last-lesson', 0, { id: 'ILSA VENN', side: 'jedi' }, 'jedi-ilsa', 'her');
   await duel(page, 'trial-knight', 0, { id: 'THE KNIGHT', side: 'jedi' }, 'jedi-kast');
   await duel(page, 'refuge', 2, { id: 'THE INQUISITOR', side: 'inq' }, 'jedi-inquisitor');
   await page.close();

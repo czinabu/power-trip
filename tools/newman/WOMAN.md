@@ -17,7 +17,8 @@ In the code they share, `size` in `pose.js` is not 1 for her, and for him it is.
 stay beside the page as his do, in any other build they are part of it. They need his `cloth.bin`, so when the cloth program changes they are packed anew with it. Wherever one of hers can't be had the man stands in.
 
 **What the customizer's picks do on her**: skin, hair colour, eyes, clothes, colours, build, finishes and prizes as on him. Her hairstyles are a row of their own (`herhair`): tied back, a bob, curls. Beards and face
-markings are left out for now, so those rows (and his hairstyles) are only listed for him (`needs`).
+markings are left out for now, so those rows (and his hairstyles) are only listed for him (`needs`). The story's people have two things more, which the customizer doesn't offer: a knot of hair
+(`herhair: 'bun'`, `newwoman/bun.js`) and marks on the face (`marks`: `mirialan`, `scar`; `MARKS` in `newwoman/look.js`).
 
 **Where she is made**: her body, face, hair, clothes and the packing of them (`woman/`, and the man's own scripts with `WEARER=her`) are in `tools/character-lab/` as of commit `209f32c9`
 of the branch this came from (`claude/project-thread-50bpgy`); its README says how to go on, `woman/game/README.md` how `her.bin` is packed.

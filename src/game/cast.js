@@ -33,6 +33,7 @@ import { allies } from '../allies/squad.js';
 import { inKit } from '../allies/kit.js';
 import { meetAlly } from './codex.js';
 import { wearMask } from './cast-mask.js';
+import { bodied } from './cast-bodies.js';
 import { HOLO, holoMaterial } from '../fx/holo.js';
 
 export const castOf = (name) => CAST[name] || null;
@@ -87,13 +88,14 @@ export function drawBlade(target, out){
   hilt.visible = true; if (B) B.blade.visible = B.glow.visible = out;
 }
 // (heroSlowly, castSlowly: the same as generators that stop between their pieces, for somebody you walk up to: game/soon.js)
-export const heroFigure = (def, own) => through(heroSlowly(def, own));
-export function* heroSlowly(def, own = {}){   // (also the temple's people: world/arenas/tython-folk.js · own: fields the model reads as it is built, game/foe-figure.js)
+// full: on the players' new body, if theirs is one (data/cast.js `body`): in a scene, in a duel and in the codex, never for a crowd or the far figures of the people at home
+export const heroFigure = (def, own, full) => through(heroSlowly(def, own, full));
+export function* heroSlowly(def, own = {}, full = false){   // (also the temple's people: world/arenas/tython-folk.js · own: fields the model reads as it is built, game/foe-figure.js)
   const target = { group: new THREE.Group(), ...own };
   // (bare: a Mandalorian with the helmet off, the face and hair from look.jedi: a foundling. player/model/index.js)
   const mando = def.as === 'mando', bare = mando && def.bare, clone = def.as === 'trooper', robed = !mando && !clone;   // (clone: one in the trooper hero's own armour, a commando's or an ARC's)
-  const look = mergeLook(mergeLook(lookOf(CAST_BASE), def.look), bare ? { jedi: { headOnly: true }, mando: { bareHead: true } } : {});
-  target.group.add(yield* modelSlowly(target, look, bare ? ['jedi', 'mando'] : def.as, { own: !!def.yours }));   // (yours: the Jedi you play yourself, met as somebody else)
+  const look = mergeLook(mergeLook(lookOf(CAST_BASE), full ? bodied(def) : def.look), bare ? { jedi: { headOnly: true }, mando: { bareHead: true } } : {});
+  target.group.add(yield* modelSlowly(target, look, bare ? ['jedi', 'mando'] : def.as, { own: !!def.yours || full && !!def.body }));   // (yours: the Jedi you play yourself, met as somebody else)
   for (const m of target.mandoParts) m.visible = mando;
   for (const m of target.trooperParts || []) m.visible = clone;
   for (const m of target.headBare) m.visible = robed || !!bare;
@@ -116,7 +118,7 @@ export function castPreview(name){
   const def = castOf(name);
   if (!def) return null;
   if (def.kind === 'hero'){
-    const target = heroFigure(def), F = { name, target, g: target.group, kind: 'hero', t: 0, gest: 0, turn: 0, sort: def.as, seed: 0 };
+    const target = heroFigure(def, {}, true), F = { name, target, g: target.group, kind: 'hero', t: 0, gest: 0, turn: 0, sort: def.as, seed: 0 };
     target.group.scale.setScalar(def.scale || 1);
     pose(F, 0);
     return target.group;
@@ -129,7 +131,7 @@ export const castFigure = (name, def, opts) => through(castSlowly(name, def, opt
 export function* castSlowly(name, def, opts = {}){
   let F;
   if (def.kind === 'hero'){
-    const target = yield* heroSlowly(opts.look ? { ...def, look: opts.look } : def);   // (look: the apprentice as you dressed them, game/tavi-home.js)
+    const target = yield* heroSlowly(opts.look ? { ...def, look: opts.look } : def, {}, !!(opts.full || opts.scene) && !opts.holo);   // (look: the apprentice as you dressed them, game/tavi-home.js)
     F = { name, g: target.group, target, kind: 'hero', own: true, scale: def.scale || 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0,
       sort: def.as, helmet: helmeted(def), child: (def.scale || 1) < 0.8, film: !!opts.scene };
     target.group.scale.setScalar(F.scale);
@@ -181,7 +183,7 @@ export function makeFigure(name, x, z, yaw, opts = {}){
     const g = onField(name);
     if (g) return { name, g, own: false, bound: true, kind: 'foe', scale: g.scale.x || 1, walk: null, talk: false, look: null };
   }
-  const F = castFigure(name, def, opts);
+  const F = castFigure(name, def, { full: true, ...opts });
   if (!opts.holo) meetAlly(name);   // a friendly face met in person opens its codex entry (game/codex.js: foes there have none)
   F.g.position.set(x, groundAt(x, z, 3.2), z);
   F.g.rotation.y = yaw;

@@ -65,7 +65,7 @@ function headGeo(geo){   // the bare body from the collar up (the suit has the r
 
 // only: one hero's outfit alone (or a list of them), a third of the work: for a picture of them (ui/showcase.js photograph), or a figure that will
 // never be anybody else (a scene's cast: game/cast.js). The heroes themselves switch, so they carry all three
-// own: he is a player's own hero, here, in the menus, as a co-op partner or met by somebody else (data/cast.js `yours`), not one of a scene's cast: so he is the new man (newman/man.js)
+// own: he is a player's own hero, here, in the menus, as a co-op partner or met by somebody else (data/cast.js `yours`), or one of the few of the cast who have a `body` there: so he is the new man (newman/man.js)
 // (modelSlowly: the same as a generator that stops between his pieces, for somebody built in the middle of play: engine/slowly.js)
 export const buildHeroModel = (...a) => through(modelSlowly(...a));
 export function* modelSlowly(target, lookIn = {}, only = null, { own = false } = {}){

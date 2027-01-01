@@ -128,6 +128,12 @@ export const SIX_CHAPTERS = [
     brief: ['You told them about a gate under their own temple. They have only just finished burying people there.', 'Somebody asked to go up ahead of the others. She said that you would know her by the way she counts.'],
     talk: { lines: [['THE KNIGHT', 'You\'ve been putting that off since the lake.'], [YOU, 'What?'], ['THE KNIGHT', 'Asking me what she said about you.'], [YOU, 'What did she say?'], ['THE KNIGHT', 'Ask her.']] },
     lines: { duel: [['THE ECHO', 'You counted them on your way out. How many was it?'], [YOU, 'Nine.']].map(([who, say]) => ({ who, say })), chapter: [], clear: [] } },
+  { id: 'spearhead-six', act: 2, when: { wall: 'away' }, kind: 'mission', mission: 'spearhead-six', world: 'EXEGOL, THE ROAD TO THE CITADEL',
+    title: 'SPEARHEAD', voice: 'GENERAL KAST',
+    guests: [{ ...KNIGHT_FIGHTS, joins: { at: 1, from: [1.6, 44] } }, { ...ILSA_FIGHTS, joins: { at: 1, from: [-1.6, 45] } }],
+    brief: ['Everybody who ever came through Longwater is on this road tonight, and somebody has written all of them down.', 'There is a lamp in a window of the Citadel, high up on the right. It is lit every night, and it looks out this way.'],
+    talk: { lines: [[YOU, 'It\'s Sefa\'s turn tonight.'], ['ILSA VENN', 'You can tell?'], [YOU, 'It\'s in the middle of the window. Ivo always puts it down crooked.'], ['ILSA VENN', 'I never noticed.'], [YOU, 'You never had to light it.']] },
+    lines: { chapter: [], clear: [] } },
   // HOW IT ENDS, by the answer to the chair: no number on it, only EPILOGUE (data/last-lamp.js)
   { id: 'lamp-citadel', act: 2, epilogue: true, when: { wall: 'back', chair: 'sat' }, kind: 'mission', mission: 'lamp-citadel', world: 'THE CITADEL, EXEGOL',
     title: 'THE LAMP BY THE DOOR',
@@ -159,6 +165,9 @@ export const SIX_CHOICES = [
   { id: 'chair', after: 'empty-chair', default: 'broke', title: 'THE CHAIR', stake: 'Sixty people in the Citadel, nine on a field, and something under the chair that would like to talk to one of you.',
     options: [ { key: 'sat', label: 'SIT IN IT', line: 'They stay together, and nobody dares to touch them. It has somebody to talk to.' },
                { key: 'broke', label: 'BREAK IT', line: 'Nobody ever sits over them again. They scatter, and some of them won\'t get far.' } ] },
+  { id: 'blade', after: 'spearhead-six', default: 'red', title: 'THE RED BLADE', stake: 'It was blue once. You hurt it until it went the way you felt. Nine children know you by it.',
+    options: [ { key: 'red', label: 'LEAVE IT RED', line: 'You did this, and you won\'t hide it. The nine will know who it is.' },
+               { key: 'white', label: 'LET IT GO', line: 'It gives everything back, and it hurts. It has no colour after that.' } ] },
 ];
 
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is

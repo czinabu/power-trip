@@ -10,7 +10,7 @@
 import { runPlays } from '../six-page.mjs';
 
 runPlays('RETURN TO JEDHA, AS SIX', ['steps', 'dais', 'lamps', 'window', 'past'], () => {
-  const { G, player } = GAME, { step, until, need, note, put, live } = T, { H, at, i, seen, well, sceneOn, resume, lastPage } = K, N = () => GAME.jedhaSix.state(), S = T.S;
+  const { G, player } = GAME, { step, until, need, note, put, live } = T, { H, at, i, seen, well, sceneOn, resume, onward } = K, N = () => GAME.jedhaSix.state(), S = T.S;
   const names = () => GAME.squad.allies.map(a => a.def.name), from = (n) => { T.start('jedha-six', n); at(n); }, count = () => { let n = 0; for (let k = 0; k < 9; k++) n += S().on >> k & 1; return n; };
   window.PLAYS = {
     steps(){
@@ -27,7 +27,7 @@ runPlays('RETURN TO JEDHA, AS SIX', ['steps', 'dais', 'lamps', 'window', 'past']
     },
     window(){
       resume('jedha-six', 13, { wall: 'away' }); at(0); while (i() < 4){ const w = i(); at(w); step(40, well); GAME.skipObjective(); need(until(() => i() !== w, 400), w + ' can\'t be skipped'); } at(4);
-      need(until(() => sceneOn('jedhawindow'), 1500, () => { well(); put(0, 10.4); }), 'nobody at the gate'); const B = H().P.beats; let lit = false; need(until(() => !sceneOn('jedhawindow'), 60 * 200, () => { K.hear(); lit = lit || !!N().light; }), 'it never ends'); K.said(B, 'the window'); need(lit, 'no light'); lastPage();
+      need(until(() => sceneOn('jedhawindow'), 1500, () => { well(); put(0, 10.4); }), 'nobody at the gate'); const B = H().P.beats; let lit = false; need(until(() => !sceneOn('jedhawindow'), 60 * 200, () => { K.hear(); lit = lit || !!N().light; }), 'it never ends'); K.said(B, 'the window'); need(lit, 'no light'); onward(14, 'spearhead-six');
     },
     past(){ for (const n of [0, 1, 2, 3]){ from(n); GAME.skipObjective(); need(until(() => i() === n + 1, 400), n + ' can\'t be skipped'); } T.start('refuge', 0); step(60, well); need(!N().on && !N().her && !N().light && !player.touch, 'left over'); },
   };

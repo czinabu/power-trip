@@ -78,5 +78,9 @@ export const RISE = {
       fall: { who: 'GENERAL KAST', say: 'They have the Knight! Somebody get to that hill!' },
       up: { who: 'TARN ODO', say: 'There. That is what Vexis is afraid of.' },
     },
+    crossed: {   // (somebody who walked away from him: data/spearhead-six.js)
+      fall: { who: 'GENERAL KAST', say: 'They\'ve got Six! Somebody get to that hill!' },
+      up: { who: 'THE KNIGHT', say: 'Harl will have seen that.' },
+    },
   },
 };

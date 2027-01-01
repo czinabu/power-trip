@@ -72,6 +72,16 @@ leg that holds threads drawn out to twice their length for 0.04 seconds lets go 
 hooks the hem and drags it out. Where he kneels or sits low his hem lies on the floor: it is drawn just above it, one layer over the other (`LIES`), or its folds sink in and it looks torn. A hood worn without a robe is a short cape about his arms, so there the arms take the place of the legs (`arm` in `live.c`), and it hangs looser on him
 (`SHORT` in the lab's `cloth/robe.py`), or an arm goes through it in about one picture of five in a fight.
 
+**How heavy it looks** (the clothes moved like rubber until 2027-01-01). Three things make cloth look like cloth and not like elastic:
+
+- **It does not stretch.** His skin, the other cloth and his legs pull threads long again after they were put right, so each small step ends with two more rounds of them (`TAUT` in `solver.c`), and what lay on his skin is
+  put back onto it. That costs about a sixth more of the cloth's own thread, and none of the game's.
+- **It rubs in itself** (`RUB`): a point takes on the speed of those about it, or a robe trembles like jelly.
+- **It comes to rest.** `CALM` in `run.js` says how quickly cloth loses its speed against him and how a robe is drawn back to how it is worn, for the man and the woman. These numbers go before the ones packed in the files
+  (`damp`, `back`, `flow`). It is slowed against him as he turns (`spin`), so a robe is not left behind in a spin.
+
+To change the program alone: `node tools/newman/pack-cloth.mjs` builds it and puts it into `bin/cloth.bin`.
+
 **Where he is made**: the body, the cut of the clothes and the packing (`game/pack_game.py`, `game/pack_over.py` for the robes, the plain tunic, the armours, the guard and the scarf) are in
 `tools/character-lab/` on the branch `claude/character-lab-1798617708`; its README says how to go on. Change the cloth program there first, pack all of it, then copy it here (`live.c` to this folder, the files to `bin/`).
 

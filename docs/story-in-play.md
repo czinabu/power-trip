@@ -240,6 +240,8 @@ everywhere afterwards:
 `PARTS=words npm run smoke:held` goes through every way the story can run and fails if the dead speak. It needs no browser. Sera Quill and
 General Kast are still only ever let live: theirs is the next step.
 
+![The blade held at Tarn's neck, and after he has yielded](screenshots/held-strike.jpg)
+
 ## The quiet scenes, and a hero who speaks
 
 One chapter an act (three in the Jedi's Act II) closes on two people, something small to do with your hands, and nobody to fight. About a minute, and then the

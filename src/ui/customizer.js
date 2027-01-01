@@ -142,16 +142,16 @@ function pick(rowId, optId){
 
 function randomize(){
   const hero = recordOf(), mine = { ...(picks[hero] || {}) };
-  for (const row of rowsShown(hero)){   // (the looks only: randomizing leaves the saber you built)
+  for (const row of rowsShown(hero)) if (!row.who){   // (the looks only: randomizing leaves the saber you built, and who you are)
     const open = row.options.filter(o => optionOpen(hero, row, o));   // (only what is unlocked)
     mine[row.id] = open[Math.floor(Math.random() * open.length)].id;
   }
   wear({ ...picks, [hero]: mine });
 }
 
-function reset(){   // (the looks only: resetting leaves the saber you built)
+function reset(){   // (the looks only: resetting leaves the saber you built, and who you are)
   const keep = {};
-  for (const row of CUSTOMIZE[recordOf()]) if (row.bench && picks[recordOf()] && picks[recordOf()][row.id] != null) keep[row.id] = picks[recordOf()][row.id];
+  for (const row of CUSTOMIZE[recordOf()]) if ((row.bench || row.who) && picks[recordOf()] && picks[recordOf()][row.id] != null) keep[row.id] = picks[recordOf()][row.id];
   wear({ ...picks, [recordOf()]: keep });
 }
 

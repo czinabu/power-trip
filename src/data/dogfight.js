@@ -7,9 +7,9 @@
      fire: [least, random on top] seconds between attacks · shots in each, gap seconds apart, at boltSpd
      ace: breaks harder, always presses you   size: of the model   paint: [hull, panels] */
 export const FOES = {
-  tie:         { name: 'TIE fighter',     hp: 6,  speed: 105, turn: 1.9, fire: [1.3, 0.7], shots: 3, gap: 0.12, boltSpd: 240, r: 7.5, size: 1.15, paint: [0xa8b0ba, 0x2c323e] },
-  interceptor: { name: 'TIE interceptor', hp: 4,  speed: 145, turn: 2.5, fire: [1.0, 0.6], shots: 2, gap: 0.09, boltSpd: 290, r: 6.5, size: 0.95, paint: [0x6f7c94, 0x1d3a5c] },
-  leader:      { name: 'Patrol leader',   hp: 24, speed: 135, turn: 2.8, fire: [1.4, 0.5], shots: 4, gap: 0.1,  boltSpd: 310, r: 7.5, size: 1.2,  paint: [0xb8b2ac, 0x8a2018], ace: true },
+  tie:         { name: 'TIE fighter',     hp: 6,  speed: 105, turn: 1.9, fire: [1.3, 0.7], shots: 3, gap: 0.12, boltSpd: 240, r: 8.5, size: 1.5, paint: [0xa8b0ba, 0x2c323e] },
+  interceptor: { name: 'TIE interceptor', hp: 4,  speed: 145, turn: 2.5, fire: [1.0, 0.6], shots: 2, gap: 0.09, boltSpd: 290, r: 7.5, size: 1.3, paint: [0x6f7c94, 0x1d3a5c] },
+  leader:      { name: 'Patrol leader',   hp: 24, speed: 135, turn: 2.8, fire: [1.4, 0.5], shots: 4, gap: 0.1,  boltSpd: 310, r: 9, size: 1.6,  paint: [0xb8b2ac, 0x8a2018], ace: true },
 };
 /* THE PATROL, a wave at a time. How good they are in each: turn, fire (longer: slower), bolt, hp, calm (longer: they let you sit behind them),
    attackers: how many come at you at once (the rest circle wide). A difficulty's own hp and dmg go on top (data/difficulty.js) */

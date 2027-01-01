@@ -12,8 +12,8 @@ export const FLY = {
   tightF: [1.4, 3, 0.62],                    // ...and with enemies about: that slow is easy to hit
   side: 0.42,                                // side thrusters: share of top speed (their push is each hull's own)
   weight: { small: 18, stop: 1.7, drift: 1.35, shove: [1.1, 0.4, 0.08] },   // a small correction is answered this briskly whatever she weighs · a turn is stopped this much harder than it is started · in a drift the nose is pushed this much harder · the kick as the boost lights: share on top, seconds it fades over, how soon the drive is at full push then
-  match: { range: 480, cone: 0.55, gap: 230, gain: 0.35, least: 0.65 },     // hands off behind an enemy she keeps up with it, this far off, and never slower than this share of its speed
-  close: { gap: 180, gain: 0.6, cone: [0.8, 0.93] },                        // the throttle held: full speed until she is near one, then no faster than it takes to close in
+  match: { range: 480, cone: 0.55, gap: 170, gain: 0.35, least: 0.65 },     // hands off behind an enemy she keeps up with it, this far off, and never slower than this share of its speed
+  close: { gap: 140, gain: 0.6, cone: [0.8, 0.93] },                        // the throttle held: full speed until she is near one, then no faster than it takes to close in
   snap: [0.55, 7],                           // the push out of a drift: how long, how fast the path swings onto the nose
   thr: 1.1, ease: 0.2,                       // how fast the throttle moves by itself · hands off with the stick hard over: this share slower still
   clear: { look: 420, gap: 40, brake: 0.55 },// hands off, she stops short of what she is flying at: how far ahead she looks, how far off she stops

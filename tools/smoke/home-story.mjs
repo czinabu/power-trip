@@ -23,7 +23,7 @@ const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (
 
 const HUB = { jedi: 'temple', mando: 'covert', trooper: 'kamino', six: 'academy' };
 const ORDER = {
-  jedi: 'last-lesson siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase return spearhead chains exegol',
+  jedi: 'last-lesson siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase open-door return spearhead chains exegol',
   mando: 'finding finding-day siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol',
   trooper: 'order siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol',
   six: 'quiet-ship other-door ash-road seven wardens-clerk tove quiet-house keeper empires-count night-vael-came thirtieth-night whoever-stays black-ships twenty-seven-nights middle-road empty-chair' };
@@ -31,10 +31,11 @@ const END = (hero) => ORDER[hero].split(' ').at(-1), SOMEBODY = { six: 'empires-
 // [the last chapter played (- for none), the answers given, which of the first pair was played first]: between them they pass through every stage there is
 const VISITS = {
   six: [['-', {}], ['quiet-ship', {}], ['other-door', { daybook: 'took' }], ['other-door', { daybook: 'burned' }], ['ash-road', { bex: 'taught' }], ['ash-road', { bex: 'carried' }], ['seven', {}], ['wardens-clerk', { clerk: 'dragged' }], ['wardens-clerk', { clerk: 'left' }], ['tove', { tove: 'back' }], ['tove', { tove: 'run' }], ['tove', { clerk: 'dragged' }, 'hoth'], ['tove', { clerk: 'left' }, 'hoth'], ['quiet-house', {}], ['keeper', {}], ['empires-count', { tove: 'back', clerk: 'dragged' }], ['empires-count', { tove: 'run', clerk: 'left' }], ['night-vael-came', { clerk: 'dragged' }], ['thirtieth-night', { wall: 'back' }], ['thirtieth-night', { wall: 'away' }], ['whoever-stays', { wall: 'back', tove: 'back', clerk: 'dragged', bex: 'carried' }], ['whoever-stays', { wall: 'back', tove: 'run', clerk: 'left', bex: 'taught' }], ['black-ships', { wall: 'back', tove: 'back', clerk: 'dragged' }]],
-  jedi: [['-', {}], ['last-lesson', {}], ['siege', {}], ['trial-first', {}], ['trial-first', { ledger: 'burned' }], ['trial-acrobat', {}], ['trial-knight', { ledger: 'burned' }], ['mustafar', { ledger: 'saved' }], ['chase', { ilsa: 'spared' }], ['chains', { ilsa: 'struck' }],
+  jedi: [['-', {}], ['last-lesson', {}], ['siege', {}], ['trial-first', {}], ['trial-first', { ledger: 'burned' }], ['trial-acrobat', {}], ['trial-knight', { ledger: 'burned' }], ['jakku', {}], ['mustafar', { ledger: 'saved' }], ['chase', { ilsa: 'spared' }], ['open-door', { ledger: 'saved' }], ['open-door', { ledger: 'burned' }], ['chains', { ilsa: 'struck' }],
     ['exegol', { ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'spared', vexis: 'ended' }], ['exegol', { ledger: 'saved', ilsa: 'struck', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'struck', vexis: 'ended' }],
     // (Tarn killed at his own trial)
     ['trial-first', { tarn: 'struck' }], ['trial-first', { tarn: 'struck', ledger: 'burned' }], ['trial-acrobat', { tarn: 'struck' }], ['trial-knight', { tarn: 'struck' }], ['mustafar', { tarn: 'struck' }],
+    ['open-door', { tarn: 'struck', ledger: 'saved' }], ['open-door', { tarn: 'struck', ledger: 'burned' }],
     ['exegol', { tarn: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { tarn: 'struck', ledger: 'burned', ilsa: 'struck', vexis: 'ended' }],
     // (Sera killed at hers; and both)
     ['trial-acrobat', { sera: 'struck' }], ['trial-acrobat', { sera: 'struck', ledger: 'burned' }], ['trial-knight', { sera: 'struck' }], ['trial-knight', { sera: 'struck', tarn: 'struck' }], ['mustafar', { sera: 'struck' }], ['exegol', { sera: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }]],

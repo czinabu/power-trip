@@ -12,6 +12,7 @@
 import { shared, G, player } from '../state.js';
 import { CFG } from '../data/config.js';
 import { ZONES, ZONE_PREFIX } from '../data/zones.js';
+import { BY_SHIP, landing } from './go-home.js';
 import { HUB, HUBS, hubOf, homeOf, doorSide, SIDE_OUT } from '../data/hub.js';
 import { LINK_ARENA, FULL_LINK_ARENA, linkedWing, linkedHub, hubPoint, hubLocal, hubHalf, linkedRoomAt } from '../data/temple-link.js';
 import { setLinkedRoom, updateLinkedRooms, linkedStreamReady, requestLinkedStream, cancelLinkedStream } from '../world/arenas/temple-link.js';
@@ -113,7 +114,9 @@ export function startHub(wing, from){
   const outAt = from === SHIP_WING && !side && shipOf(hubId).exit === G.hubWing && shipOf(hubId).outAt;   // (down the ship's ramp: at the foot of it)
   const onFoot = !side && W.out && from === W.out.zone;   // (back up the stair from the valley: in under the arch they left by)
   const inAnnex = !side && W.annex && from === W.annex.id;   // (back out of the dojo: at its door)
+  const flown = from === BY_SHIP && landing(hubId);   // (in from a mission: on the landing platform, the temple ahead. game/go-home.js)
   if (outAt) [x, z, yaw] = outAt;
+  else if (flown && flown.wing === G.hubWing) [x, z, yaw] = flown.at;
   else if (onFoot || inAnnex){ const [ox, oz] = SIDE_OUT[(onFoot ? W.out : W.annex).side], H = hubHalf(G,shared.arenaHalf); x = ox * (H - 7); z = oz * (H - 7); yaw = Math.atan2(-ox, -oz); }
   else if (side){
     const [ox, oz] = SIDE_OUT[side], H = hubHalf(G,shared.arenaHalf);

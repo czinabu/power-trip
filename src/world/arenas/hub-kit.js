@@ -67,7 +67,7 @@ export function roundStep(K, x, z, r, h, mat, seg = 40){
 
 /* every station: two lit rings on the floor and its name on a sign over it, facing the way you come in. o.ring the
    rings' colour, o.beacon(x, z) draws a fast-travel stone (a station with act 'travel' that isn't the wing's big map),
-   s.sign { x, y, z, ry, w } hangs one station's sign somewhere of its own, any of them left out as usual,
+   s.sign { x, y, z, ry, w } hangs one station's sign somewhere of its own, any of them left out as usual, and `text` in place of its name,
    o.tall the ids whose sign hangs high over a big centrepiece, o.stone { stone, trim, glow } the CALLS FOR AID stone's colours */
 export function hubStations(W, K, o = {}){
   const [sx, sz] = W.spawn, ring = holoM(o.ring ?? 0x5ad2ff, 0.55), tall = o.tall || ['map', 'table'];
@@ -80,7 +80,7 @@ export function hubStations(W, K, o = {}){
     if (s.act === 'raid') raidRing(K, s.x, s.z, o.stone || {});
     const face = Math.atan2(sx - s.x, sz - s.z);
     const at = s.sign || {};   // (a sign with a place of its own: on a frame, over a stand)
-    K.sign(s.name, at.x ?? s.x, at.y ?? (tall.includes(s.id) ? 8.2 : 4.6), at.z ?? s.z, at.ry ?? face, { w: at.w ?? 3.6, ...(o.sign || {}) });
+    K.sign(at.text ?? s.name, at.x ?? s.x, at.y ?? (tall.includes(s.id) ? 8.2 : 4.6), at.z ?? s.z, at.ry ?? face, { w: at.w ?? 3.6, ...(o.sign || {}) });
   }
 }
 /* the CALLS FOR AID stone (act 'quests', the side missions: data/side-quests.js): a slab with the petitions glowing on its

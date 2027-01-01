@@ -76,6 +76,23 @@ What a chapter's close shows, in order (each step waits for the one before it, i
 5. **Its quiet scene**, in nine chapters (`src/game/quiet.js`, words in `src/data/quiet.js`): `quietFirst()` in `src/game/flow.js` holds
    `chapterdone` until it is over, and leaves the screen dark. `G.quietDone` says it was seen, and is kept with the run.
 6. **The upgrade page, and the road on.**
+7. **Home**, for the Jedi's chapters listed in `src/data/way-home.js` (see below). Every other chapter goes on to the next one's card.
+
+### Home between missions (`src/game/go-home.js`)
+
+`nextChapter` asks `homeDue` after a late choice and before Act II's pick. If the chapter ends at home, the run is kept as it stands and the
+hub comes up on the landing platform (`story-home` in `src/ui/menus.js`), with the guide's word for that chapter and the last step of the
+questline leading to the marked spot (the station `depart`). One press there goes straight to the next briefing. `G.homeDone` says the trip was
+made; it is saved as the run's `home`, so picking the run up goes on (`resumeFromHome`) and never back to the close.
+
+- **Straight on, no trip:** a mission into its trial, cliffhangers, everything before there is a temple to go to, any chapter not in the table.
+- **Asked aboard the ship:** a mission that could end at home ends with her climbing away, and you say where to: home, or straight on (`game/ship-trips.js`, `docs/flight.md`). The first way home is not asked about. **A party** goes straight on; the host can go home from the card.
+- **Every trip shows something new:** people in `src/data/home-folk.js` (add stages at the end of a list, never in the middle) and news. The
+  newest step comes first. A new trip for another hero is a new entry in the table.
+
+![Landing at home before Mustafar: Vael is packed and waiting](screenshots/go-home.jpg)
+
+`npm run smoke:go-home` makes every trip (`ONLY=first,trips,again,coop`, `SHOTS=dir`).
 
 A mission whose way on has an `into` (the Jedi's refuge, prison moon and Hoth) **goes straight into its trial** from step 3
 (`src/game/run-in.js`): whoever gives it walks up to you, with no marker, no step 4 and no chapter card, and the duel's entrance is the next thing on the screen. What step 4 would have

@@ -63,6 +63,8 @@ import { staysHome } from '../allies/apprentice.js';
 import { track } from './profile.js';
 import { toBeContinuedCard } from './six-run.js';
 import { lastKeepsakes } from './keepsakes.js';
+import { homeDue, flyHome } from './go-home.js';
+import { leaveBy, hopBy } from './ship-trips.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV'];   // (IV: the Sith gate, game/gate.js)
 export const chapters = () => chapterOrder(G.actTwo);
@@ -94,7 +96,7 @@ export function startChapter(pos, opts = {}){
   if (run) runInBuild();
   MUSIC.setAct(c.act, c.id);   // how much of the hero's theme the story has earned (audio/music.js grown)
   payoffBegin('ch:' + storyHero() + ':' + c.id, !!opts.retry);   // what this chapter pays (game/payoff.js): a retry keeps what it has paid
-  G.chapter = pos; G.chapterClosed = null; G.quietDone = null;   // (set again when it closes: game/flow.js chapterClosed)
+  G.chapter = pos; G.chapterClosed = null; G.quietDone = null; G.homeDone = null;   // (set again when it closes: game/flow.js chapterClosed)
   shared.askFirst = null;   // (a co-op guest whose host moved on before it was asked)
   G.ngMuts = chapterMutators(c.id, G.ngPlus);   // a NEW GAME+ chapter's mutators (data/ngplus.js): the same for a retry, a reload and every co-op player
   refreshWorn();   // the looks the last chapter unlocked go on as this one starts (the trooper's ARC kit: game/look-unlocks.js)
@@ -147,6 +149,13 @@ export function resumeAtClose(run){
   setPhase('chapterdone', 0.4, { enter: true, why: 'resume at close' });
   askAtClose();   // (its choice, if the game was closed before it was made)
   showBanner('', 'BACK TO THE STORY', 1.6);
+}
+// a run that went home at the end of its chapter (game/go-home.js): nothing of that close is left to see, so on to the next one
+export function resumeFromHome(run){
+  G.actTwo = run.actTwo || null; G.storyHero = run.tale || null;
+  G.chapter = G.chapterClosed = G.quietDone = G.homeDone = run.chapter;
+  if (run.chapter + 1 === actTwoAt() && !G.actTwo) standOnField(chapterAt(run.chapter));   // (the pick is asked over the field it was left from)
+  nextChapter();
 }
 // co-op: a guest joins the host's campaign on its chapter, with the kit that far into a run earns
 export function joinCampaign(pos, actTwo, wave, waveTotal){
@@ -235,6 +244,10 @@ export function nextChapter(){
   // a story's choice that follows the chapter just cleared, if its close never got to ask it (askAtClose above)
   const done = chapterAt(G.chapter), choice = !G.coopGuest && done && choiceAfter(done.story, done.id, true);
   if (choice) return void showChoice(choice, nextChapter);
+  // home, or straight on: asked aboard the ship, where the story has a home to go to (game/go-home.js, game/ship-trips.js)
+  const next = pos === actTwoAt() && !G.actTwo ? null : chapterAt(pos);
+  if (homeDue(done)) return void leaveBy(done, next, flyHome, () => { G.homeDone = G.chapter; nextChapter(); });
+  if (hopBy(done, next, () => startChapter(pos))) return;
   if (pos === actTwoAt() && !G.actTwo) return void showPick(pos, recordChapters(pos));
   startChapter(pos);
 }

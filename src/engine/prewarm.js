@@ -36,6 +36,9 @@ import { readyHair } from '../enemies/loosehair.js';
 import { softGlow } from '../fx/gather-fx.js';
 import { beaconRing, beaconLight } from '../fx/beacon.js';
 import { rehearse } from './rehearse.js';
+import { through } from './slowly.js';
+import { qualityLevel } from './quality.js';
+import { readySend, sendSlowly, shapesOf } from './send.js';
 
 /* ---------- 1. SHADERS ----------
    three.js builds a shader program the first time a material variant is drawn, and again for every material when the
@@ -107,7 +110,7 @@ function showLazy(){
 }
 let built = false;
 export function prewarmShaders(){
-  if (!built){ built = true; buildSpecimens(); }
+  if (!built){ built = true; readySend(); buildSpecimens(); }
   try { seeSpecimens().forEach(specimen); } catch(e){}   // the Jedi's own see-through, as they are dressed for this fight, and a parked ship's
   showLazy();
   for (const [o] of lazy) o.visible = true;
@@ -126,11 +129,12 @@ arenaBuilt.push(prewarmShaders);
    front instead: one per idle slice while the menus are up, never during play (a slice that overruns its frame is a
    hitch), and whatever is still left when an arena is built gets built right there, under the load, so no spawn mid-
    fight pays for it. */
-const jobs = [];
-for (const t of [...Object.values(ENEMY_TYPES), withSword(ENEMY_TYPES.brute)]){   // (and the brute's other weapon)
+const jobs = [], made = new Map();   // made: a type, or a side's uniform -> the shapes of all its looks, until they are on the card (3, below)
+const keep = (who, make) => () => { const g = make(); if (!made.has(who)) made.set(who, new Set()); shapesOf(g, made.get(who)); return g; };
+for (const [name, t] of [...Object.entries(ENEMY_TYPES), ['brute', withSword(ENEMY_TYPES.brute)]]){   // (and the brute's other weapon)
   const pool = lookPool(t.model);
-  if (pool) pool.forEach((_, lookIndex) => jobs.push(() => buildEnemyMesh(t, { lookIndex })));   // every look in its pool (data/foe-looks.js)
-  else for (const variant of variantsOf(t)) for (const face of facesOf(t, variant)) jobs.push(() => buildEnemyMesh(t, { variant, face }));   // every marking and face
+  if (pool) pool.forEach((_, lookIndex) => jobs.push(keep(name, () => buildEnemyMesh(t, { lookIndex }))));   // every look in its pool (data/foe-looks.js)
+  else for (const variant of variantsOf(t)) for (const face of facesOf(t, variant)) jobs.push(keep(name, () => buildEnemyMesh(t, { variant, face })));   // every marking and face
 }
 for (const [foe, name] of [['officer', 'THE MARSHAL'], ['officer', 'CAPTAIN VORN'], ['duelist', 'THE CHALLENGER'], ['lancer', 'THE JET ACE'], ['duelist', 'THE CLAN CHAMPION'], ['duelist', 'THE IRON WARDEN'], ['lancer', 'THE BUYER']])
   jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES[foe], ...NAMED_LOOKS[name] }));   // the named foes who are somebody (data/named-looks.js)
@@ -138,7 +142,7 @@ for (const roster of Object.values(SQUAD.roster)) for (const d of roster) jobs.p
 for (const look of CAST_IDS) jobs.push(() => buildEnemyMesh(ENEMY_TYPES.acolyte, { look }));   // the saber cast's named faces (data/saber-cast.js)
 jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES[MAGISTRATE.type], ...MAGISTRATE.dress }));
 jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES[MARSHAL_BOSS.type], ...MARSHAL_BOSS.dress }));   // the Marshal as the trooper's final boss   // the Iron Magistrate in his own model (Darth Vexis is a cast look above: data/saber-cast.js)
-for (const [kind, i] of CIV_PREWARM) jobs.push(() => buildCivilian(kind, i));   // the people a mission saves (enemies/civilian.js)
+for (const [kind, i] of CIV_PREWARM) jobs.push(keep('people', () => buildCivilian(kind, i)));   // the people a mission saves (enemies/civilian.js)
 const run = job => { try { const g = job(); if (g && g.userData.loose) readyHair(g.userData); } catch(e){} };   // (and the surface its long hair lies on)
 const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 1500 }) : f => setTimeout(f, 60);
 function next(){
@@ -151,18 +155,29 @@ idle(next);
 // (first in line, ahead of the shader warm-up above). Not for a hub (the temple, a ship, the citadel): nothing there is
 // fought, and a player straight off the title screen paid seconds of foe models on a phone to walk into a peaceful hall;
 // the first fight's load builds whatever is still left (nor for a place the story only plays a scene in: game/homecoming.js)
-arenaBuilt.unshift(() => { if (G.hub || (shared.arenaLevel || {}).story) return; while (jobs.length) run(jobs.shift()); warmSide(); warmSide((shared.arenaLevel || {}).also); try { rehearse(); } catch(e){} });   // (also: a mission whose foes change sides part-way)
+arenaBuilt.unshift(() => { if (G.hub || (shared.arenaLevel || {}).story) return; while (jobs.length) run(jobs.shift()); warmSide(); warmSide((shared.arenaLevel || {}).also); sendLooks(); try { rehearse(); } catch(e){} });   // (also: a mission whose foes change sides part-way)
 
 /* THE SIDE THIS LEVEL SENDS (data/factions.js, enemies/look.js): its troops in every look they can wear, built with the
    level instead of the first time each walks in. A side is built once, and only when a level is about to use it */
 const warmed = new Set();
-lookHooks.warm = warmSide;
+lookHooks.warm = () => { warmSide(); sendLooks(); };
 function warmSide(look = foeLook()){
   if (!look || warmed.has(look)) return;
   warmed.add(look);
   for (const t of dressedTypes(look).flatMap(n => n === 'brute' ? [dressType(n, look), withSword(dressType(n, look))] : [dressType(n, look)])){
     const pool = lookPool(t.model);
-    if (pool) for (let i = 0; i < sideLooks(t, pool.length); i++) run(() => buildEnemyMesh(t, { lookIndex: i }));
-    else for (const variant of variantsOf(t)) for (const face of facesOf(t, variant)) run(() => buildEnemyMesh(t, { variant, face }));
+    if (pool) for (let i = 0; i < sideLooks(t, pool.length); i++) run(keep(look, () => buildEnemyMesh(t, { lookIndex: i })));
+    else for (const variant of variantsOf(t)) for (const face of facesOf(t, variant)) run(keep(look, () => buildEnemyMesh(t, { variant, face })));
   }
+}
+
+/* ---------- 3. ON THE GRAPHICS CARD ----------
+   A shape goes to the card the first time it is drawn (engine/send.js). A look is 1 to 2 MB in some 40 lists, and a wave brings
+   several new ones in one frame. So those this level can send go over with it, each once a session. Not on Low quality: they are
+   some 100 MB of the card's memory. (What stands in a new place goes just before its first picture: engine/send.js) */
+function sendLooks(){
+  if (qualityLevel() === 'low') return;
+  const side = foeLook(), dressed = new Set(dressedTypes(side));
+  for (const who of [side, (shared.arenaLevel || {}).also, ...Object.keys(ENEMY_TYPES).filter(n => !dressed.has(n)), G.mission && !G.zone && 'people'])
+    if (made.has(who)){ through(sendSlowly(made.get(who))); made.delete(who); }
 }

@@ -19,6 +19,7 @@ import { stepBody, unarm } from './bodies.js';
 import { folkFigure } from '../data/temple-folk.js';
 import { bucketMesh } from './rook.js';
 import { keepsakeHeld } from './keepsake.js';
+import { paper } from '../engine/paper.js';
 import { warshipMesh } from '../world/craft/warship.js';
 import { CRADLE } from '../data/warship.js';
 
@@ -64,7 +65,7 @@ export const SETS = {
   /* ---------- everybody's name ---------- */
   names(C){
     seats(C, 0.7, 0.5, 0x5c6a72); C.box(0.92, 0.5, 0.62, 0x565048, 0, 0.25, 0.08); C.box(0.98, 0.04, 0.68, 0x7a705c, 0, 0.5, 0.08);
-    const cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = 1024; cv.height = 640; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const c = paper(1024, 640), tex = new THREE.CanvasTexture(c.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const LIST = ['PELL', 'JOSS', 'ODA', 'TIB', 'MARN', 'little SESK', 'WREN', 'ILO', 'DAV', 'KESH', 'other DAV', 'SUNI', 'RHO', 'BEX', 'ANNIK', 'TAL', 'NIM', 'ORRY', 'FEN', 'JUN', 'SELA', 'MOT', 'KIT', 'ASHA', 'BRAM', 'TOVE', 'LUX', 'PIP', 'ZARA', 'HOB', 'IDRIS'], NEW = 'OREN VAEL'; let was = -1;
     const write = (n, done) => {   // n: how many of theirs are down · done: how much of the last one is
       c.fillStyle = '#e4d6b4'; c.fillRect(0, 0, 1024, 640); c.strokeStyle = 'rgba(120,96,60,.35)'; c.lineWidth = 3; for (const x of [256, 512, 768]){ c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 640); c.stroke(); } c.beginPath(); c.moveTo(0, 320); c.lineTo(1024, 320); c.stroke();   // (it has been folded)

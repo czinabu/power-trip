@@ -275,14 +275,19 @@ A single frame that takes 60 ms is felt more than a whole fight that runs a litt
 
 - **Nothing long runs in one go.** Building a person, a street or a room is written once, as a generator that `yield`s between its pieces:
   `soon()` (game/soon.js) steps it a small share of each frame, and `through()` (engine/slowly.js) runs it to its end where nobody waits, behind
-  the loading screen. Hold no shared scratch (a module's own `_v`, `_m`) across a `yield`: somebody else may use it in between.
+  the loading screen (`unseen()`, engine/send.js). The world's first steps belong behind it too: whoever starts a load lets go of `G.paused` in the
+  load itself. Hold no shared scratch (a module's own `_v`, `_m`) across a `yield`: somebody else may use it in between.
 - **No program is waited for.** The graphics card takes 50 to 400 ms to build one on Windows. A look that a fight can bring belongs in
-  engine/prewarm.js; what a run adds after that (a mission's ships, its front line) is asked for by `compileRest` before the loading screen lifts.
+  engine/prewarm.js; what a run adds after that (a mission's ships, its front line) is asked for just before the place's first picture (engine/send.js).
   Whatever still comes as a surprise is left out of the picture until its program is ready, and a program once built is kept (engine/links.js).
 - **Whole numbers are never given to a program that asks for decimals** (an attribute that is a `vec4` in the shader and a `Uint16Array` in the
   shape, not normalized). Windows then builds that program again the first time it draws, ready or not. Bone numbers are taken care of
   (engine/bone-numbers.js), and `npm run smoke:links` checks this and the rule above.
-- **A big shape goes to the card in slices** (`sendSlowly`, engine/send.js), and bodies share their corners (engine/weld.js), so there is less to send.
+- **Shapes go to the card behind the loading screen, or a little a frame.** No clock in the page sees what that costs: on Caleb's PC 1.1 ms a
+  megabyte and 0.04 ms a list, so 15 ms for one new person. The enemies a level can send (engine/prewarm.js) go with the load, and whatever stands
+  in a new place goes just before its first picture, which is always drawn under something (engine/send.js). What is made during play goes in
+  slices (`sendSlowly`), and whoever steps it stops for the frame when `cardFull()`; `npm run smoke:links` checks that. Bodies share their corners
+  (engine/weld.js), so there is less to send.
 - **A picture painted for something that turns up during play is drawn on `paper()`** (engine/paper.js), not on an ordinary canvas. The card paints that
   one itself, and Windows has to read it back before it can go on anything: 55 ms for 2048 x 2048. A big one goes over in strips (`sendPicture`,
   engine/send.js).

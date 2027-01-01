@@ -41,7 +41,7 @@ function share(q, k, out){
 function twist(q, ax, out){ const d = q.x * ax.x + q.y * ax.y + q.z * ax.z; out.set(d * ax.x, d * ax.y, d * ax.z, q.w); return out.lengthSq() < 1e-12 ? out.identity() : out.normalize(); }
 const soft = (x, most) => { const a = Math.abs(x); return a < most * 0.6 ? x : Math.sign(x) * most * (0.6 + 0.4 * Math.tanh((a - most * 0.6) / (most * 0.4))); };
 
-export function makePose(rig, bones, R, target, thick = 1){
+export function makePose(rig, bones, R, target, thick = 1, size = 1){
   const at = Object.fromEntries(rig.joints.map((j, i) => [j.n, i])), up = rig.joints.map(j => j.p), T = bones.map(b => b.position.clone()), W = rig.joints.map(Q), X = rig.joints.map(V);
   const helps = rig.helpers.map(h => ({ ...h, base: rig.joints[h.of].n.split('.')[0], side: rig.joints[h.of].n.split('.')[1] })), own = rig.joints.map((j, i) => i).filter(i => !rig.helpers.some(h => h.n === i));
   const mid = T[at['thigh.L']].clone().add(T[at['thigh.R']]).multiplyScalar(0.5), J = n => at[n];
@@ -52,7 +52,7 @@ export function makePose(rig, bones, R, target, thick = 1){
     const palm = { a: vec(P.along), c: vec(P.across), p: vec(P.out), fist: vec(P.fist) }, fa = ax('forearm'), e1 = palm.p.clone().addScaledVector(fa, -palm.p.dot(fa)).normalize(), e2 = new THREE.Vector3().crossVectors(fa, e1); if (e2.dot(palm.c) < 0) e2.negate();
     const toe = T[i.toes], flat = Math.hypot(toe.x, toe.z), f = saberFistAt(-m);
     return { s, m, i, palm, mid: palm.fist.clone().addScaledVector(palm.p, -0.045), fa, e1, e2, x1: new THREE.Vector3().crossVectors(e1, palm.a).normalize(), x2: new THREE.Vector3().crossVectors(e2, palm.a).normalize(), arm: R['arm' + s], leg: R['leg' + s],
-      hang: Object.fromEntries(['upperarm', 'forearm', 'hand', 'thigh', 'shin', 'foot'].map(n => [n, quat(rig.hang[n + '.' + s])])), rest: new THREE.Vector3(DIM.shX * m, DIM.shY, 0), collar: T[i.upperarm].clone().normalize(),
+      hang: Object.fromEntries(['upperarm', 'forearm', 'hand', 'thigh', 'shin', 'foot'].map(n => [n, quat(rig.hang[n + '.' + s])])), rest: new THREE.Vector3(DIM.shX * m, DIM.shY, 0).multiplyScalar(size), collar: T[i.upperarm].clone().normalize(),
       longer: flat - 0.115, toeAx: new THREE.Vector3(toe.z, 0, -toe.x).normalize(), toeWay: new THREE.Vector3(toe.x, 0, toe.z).normalize(), fist: new THREE.Vector3(-f[0], f[1], f[2]),      // (saberFistAt is in the mirrored hero's wrist)
       sh: { q: Q(), p: V() }, el: { q: Q(), p: V() }, wr: { q: Q(), p: V() }, hip: { q: Q(), p: V() }, knee: { q: Q(), p: V() }, ank: { q: Q(), p: V() }, l1: T[i.forearm].length(), l2: T[i.hand].length(), long: 1, short: 0, after: V(), pull: V(), grip: { p: V(), d: V() }, kept: { p: V(), d: V() }, k: 0, want: 0, touch: 0, free: Q(), was: Q(), now: Q(),
       finger: FINGERS.map(n => J(n + '.' + s)), hold: Object.fromEntries(Object.entries(rig.hold).map(([k, h]) => [k, FINGERS.map(n => quat(h[n + '.' + s]))])) };
@@ -60,7 +60,7 @@ export function makePose(rig, bones, R, target, thick = 1){
   // (he was modelled with his chin up a little: he looks where the hero looks)
   const level = Q(), m = rig.face.laid; if (m) new THREE.Matrix4().set(m[0], m[1], m[2], 0, m[4], m[5], m[6], 0, m[8], m[9], m[10], 0, 0, 0, 0, 1).decompose(V(), level, V()); level.invert();
   const [Lt, Rt] = sides, G = { hips: { q: Q(), p: V() }, waist: { q: Q(), p: V() }, torso: { q: Q(), p: V() }, chest: { q: Q(), p: V() }, head: { q: Q(), p: V() } };
-  const START = { q: Q(), p: V() }, down = (o, from, to) => { to.q.multiplyQuaternions(from.q, o.quaternion); to.p.copy(o.position).applyQuaternion(from.q).add(from.p); };
+  const START = { q: Q(), p: V(), k: 1 }, down = (o, from, to) => { to.q.multiplyQuaternions(from.q, o.quaternion); to.p.copy(o.position).multiplyScalar(from.k).applyQuaternion(from.q).add(from.p); to.k = from.k * o.scale.y; };      // (k: how big the hero is there: newwoman/frame.js)
   const straight = o => { const { q, p } = o; q.set(q.x, -q.y, -q.z, q.w); p.x = -p.x; };       // (out of the mirror)
   const all = [...Object.values(G), ...sides.flatMap(S => [S.sh, S.el, S.wr, S.hip, S.knee, S.ank])];
 
@@ -187,7 +187,7 @@ export function makePose(rig, bones, R, target, thick = 1){
   /* lays the hero's pose on him; says whether anything has moved since the last time */
   function solve(){
     down(R.hips, START, G.hips); down(R.waist, G.hips, G.waist); down(R.torso, G.waist, G.torso); down(R.chest, G.torso, G.chest); down(R.head, G.chest, G.head);
-    for (const S of sides){ down(S.arm.sh, G.chest, S.sh); down(S.arm.el, S.sh, S.el); down(S.arm.wr, S.el, S.wr); down(S.leg.hip, G.hips, S.hip); down(S.leg.knee, S.hip, S.knee); down(S.leg.ank, S.knee, S.ank); _hero[S.s].q.copy(S.wr.q); _hero[S.s].p.copy(S.wr.p); }
+    for (const S of sides){ down(S.arm.sh, G.chest, S.sh); down(S.arm.el, S.sh, S.el); down(S.arm.wr, S.el, S.wr); down(S.leg.hip, G.hips, S.hip); down(S.leg.knee, S.hip, S.knee); down(S.leg.ank, S.knee, S.ank); _hero[S.s].q.copy(S.wr.q); _hero[S.s].p.copy(S.wr.p); _hero[S.s].k = S.wr.k; }
     let sum = 0, n = 1; for (const o of all){ sum += o.q.x * n + o.q.y * (n + 1) + o.q.z * (n + 2) + o.p.y * (n + 3) + o.p.x * (n + 4); n += 5; }
     const O = target.offSaber, inR = held_(target.saberHand, target.saberBladeRoot, Rt), inL = held_(O && O.node, O && O.root, Lt);
     for (const S of sides){ const h = S.arm.wr.userData.hands, b = S.body = h && h.find(q => q.body); if (b) sum += b.curl * n; n++; if (S === Rt ? inR : inL) sum += S.grip.d.x * n + S.grip.d.y * (n + 1) + S.grip.p.y * (n + 2) + 7; n += 3; }

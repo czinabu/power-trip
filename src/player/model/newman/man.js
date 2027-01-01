@@ -19,6 +19,7 @@ import { makeBelt } from './belt.js';
 import { ROAD } from '../../../speeder/road.js';
 import { makeHead } from './head.js';
 import { makeHerHead } from '../newwoman/head.js';
+import { herFrame } from '../newwoman/frame.js';
 import { looseEnds } from './ends.js';
 import { buildOf } from './build.js';
 
@@ -64,7 +65,7 @@ export function newMan(target, R, S, jedi, of){
   const unseen = o => { if (o.isMesh) o.layers.set(HIDDEN_LAYER); }; for (const p of jedi.parts) p.traverse(unseen); R.skirt.traverse(unseen);
   const his = new Set(jedi.parts), ofHis = o => { while (o && !his.has(o)) o = o.parent; return !!o; }; target.cloth = target.cloth.filter(C => !his.has(C.mesh)).concat(ends); target.hair = target.hair.filter(A => !ofHis(A.shown)).concat(head.hair);
 
-  if (build) build.shoulders(bones); const pose = makePose(rig, bones, R, target, build ? build.thigh : 1); root.scale.x = target.unmirrored ? 1 : -1; root.name = 'new man'; R.vis.add(root); jedi.parts.push(root);
+  if (build) build.shoulders(bones); const size = man.head ? herFrame(R, bones, n => rig.joints.findIndex(j => j.n === n), root) : 1, pose = makePose(rig, bones, R, target, build ? build.thigh : 1, size); root.scale.x = target.unmirrored ? 1 : -1; root.name = 'new man'; R.vis.add(root); jedi.parts.push(root);
   root.updateMatrixWorld = function(force){ if (this.visible){ if (pose.solve()) force = true; head.follow(); } THREE.Object3D.prototype.updateMatrixWorld.call(this, force); };
   root.updateWorldMatrix = function(up, down){ if (up || !down) THREE.Object3D.prototype.updateWorldMatrix.call(this, up, false); };      // (nobody asks for his joints but the draw)
 

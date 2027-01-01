@@ -114,7 +114,7 @@ function director(){
     if (GAME.arena().layout !== o.map) GAME.buildArena(GAME.mapLevels()[o.map]);
     if (o.look){ const L = JSON.stringify({ [G.hero]: o.look }); localStorage.setItem('sw_look', L); localStorage.setItem('sw_look_kept', L); } else localStorage.removeItem('sw_look');
     GAME.restyle();
-    G.sandboxGod = true; G.camStyle = undefined;
+    G.sandboxGod = true; G.camStyle = undefined; G.sbForceLevel = o.level || null;
     GAME.sandboxKitAll(false); for (const k of o.kit || []) GAME.setSandboxKit(k, true);
     if (G.hero === 'jedi'){ const form = o.form || 'niman'; GAME.setLoadout([form, null, null]); GAME.switchStance(form, true); G.stanceCd = 0; }
     if (o.weapon) GAME.switchWeapon(o.weapon);

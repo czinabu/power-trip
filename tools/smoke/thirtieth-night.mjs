@@ -3,7 +3,7 @@
 // with the drawing off:
 //   back   played through in the campaign, after the Night Vael Came: the cell, what he tells you, the soldiers in the dark, the farmhouse,
 //          the marks counted, GO BACK, and on to Whoever Stays
-//   away   the last part again, F held: WALK AWAY, it is kept, and that is the last page there is for now
+//   away   the last part again, F held: WALK AWAY, it is kept, and on to the other road: The Open Door
 //   past   each part by itself, SKIP OBJECTIVE out of each, and nothing of it left in another mission (nor in The Lamp's own house)
 // ONLY=away runs just that.   npm run build && npm run smoke:thirtieth-night
 import { launchSimBrowser } from '../sim-browser.mjs';
@@ -60,8 +60,8 @@ const install = () => {
     away(){
       here(); at(0, 0, 30); GAME.skipObjective(); at(1, 0, -11); GAME.skipObjective(); at(2, 0, -20.5); GAME.skipObjective(); onward(7, 'quiet-house'); for (let k = 0; k < 5; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(8, 'keeper'); for (let k = 0; k < 3; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(9, 'empires-count'); for (let k = 0; k < 4; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(10, 'night-vael-came'); for (let k = 0; k < 4; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(11, 'thirtieth-night');
       for (let k = 0; k < 3; k++){ at(k); step(20); GAME.skipObjective(); step(5); } count(); asked('away');
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
-      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save');
+      onward(12, 'open-door-six');
+      const S = GAME.six.saved(); need(S && S.tale === 'six' && G.story.wall === 'away' && !GAME.six.over(), 'its save');
     },
     past(){
       for (const k of [1, 2, 3]){ need(T.start('thirtieth-night', k), 'part ' + k + ', by itself'); step(60); }

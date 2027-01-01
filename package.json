@@ -97,6 +97,7 @@
     "smoke:coop-duo": "node tools/smoke/coop-duo.mjs",
     "smoke:collision": "node tools/smoke/collision.mjs",
     "smoke:bodies": "node tools/smoke/bodies.mjs",
+    "smoke:new-man": "node tools/smoke/new-man.mjs",
     "smoke:evacuees": "node tools/smoke/evacuees.mjs",
     "smoke:holds": "node tools/smoke/holds.mjs",
     "smoke:handwork": "node tools/smoke/handwork.mjs",

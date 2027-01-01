@@ -57,7 +57,7 @@ const takeSlot = (e, S0, K) => { if (S0.slot >= 0 || !K.slots) return; const use
 const busyNow = () => enemies.reduce((n, o) => n + (mounted(o) && (o.state === 'windup' || o.state === 'strike' || o.saddle.left > 0) ? 1 : 0), 0);
 
 /* ---------- one of them, one frame ---------- */
-const OFF = { ragdoll: 1, knockdown: 1, grasped: 1, fade: 1, getup: 1, yield: 1, spared: 1 };
+const OFF = { ragdoll: 1, knockdown: 1, grasped: 1, fade: 1, getup: 1, yield: 1, spared: 1, held: 1 };
 export function riderStep(e, dt){
   const S0 = e.saddle;
   if (e.swept) return sweepBody(e, dt);

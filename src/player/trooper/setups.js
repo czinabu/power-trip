@@ -177,6 +177,9 @@ export function lastShot(e, time, at, onStrike){
   player.pbFoe = e; player.pbUntil = 0; player.pbShot = false; player.pbMove = player.pbTime = time; player.pbAt = at; player.pbLast = onStrike;
   player.burstLeft = 0; player.burstQ = false; player.fireCd = Math.max(player.fireCd, time);
 }
+// THE HELD STRIKE (game/held-strike.js): the gun comes up and stays on them, until it is let go (pbStay off) or lowered
+export function heldShot(e, time, at, onStrike){ lastShot(e, time, at, onStrike); player.pbStay = true; player.pbHeld = false; }
+export function dropShot(){ player.pbStay = player.pbHeld = false; if (!player.pbLast) return; player.pbMove = player.pbTime = player.pbAt = 0; player.pbLast = null; player.pbFoe = null; }
 // where the gun of the last shot is held: his chest, as he kneels (mando/weapons.js mandoAimPoint)
 export const lastShotAim = () => { if (!(player.pbMove > 0) || !player.pbLast && !player.pbDone || !player.pbFoe) return null; const p = player.pbFoe.group.position, s = player.pbFoe.group.scale.y; return AIM.set(p.x, p.y + 1.05 * s, p.z); };
 const AIM = new THREE.Vector3();
@@ -286,7 +289,7 @@ function updateRings(){
 export function updateSetups(dt){
   updateJoins();
   if (player.pbMove > 0){
-    player.pbMove = Math.max(0, player.pbMove - dt); player.aiming = Math.max(player.aiming, 0.3);
+    player.pbMove = Math.max(player.pbStay ? pbTime() * (1 - pbAt()) + 0.01 : 0, player.pbMove - dt); player.pbHeld = !!player.pbStay && player.pbMove <= pbTime() * (1 - pbAt()) + 0.011; player.aiming = Math.max(player.aiming, 0.3);
     if (!player.pbShot && 1 - player.pbMove / pbTime() >= pbAt()){ player.pbShot = true; pointBlankShot(); }
     if (player.pbMove <= 0){ player.pbTime = player.pbAt = 0; player.pbLast = null; player.pbDone = false; }
   }
@@ -295,6 +298,6 @@ export function updateSetups(dt){
 }
 export function resetSetups(){
   joins.length = 0; hadSquad = false;
-  player.pbFoe = null; player.pbUntil = 0; player.pbMove = 0; player.pbTime = player.pbAt = 0; player.pbLast = null; player.pbDone = false; player.lastManT = 0; player.lastManAt = -99;
+  player.pbStay = player.pbHeld = false; player.pbFoe = null; player.pbUntil = 0; player.pbMove = 0; player.pbTime = player.pbAt = 0; player.pbLast = null; player.pbDone = false; player.lastManT = 0; player.lastManAt = -99;
   for (const q of pool) q.g.visible = false;
 }

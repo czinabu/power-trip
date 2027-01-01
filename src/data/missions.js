@@ -1070,7 +1070,7 @@ export const MISSIONS = {
         task: 'Win the trial',
         enter: 'Sera drops off the prison wall and lands without a sound.', kicker: 'TRIAL',
         line: 'Too slow. Again.',
-        foe: 'acolyte', form: 'ataru', name: 'SERA QUILL', hp: 3.6, dmg: 1.0, scale: 1.0, tint: 0x3ad28a, at: [0, -5],
+        foe: 'acolyte', form: 'ataru', test: true, name: 'SERA QUILL', hp: 3.6, dmg: 1.0, scale: 1.0, tint: 0x3ad28a, at: [0, -5],
         duel: { feint: 0.4, chain: 3, counter: 0.4 },
         rage: 0.5, rageDuel: { chain: 3, delay: 0.3, feint: 0.45 },   // (BALANCE: a master's Ataru already strings long: the rage was chain 4)
         twist: { kind: 'tag', name: 'KEEP UP', line: 'Reach her before the ring closes.' } },
@@ -1806,7 +1806,7 @@ export const MISSIONS = {
         task: { jedi: 'Win the trial', mando: 'Win the challenge' },
         enter: { jedi: 'The keeper of the refuge steps into the light.', mando: 'The challenger draws.' }, kicker: 'TRIAL',
         line: { jedi: 'Show me you can hold a door.', mando: 'By the old custom.' },
-        foe: 'acolyte', form: 'soresu', name: 'THE WALL', hp: 4, dmg: 0.9, scale: 1.06, tint: 0x3a7ad2, at: [0, -6],   // a Soresu master (data/foe-forms.js)
+        foe: 'acolyte', form: 'soresu', test: true, name: 'THE WALL', hp: 4, dmg: 0.9, scale: 1.06, tint: 0x3a7ad2, at: [0, -6],   // a Soresu master (data/foe-forms.js)
         duel: { block: 0.9, posture: 200, feint: 0.15, chain: 1, counter: 0.35 },
         rage: 0.4, rageDuel: { chain: 2, counter: 0.5 },
         // the door is drawn on the floor under it: take it, or draw it off it (game/twists/doorstep.js)
@@ -1837,7 +1837,7 @@ export const MISSIONS = {
         task: { jedi: 'Win the trial', mando: 'Win the fight' },
         enter: { jedi: 'Something drops off the guard tower and lands without a sound.', mando: 'The ace drops in from the guard walk.' }, kicker: 'TRIAL',
         line: { jedi: 'Too slow. Again.', mando: 'Let\'s see the armour move.' },
-        foe: 'acolyte', form: 'ataru', name: 'THE ACROBAT', hp: 3.6, dmg: 1.0, scale: 1.0, tint: 0x3ad28a, at: [0, -6],   // an Ataru master
+        foe: 'acolyte', form: 'ataru', test: true, name: 'THE ACROBAT', hp: 3.6, dmg: 1.0, scale: 1.0, tint: 0x3ad28a, at: [0, -6],   // an Ataru master
         duel: { feint: 0.4, chain: 3, counter: 0.4 },
         rage: 0.5, rageDuel: { chain: 3, delay: 0.3, feint: 0.45 },   // (BALANCE: as Sera's)
         twist: { kind: 'tag', name: 'KEEP UP', tag: 'CATCH IT', line: 'Reach it before the ring closes.' },
@@ -1866,7 +1866,7 @@ export const MISSIONS = {
         task: { jedi: 'Win the trial', mando: 'Win the fight', trooper: 'Win the trial' },
         enter: { jedi: 'The Knight walks out past the last transport.', mando: 'The champion steps out past the last transport.', trooper: 'The General walks out past the last transport.' }, kicker: 'TRIAL',
         line: { jedi: 'Show me what you learned out there.', mando: 'Beskar to beskar.', trooper: 'Show me you still ask questions, trooper.' },
-        foe: 'acolyte', form: 'djemso', name: 'THE KNIGHT', hp: 4, dmg: 1, scale: 1.08, tint: 0xd2b23a, at: [0, -8],   // a Djem So master
+        foe: 'acolyte', form: 'djemso', test: true, name: 'THE KNIGHT', hp: 4, dmg: 1, scale: 1.08, tint: 0xd2b23a, at: [0, -8],   // a Djem So master
         duel: { block: 0.72, posture: 160, feint: 0.3, chain: 2, counter: 0.55 },
         rage: 0.45, rageDuel: { chain: 3, counter: 0.6 },   // (BALANCE: was hp 4.5, dmg 1.1, block 0.75, counter 0.7 / 0.72: a trial, not the hardest duel of the act)
         twist: { kind: 'threecuts', kicker: { jedi: 'KAST SALUTES', mando: 'BRAKKA SALUTES', trooper: 'KAST SALUTES' },

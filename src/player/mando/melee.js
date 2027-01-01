@@ -439,6 +439,9 @@ function takedownTarget(extra){
 /* THE LAST BLOW (boss/last-blow.js) — a final boss on his knees: the takedown's knife, driven in and held. `onStrike` is
    called where it lands, in place of any damage */
 export function lastKnife(e, onStrike){ takedown(e, onStrike); }
+// THE HELD STRIKE (game/held-strike.js): the same knife, stopped as it gets there, until it is let go (`stay` off) or put away
+export function heldKnife(e, onStrike){ takedown(e, onStrike); player.meleePending.stay = true; }
+export function dropKnife(){ if (player.meleePending && player.meleePending.last){ player.meleePending = null; player.meleeT = Math.min(player.meleeT, 0.2); player.meleeQueued = false; } }
 function takedown(e, last){
   const pp = playerPos(), g = e.group, T = M.takedown;
   TMP.subVectors(g.position, pp); TMP.y = 0; const d = TMP.length() || 1; TMP.divideScalar(d);
@@ -455,7 +458,7 @@ function takedown(e, last){
   if (e.state === 'stagger') e.st = Math.max(e.st, 0.5); else e.st = Math.max(e.st || 0, 0.6);
   sfx(900, 0.08, 'sawtooth', 0.03, 1400, 'ui');   // the blade springs from the vambrace
   const B = player.meleePending;
-  if (e.hp <= takedownDmg(e) * (low ? 1 : 1.4)) takedownShot(e, () => player.meleePending === B && player.meleeKind === B.name);
+  if (!e.test && e.hp <= takedownDmg(e) * (low ? 1 : 1.4)) takedownShot(e, () => player.meleePending === B && player.meleeKind === B.name);
   hush((low ? T.floorContact : T.contact) + 0.1, e.t.heavy || e.warbringer || e.champion ? 0.07 : 0.3);   // (and everything waits for it)
 }
 function landLast(e, dir, done){
@@ -620,7 +623,8 @@ export function updateMandoMelee(dt){
   if (tgt && live(tgt) && !tgt.t.fly) keepOut(tgt, player.clinch ? M.grab.stand - 0.1 : player.meleeKind === 'takedownLow' ? 0.05 : 0.3);
   if (player.meleeT > 0){
     player.meleeT -= dt;
-    const B = player.meleePending;
+    const B = player.meleePending, wait = player.meleeMax - (B ? B.contact : 0) + 0.02;
+    if (B && B.stay && player.meleeT <= wait){ player.meleeT = wait; B.held = true; }
     if (B && (player.meleeKind !== B.name || player.meleeMax - player.meleeT >= B.contact)){
       player.meleePending = null;
       // (a catch or a takedown cut in first: the throw never lands)

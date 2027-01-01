@@ -221,6 +221,25 @@ the trooper's own road came back already (`game/friend-opens.js`, `game/the-list
 - **`patient: true`** waits for the objective's own briefing. Lines said with `next` go ahead of a story line that is waiting for a lull.
 - Somebody brought in as a prisoner is made with `castBody(who, x, z, yaw, { empty: true })`: nothing in their hands.
 
+## Tests, and the recruits you can kill
+
+A duel that is a **test** (`test: true` on its objective in `data/missions.js`) never kills by itself. The winning blow puts them on one
+knee, the hero's own finishing move stops at their neck, they let go of their weapon and yield (`game/held-strike.js`). A fight to the
+death keeps its killing blow.
+
+Where the story has a choice with `inFight: true` after that chapter, it is asked there, with the blade still at the neck. The Jedi's
+`tarn` is the first: `spared` (the default, and what every older save has) or `struck`. A recruit you can kill must be dead
+everywhere afterwards:
+
+- **Words**: `{ by: 'tarn', struck: …, else: … }` on every later line they say or that speaks of them as alive. Somebody else says what
+  the player still needs to hear (Vael while he is free, then Sera or Kast).
+- **Home** (`data/home-folk.js`): `if: { tarn: 'struck' }` stages. Their place stays, `gone: true`, and the others answer for it.
+- **Their lesson** (`data/teachings.js`): `heir` names who teaches it instead, so that no power is lost.
+- **Quiet scenes**: a `by` can sit inside another `by`, for a scene that turns on two answers.
+
+`PARTS=words npm run smoke:held` goes through every way the story can run and fails if the dead speak. It needs no browser. Sera Quill and
+General Kast are still only ever let live: theirs is the next step.
+
 ## The quiet scenes, and a hero who speaks
 
 One chapter an act (three in the Jedi's Act II) closes on two people, something small to do with your hands, and nobody to fight. About a minute, and then the
@@ -307,6 +326,7 @@ guest with another story in the host's hub (`HOST=`).
 - `npm run smoke:open-door` and `npm run smoke:coop-open-door` play the battalion's stand (`ONLY=ask,hold,lost,stand,keep,charge,roll,names,…`).
 - `npm run smoke:brothers` and `npm run smoke:coop-brothers` are the same for the trooper's (`ONLY=night,ramp,stay,calls,loose,door,order,warned,left,home,ended`).
 - `npm run smoke:returns` and `npm run smoke:coop-returns` play every choice that comes back, both ways (`ONLY=pens-saved,road-marked,…`).
+- `npm run smoke:held` and `npm run smoke:coop-held` play the trials that end in a yield (`PARTS=words,jedi,mando,trooper`).
 - `npm run smoke:quiet` and `npm run smoke:coop-quiet` play the quiet scenes, alone and as two (`ONLY=tea,skip,…`, `HOST=mando`).
 - `npm run smoke:closes` checks that every line of every chapter's close is said once, and that a find comes before what the chapter
   hands over. `SHOW=1` prints a whole story in order: the quickest way to read one.

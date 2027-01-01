@@ -97,6 +97,7 @@ import { WALKER_KIND, bindWalker, clearWalker, walkerSnap, walkerSync, updateWal
 import { armDropIn } from './drop-in.js';
 import { newPace, paceTick, paceSent } from './pacing.js';
 import { PACE } from '../data/pacing.js';
+import { HELD } from '../data/held-strike.js';
 import { dealGroup, castGroup, letIn, costOf, resetLineups } from './lineups.js';
 import { HAND, POST, TROUBLE, TROUBLE_WORDS, DOOR, DOOR_WORDS } from '../data/handwork.js';
 import { navRoute } from '../enemies/nav.js';
@@ -1008,6 +1009,7 @@ const KINDS = {
         const scarKick = sc && (kick ? kick + ' · ' : '') + 'WOUNDED AT ' + sc.where.toUpperCase();
         s.foe = o.quarry ? spawnQuarryFoe(o, null, scarKick) : spawnInquisitor(o, o.at, { line: heroText((edge && edge.line) || o.line), kicker: scarKick || o.kicker });
         stepIn(s.foe); if (o.spar) s.foe.spar = s.foe.leaves = true;   // (a bout, not a fight: beaten, she yields. enemies/damage.js)
+        else if (o.test) s.foe.test = true;   // (a test: your last swing is held at the neck. game/held-strike.js)
         if (edge && edge.hp) s.foe.hp = Math.round(s.foe.maxHp * edge.hp);   // (won before it began: the objective before it said so)
         if (sc) woundFoe(s.foe, o, sc);
         if (rageCk && rageCk.id === M.def.id && rageCk.i === M.i){   // the second half, again (retryMission)
@@ -1034,6 +1036,10 @@ const KINDS = {
         return;
       }
       if (o.escape && !gone && e.hp <= e.hpFloor + 0.01){ escapeDuel(o, e); return true; }
+      if (shared.heldStrike && shared.heldStrike.e === e){   // (won: what becomes of them is in your hands)
+        if (!s.held){ s.held = true; endTwist(); }
+        setObjectiveHud({ kicker: M.kick, title: o.title, frac: 0, status: HELD.words.beaten, warn: true }); return;
+      }
       if (!s.raged && !gone && e.hp <= e.maxHp * o.rage){
         s.raged = true;
         enrageNamed(e, o);
@@ -1046,8 +1052,8 @@ const KINDS = {
         if (hostilesAlive() + G.spawnQueue.length < o.trickle.cap + 1) queueGroup(o.trickle.group, { at: o.from && (() => arcSpawn(o.from[0], o.from[1])) });
       }
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: gone ? 0 : e.hp / e.maxHp, status: (o.twist && twistStatus()) || nameNow(o), warn: true });
-      if (gone && o.spar && (s.bowT = (s.bowT ?? 1.5) - dt) > 0) return;   // (on her knees, and nobody the worse for it)
-      if (gone){ showBanner(nameNow(o) + (o.spar ? ' YIELDS' : ' FALLS'), '', 2.2); clearScars(o.name); return true; }
+      if (gone && (o.spar || e.spared) && (s.bowT = (s.bowT ?? 1.5) - dt) > 0) return;   // (on her knees, and nobody the worse for it)
+      if (gone){ showBanner(nameNow(o) + (o.spar || e.spared ? ' YIELDS' : ' FALLS'), '', 2.2); clearScars(o.name); return true; }
     },
   },
   infiltrate: INFILTRATE,   // get in unseen: guards, cameras and lights with sight cones, and the alarm (game/infiltrate.js)

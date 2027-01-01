@@ -38,6 +38,7 @@ function meaning(T, hero, p){
 }
 export const keyFor = (own, hero = G.hero) => pressedFor(keysT, hero, own);
 export const padFor = (own, hero = G.hero) => pressedFor(padsT, hero, own);
+export const keyMeans = (p, hero = G.hero) => meaning(keysT, hero, p);   // (a physical key or 'm0'.. → the game's key it stands for)
 export const padMeans = (p, hero = G.hero) => meaning(padsT, hero, p);
 export const keysMoved = (hero = G.hero) => Object.keys(keysT[hero]).length > 0;
 function put(T, hero, own, p){

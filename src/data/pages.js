@@ -16,6 +16,7 @@ export const PAGES = {
 };
 export const OPEN = {
   at: [0, 0.34, 0], you: [0, null, 1.3, Math.PI], party: [[-1.5, null, 1.5], [1.6, null, 1.4], [0.7, null, 2.4]],
+  vael: [[-3.2, -0.5], [-2.1, 0.3], [2.1, -0.9]],   // where he stands by, the first of them with a floor
   spreads: [['pell', 'joss'], ['tavi', 'blank'], ['front', 'ilsa']],
   gap: 0.35,
   shots: {
@@ -34,7 +35,7 @@ export const OPEN = {
     { act: 'turn', for: 1.2 },
     { shot: 'hers', for: 2.4 },
     { shot: 'face', who: HERO, say: 'Ilsa is the first one in it.' },
-    { who: VAEL, say: 'I found her on the pilgrim steps. She was counting them.' },
+    { who: VAEL, from: 'here', say: 'I found her on the pilgrim steps. She was counting them.' },
     { shot: 'book', act: 'burn', for: 1.6 },
   ],
   // the fire: how far in from its edges the paper has gone, at each spread, and in the end

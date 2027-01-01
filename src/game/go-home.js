@@ -40,7 +40,7 @@ function waiting(hub = G.hubId){
 // (Act II opens on a pick of two, so until it is made there is no telling which comes next)
 const titleOf = (w) => w.run.closed && !w.run.actTwo && runPos(w.run) + 1 === actTwoAt() ? '' : forHero(w.next.c.title, G.hero);
 // what the guide says as you land from a mission, or null
-export function homeGreeting(){ const w = waiting(); return (w && w.from && w.W.after[w.from]) || null; }
+export function homeGreeting(){ const w = waiting(); const v = w && w.from && w.W.after[w.from]; return v && v.by ? v[(w.run.story || {})[v.by]] || v.else : v || null; }
 // the questline's last step, as long as a story waits: { wing, id, task, say }
 export function departStep(){
   const w = waiting(); if (!w) return null;

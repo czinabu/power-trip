@@ -99,7 +99,9 @@ try {
     await guest.evaluate(() => { if (GAME.G.cutscene) GAME.cutscene.skipScene(); }); await host.waitForTimeout(700);
   }
   await host.evaluate(sweep);
-  // (first the vault's closing words, up to 20 s of them, then the Ledger open in the Jedi's hands: game/pages.js. Nobody is asked before it is read)
+  // (first the vault's closing words, up to 20 s of them, then the lightsaber, the knighting and the Ledger open in the Jedi's hands: game/pages.js. Nobody is asked before it is read)
+  await host.evaluate(() => { let n = 0; setInterval(() => { const b = document.querySelector('#ceremony.open [data-leave]'), on = GAME.hand.state().id === 'knighting'; if (b) b.click();
+    if (on || n){ n = on ? n + 1 : 0; document.dispatchEvent(new KeyboardEvent(n % 10 ? 'keydown' : 'keyup', { key: 'f', code: 'KeyF', bubbles: true })); } }, 200); });   // (F held, and let go of now and then: both halves of the long scene gone past)
   await host.waitForFunction(() => /GROUP CHOICE/.test((document.querySelector('#chapcard.open') || {}).textContent || ''), null, { timeout: 120000, polling: 250 });
   await guest.bringToFront();
   await guest.waitForFunction(() => /GROUP CHOICE/.test((document.querySelector('#chapcard.open') || {}).textContent || '') && document.querySelector('#chapcard.open .cc-opt'), null, poll);

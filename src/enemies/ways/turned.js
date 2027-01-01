@@ -30,7 +30,7 @@ import { pickFront, putFront, letFront, openFront, beaten, keepFront, enterFront
 const P = WAYS.turned, B = P.bound, D = P.down;
 const gun = (e) => e.t.ranged && !e.t.fly && !e.t.sniper && !e.t.grenade && !e.t.heavy;   // a rifle (or their officer's pistol)
 const runs = (e) => !e.t.fly && !e.t.heavy && !e.t.sniper && !e.t.shield && !e.t.officer && !e.wayLead;
-const OFF = { spawn: 1, ragdoll: 1, knockdown: 1, getup: 1, grasped: 1, lock: 1, stasis: 1, yield: 1, spared: 1, fade: 1 };
+const OFF = { spawn: 1, ragdoll: 1, knockdown: 1, getup: 1, grasped: 1, lock: 1, stasis: 1, yield: 1, spared: 1, held: 1, fade: 1 };
 const upright = (e) => !e.dead && e.wm !== 'd' && !OFF[e.state];
 
 /* ---------- the bound ---------- */

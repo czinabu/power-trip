@@ -51,9 +51,9 @@ export const DAWN = {
         'vael-spared': 'He said good morning to me today. It is the first time.',
         'ended-spared': 'I still put out two cups in the morning. Come and drink his, when you are done here.',
         'ended-struck': '' },   // (he is there, and he says nothing. He said nothing once before, too. Not there at all: 'vael-struck')
-      { who: TARN, at: [6.6, 5.6], r: 7.5, by: 'ledger',
-        saved: 'Four more came home last night. The book had every one of their names right.',
-        burned: 'I keep a lamp lit on the pilgrim road all night. One of them may remember the way.' },
+      { who: TARN, at: [6.6, 5.6], r: 7.5, by: 'tarn', and: 'ledger',   // (nobody is there if you killed him)
+        'spared-saved': 'Four more came home last night. The book had every one of their names right.',
+        'spared-burned': 'I keep a lamp lit on the pilgrim road all night. One of them may remember the way.' },
       { teacher: true, at: [0, 3], r: 10, by: 'ilsa', spared: 'Early, Joss. You always go early.', struck: 'One, two, three! Faster! Again!' },
     ] },
   teacher: { spared: ILSA, struck: SERA },

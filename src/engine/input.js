@@ -216,6 +216,7 @@ document.addEventListener('keydown', (e) => {
   if (G.cutscene && G.mode === 'play' && k !== 'p' && k !== 'm') return;   // a cutscene: only its skip keys (game/cutscene.js), quality and the map
   if (player.downed && G.mode === 'play' && k !== 'p' && k !== 'm' && k !== 'escape') return;   // down: wait for your squad
   if (teamupBusy() && 'wasd'.includes(k)){ noteCutKey(k); keys[k] = true; return; }   // (carried by a team-up: a direction held through it is there when he lands)
+  if (shared.heldStrike && shared.heldStrike.busy && k === 'f') keys.f = true;   // (F lowers it: game/held-strike.js, ui/two-ways.js)
   if ((teamupBusy() || lastBlowBusy()) && k !== 'p' && k !== 'm' && k !== 'escape' && k !== 'tab') return;   // carried by a team-up, or committed to a boss's last blow: it plays out first (game/teamup.js, boss/last-blow.js)
   if (reachOn() && !'wasdpm'.includes(k) && k !== 'escape' && k !== 'tab') return;   // (the Marshal's order: only the trigger answers, boss/order-reach.js)
   // TEAM-UP: a partner (or an ally) close and the fight has set one up (game/teamup.js). 4 (above E and R, in reach of WASD) calls it

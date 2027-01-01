@@ -225,7 +225,7 @@ export function tickChoice(dt){
   const id = shared.askFirst;
   if (!id || cardUp()) return;
   if (G.chapter < 0 || G.chapterClosed !== G.chapter || answered(id)) return void choiceMade();   // (the run went elsewhere, or a guest's host went on without its pick)
-  if (!G.coopGuest || !(commsBusy() || stageHolds() || inHand())) askT += dt;   // (a guest counts only the quiet: the host can't ask before the closing words and the scene after them are over)
+  if (!G.coopGuest || !(commsBusy() || stageHolds() || inHand() || performance.now() < (shared.forgeT || 0))) askT += dt;   // (a guest counts only the quiet: the host can't ask before the closing words, the scenes after them and his own lightsaber are over)
   if (G.coopGuest){ if (askT > ASK.guest) choiceMade(); return; }   // (it comes with the host's: setOwnChoice below)
   if (!screenClear() || (askT < ASK.most && (coopRun.fight || commsBusy() || stageHolds()))) return;
   if (sceneFirst(id)) return;

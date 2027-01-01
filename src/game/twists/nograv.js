@@ -23,7 +23,7 @@ import { S as SFX } from '../../audio/sfx.js';
 import { event } from '../../audio/events.js';
 
 const WARN = 2.2, BACK = 1.4;                    // seconds of klaxon before it goes, and what the landing gets after
-const TIED = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, grasped: 1, leap: 1, yield: 1, spared: 1 };   // (something else has the body)
+const TIED = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, grasped: 1, leap: 1, yield: 1, spared: 1, held: 1 };   // (something else has the body)
 const IDLE = 0, WARNING = 1, FLOAT = 2, LAND = 3;
 
 // a foe off the deck: it drifts, bobs and turns. A blow (or its own rifle's kick) sends it off, and nothing stops it

@@ -42,6 +42,37 @@ const ACROSS = ({ eye = 1.45, mine = 1.45, x = 0.95, mid = 0.55 } = {}) => ({
 });
 const PARTY = [[-2.7, null, 1.2], [2.7, null, 1.3], [0.2, null, -2.4]];
 
+// the steps, on the night before Exegol, without Ilsa: whoever is left to sit down beside you (Tarn, or Sera if he is dead too)
+const COUNTING = (who, them, W) => ({
+    where: ['THE TEMPLE STEPS, JEDHA', 'AN HOUR BEFORE THE GATE'], place: 'field', dim: false, at: [0, 10, 0],
+    with: who, them: [-1.7, 1.7, 2.3], high: 0, sit: 0.36, you: [0.6, null, 0, -0.35], stand: true, set: 'steps',
+    shots: {
+      wide: { from: [2.4, 1.3, 4.6], to: [0, 1.1, 0.4], fov: 42, push: 0.06 },
+      them: { from: [1.1, 1.5, 0.5], to: [-1.7, 2.0, 1.7], fov: 36, push: 0.05 },
+      up: { from: [-0.5, 1.7, 1.9], to: [0.6, 1.95, 0], fov: 36, push: 0.04 },
+      you: { from: [-0.5, 1.45, 1.8], to: [0.6, 1.3, 0], fov: 34, push: 0.05 },
+      near: { from: [0.6, 1.5, 1.9], to: [-0.6, 1.36, 0], fov: 34, push: 0.05 },
+      two: { from: [0, 1.35, 3.0], to: [0, 1.15, 0], fov: 40, push: 0.05 },
+      out: { from: [0.3, 2.2, 6.4], to: [0, 1.3, -1], fov: 46, push: -0.12 } },
+    beats: [
+      { shot: 'wide', for: 1.6 },
+      { shot: 'them', ...them(W[0]) },
+      { shot: 'up', ...you('Ilsa said there were two hundred and twelve. Steps.') },
+      { shot: 'them', ...them(W[1]) },
+      { shot: 'up', ...you('The day Vael found her. She was six.', { gap: 0.8 }) },
+      { shot: 'them', ...them(W[2]) },
+      { shot: 'up', ...you('I keep losing my place.') },
+      { shot: 'wide', act: 'join', ...them(W[3]) },
+      { shot: 'up', ask: 'sitdown' },
+      { shot: 'two', act: 'sat', for: 1.6 },
+      { shot: 'near', ...them(W[4]) },
+      { shot: 'you', ...you('Count it anyway.', { gap: 0.9 }) },
+      { shot: 'two', act: 'count', ...you('One.') },
+      { shot: 'two', ...them('Two.') },
+      { shot: 'out', for: 2.8 },
+    ],
+});
+
 export const QUIET = {
   /* ==================== THE JEDI ==================== */
   jedi: {
@@ -55,6 +86,9 @@ export const QUIET = {
         { shot: 'them', ...vael('Habit. Twenty years, and I still put out two cups.') },
         { shot: 'you', ...you('It is his. Vexis.') },
         { shot: 'them', ...vael('He took it too sweet. He was the quickest I ever taught, and the most afraid. I saw it, and I told myself it would pass.') },
+        { by: 'tarn', struck: { shot: 'them', ...vael('I saw it again tonight, with Tarn on his knees.', { gap: 0.9 }) } },
+        { by: 'tarn', struck: { shot: 'you', ...you('And what do you tell yourself about me?') } },
+        { by: 'tarn', struck: { shot: 'them', ...vael('That it was dark, and you were tired. That is how it starts.', { gap: 1.0 }) } },
         { shot: 'you', ...you('Ilsa told me to ask you why we hide.') },
         { shot: 'them', ...vael('Because if nobody could find us, I would not lose another one.', { gap: 1.0 }) },
         { shot: 'two', ...you('You lost her at the same table.') },
@@ -186,34 +220,9 @@ export const QUIET = {
           { shot: 'out', for: 2.8 },
         ],
       },
-      struck: {
-        where: ['THE TEMPLE STEPS, JEDHA', 'AN HOUR BEFORE THE GATE'], place: 'field', dim: false, at: [0, 10, 0],
-        with: TARN, them: [-1.7, 1.7, 2.3], high: 0, sit: 0.36, you: [0.6, null, 0, -0.35], stand: true, set: 'steps',
-        shots: {
-          wide: { from: [2.4, 1.3, 4.6], to: [0, 1.1, 0.4], fov: 42, push: 0.06 },
-          them: { from: [1.1, 1.5, 0.5], to: [-1.7, 2.0, 1.7], fov: 36, push: 0.05 },
-          up: { from: [-0.5, 1.7, 1.9], to: [0.6, 1.95, 0], fov: 36, push: 0.04 },
-          you: { from: [-0.5, 1.45, 1.8], to: [0.6, 1.3, 0], fov: 34, push: 0.05 },
-          near: { from: [0.6, 1.5, 1.9], to: [-0.6, 1.36, 0], fov: 34, push: 0.05 },
-          two: { from: [0, 1.35, 3.0], to: [0, 1.15, 0], fov: 40, push: 0.05 },
-          out: { from: [0.3, 2.2, 6.4], to: [0, 1.3, -1], fov: 46, push: -0.12 } },
-        beats: [
-          { shot: 'wide', for: 1.6 },
-          { shot: 'them', ...tarn('You have been out here an hour, Knight.') },
-          { shot: 'up', ...you('Ilsa said there were two hundred and twelve. Steps.') },
-          { shot: 'them', ...tarn('Did she count them?') },
-          { shot: 'up', ...you('The day Vael found her. She was six.', { gap: 0.8 }) },
-          { shot: 'them', ...tarn('And how many are there?') },
-          { shot: 'up', ...you('I keep losing my place.') },
-          { shot: 'wide', act: 'join', ...tarn('Then sit, and start again. I will keep the tally.') },
-          { shot: 'up', ask: 'sitdown' },
-          { shot: 'two', act: 'sat', for: 1.6 },
-          { shot: 'near', ...tarn('That one is broken.') },
-          { shot: 'you', ...you('Count it anyway.', { gap: 0.9 }) },
-          { shot: 'two', act: 'count', ...you('One.') },
-          { shot: 'two', ...tarn('Two.') },
-          { shot: 'out', for: 2.8 },
-        ],
+      struck: { by: 'tarn',
+        spared: COUNTING(TARN, tarn, ['You have been out here an hour, Knight.', 'Did she count them?', 'And how many are there?', 'Then sit, and start again. I will keep the tally.', 'That one is broken.']),
+        struck: COUNTING(SERA, sera, ['They are asking for you inside. I said I had not seen you.', 'She counted them?', 'So how many is it?', 'Then sit down. Two of us might get to the end of it.', 'That one is broken.']),
       } },
   },
 

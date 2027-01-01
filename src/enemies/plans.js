@@ -42,8 +42,8 @@ let clock = 0;
 const plays = (e) => !e.way && !e.net && !e.dead && !e.converted && !e.champion && !e.warbringer && !e.fin && !e.finId && !e.boss && !e.named && !e.t.beast && !e.t.bomber
   && !e.raid && !e.saddle && !e.swept && !e.dummy && !e.aiHold && !e.sparring && !e.rooted && !e.hand && !e.civHunt && !e.hyper && !e.pick && !e.t.kit && !inLine(e)
   && !(e.patrol && !e.patrol.alert) && !e.calm && !routed(e) && !(e.panicT > G.gt) && !(e.aweT > G.gt) && e.state !== 'spawn' && !OUT[e.state];
-const OUT = { ragdoll: 1, fade: 1, yield: 1, spared: 1, grasped: 1 };
-const DOWN = { stagger: 1, knockdown: 1, getup: 1, ragdoll: 1, stasis: 1, grasped: 1, fade: 1, yield: 1, spared: 1, lock: 0 };
+const OUT = { ragdoll: 1, fade: 1, yield: 1, spared: 1, held: 1, grasped: 1 };
+const DOWN = { stagger: 1, knockdown: 1, getup: 1, ragdoll: 1, stasis: 1, grasped: 1, fade: 1, yield: 1, spared: 1, held: 1, lock: 0 };
 const after = (e, h) => heroOf(e) === h && flat(e.group.position, h.pos) < PLANS.near && (!e.goal || flat(e.group.position, h.pos) <= e.goal.aggro);
 const cost = (e) => (FOE_COST[e.type] || 1) * (e.elite ? 1.3 : 1);
 const gun = (e) => lineTrooper(e.t) && !e.t.fly;

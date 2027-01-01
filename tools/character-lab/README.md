@@ -294,6 +294,9 @@ What to know before changing them:
 - The throat guard of the siege armour stands round her collar, not in it: its two front ends are bent out by 12 mm (`OPEN` in `dress/armour.py`).
 - The shoulder guard's strap crosses the upper slope of her breast and has to go in beneath the other sleeve. Over a robe it does so lower down than on him (`PLANE` in `dress/guard.py`), where that sleeve's own fold covers it:
   further up it ended on flat cloth, like a strip cut off. Lower still it lay over her belt, and the belt came through the robe as a dark ragged patch. So below the strap the robe is let go of (`LOW`, and `low` in `cloth/held.py`).
+- Look at it from behind as well: that is where the game's camera is. Down her back a robe hangs 6 to 15 cm off her, and the strap, which lies close on her, sank into it: below a lowered hood only a black scrap of it was left,
+  like a hole in the cloth. Now it draws in all that hangs behind it (`back` in `cloth/held.py`), straight toward her (`even`: its rounded edges gathered cloth from beside it, which then lay over it), and leaves the lowered hood alone (`bag`),
+  which hangs down over it. The man's strap has the same small fault and is as it was: the same three would mend it.
 - The veil goes with her face, but her lips don't pull it: with their joints on it they came through in an "oh" and in a smile. It has room there instead (`ROOM` in `veil.py`). Look at it while she talks, from the side as well.
 - The guard, the scarf's knot and its ends lie on top of a robe, so they are drawn apart from what lies beneath it (`last` in `dress/man.js`).
 - After a change to a script both of them use, make his things again without `WEARER` and compare the files. On 2026-12-31 his robe, hoods, armours, scarf, guard and arm wraps came out the same, byte for byte, as with the lab's own scripts

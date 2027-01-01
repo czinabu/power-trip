@@ -5,7 +5,7 @@ import os, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = 
 import numpy as np
 from scipy.spatial import cKDTree
 from closet import full, skin_to
-from sizes import Hz
+from sizes import Hz, her
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12); smooth = lambda x: x * x * (3 - 2 * x)
 EASE = (.004, .040)               # how far past an edge the shirt is still held whole, and how far off it hangs as ever (m)
 ROOM = dict(plate=.0035, strap=.0012); OFF = .0025          # at least so far beneath; and at least so far from his skin
@@ -22,7 +22,9 @@ def spread(P, T, step=.005):
     return np.concatenate(of), np.concatenate(at)
 class Held:
     out, faces, ease = OUT, -.2, EASE          # (cloth beneath a piece faces it, more or less)
+    even = 0                                   # (a strap's rounded edges face aside, and would gather cloth from there: which way it presses is taken over so many places round each)
     low = None                                 # (between these heights a strap lets go of it, going down: what is at her belt already hangs over that)
+    bag = None                                 # (how much of each point is a lowered hood's, which hangs down over a strap: that doesn't hold it)
     def __init__(s, K, body, fitf, still=(40, 90)):
         """K is run here until the shirt hangs still on him as he stands at rest"""
         from outfit import slerp1
@@ -36,6 +38,7 @@ class Held:
         """how far these are out from his skin, and which way is out"""
         d, i = s.tree.query(P, 6); n = unit(s.skinN[i].mean(1)); return ((P - s.skin[i].mean(1)) * n).sum(1), n
     def outward(s, at, P, N): return N[cKDTree(P).query(at)[1]]
+    def far(s, at, strap): return np.full(len(at), s.out)          # how far out from each of these places of a piece cloth is still pressed in
     def about(s, k):
         """and as much, nearly, at the points next to those"""
         for _ in range(2): m = np.maximum(k[s.T].max(1) - .001, 0); [np.maximum.at(k, s.T[:, c], m) for c in range(3)]
@@ -44,14 +47,14 @@ class Held:
         """for each point, seen from the piece's inner side (X, T: where it is at rest): how far past its edge it is (0: beneath it), how far in from that edge, how deep beneath, which way is in, and whose joints that place has"""
         n = unit(np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]])); of, at = spread(X, T); m = n[of] * (-1 if strap else 1); inner = (m * s.outward(at, P, N)).sum(1) < -.35          # (a strap has no underside of its own: its face, from below)
         if not inner.any(): return np.full(len(P), 9.), np.zeros(len(P)), np.zeros(len(P)), np.zeros((len(P), 3)), np.zeros((len(P), W.shape[1]))
-        c, m, of = at[inner], m[inner], of[inner]; d, i = cKDTree(c).query(P, 24, distance_upper_bound=.09); ok = np.isfinite(d); i = np.where(ok, i, 0); q = P[:, None] - c[i]; h = (q * m[i]).sum(2); side = np.linalg.norm(q - h[..., None] * m[i], axis=2); good = ok & (h > -s.out) & (h < .055) & ((m[i] * N[:, None]).sum(2) < s.faces); side = np.where(good, side, 9.); k = side.argmin(1); r = np.arange(len(P)); j = i[r, k]
+        c, m, of = at[inner], m[inner], of[inner]; m = unit(m[cKDTree(c).query(c, s.even)[1]].sum(1)) if strap and s.even else m; o = s.far(c, strap); d, i = cKDTree(c).query(P, 24, distance_upper_bound=max(.09, o.max() + .02)); ok = np.isfinite(d); i = np.where(ok, i, 0); q = P[:, None] - c[i]; h = (q * m[i]).sum(2); side = np.linalg.norm(q - h[..., None] * m[i], axis=2); good = ok & (h > -o[i]) & (h < .055) & ((m[i] * N[:, None]).sum(2) < s.faces); side = np.where(good, side, 9.); k = side.argmin(1); r = np.arange(len(P)); j = i[r, k]
         cell = np.zeros(len(T), bool); cell[of] = True; e = np.sort(np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]], 1); t = np.tile(np.arange(len(T)), 3); u, b = np.unique(e, axis=0, return_inverse=True); b = b.ravel(); a, z = np.zeros(len(u)), np.zeros(len(u)); np.add.at(a, b, cell[t]); np.add.at(z, b, 1); rim = u[(a > 0) & (a < np.maximum(z, 2))]          # (where the inner side ends)
         g = cKDTree(np.r_[(X[rim[:, 0]] + X[rim[:, 1]]) / 2, X[rim[:, 0]]]).query(P)[0] if len(rim) else np.zeros(len(P)); return np.maximum(side[r, k] - .0045, 0), g, h[r, k], m[j], W[T[of[j]]].mean(1)
     def under(s, trunk, straps=(), limbs=()):
         """trunk: plates that go with his chest or his belly, straps: leather on his trunk; the shirt beneath those goes with them. limbs: plates over his shoulders and arms: the sleeve beneath those lies close on his skin and goes with that"""
         n = s.n; k, near, W, tot, push = np.zeros(n), np.zeros(n), np.zeros_like(s.W), np.zeros(n), np.zeros((n, 3)); seen = np.ones(len(s.P), bool); out = s.clear(s.x)[0]; skirt = s.home[:, 2] < Hz(1.04)
         for p, kind in [(p, 'plate') for p in trunk] + [(p, 'strap') for p in straps] + [(p, 'limb') for p in limbs]:
-            strap = kind == 'strap'; Wp = p['W'][:, s.to]; X = s.go(p['P'], Wp); room = ROOM['strap' if strap else 'plate']; far, g, deep, way, w = s.beneath(s.x, s.N, X, p['T'], Wp, strap); q = 1 - smooth(np.clip((far - s.ease[0]) / (s.ease[1] - s.ease[0]), 0, 1)); a, b = ARM[kind]; q[(far > 8) | skirt] = 0; q = q if s.low is None else q * smooth(np.clip((s.x[:, 2] - s.low[0]) / (s.low[1] - s.low[0]), 0, 1)); q = q * (1 - smooth(np.clip((s.arm - a) / b, 0, 1)))
+            strap = kind == 'strap'; Wp = p['W'][:, s.to]; X = s.go(p['P'], Wp); room = ROOM['strap' if strap else 'plate']; far, g, deep, way, w = s.beneath(s.x, s.N, X, p['T'], Wp, strap); q = 1 - smooth(np.clip((far - s.ease[0]) / (s.ease[1] - s.ease[0]), 0, 1)); a, b = ARM[kind]; q[(far > 8) | skirt] = 0; q = q if s.low is None else q * smooth(np.clip((s.x[:, 2] - s.low[0]) / (s.low[1] - s.low[0]), 0, 1)); q = q * (1 - smooth(np.clip((s.arm - a) / b, 0, 1))); q = q if s.bag is None or not strap else q * (1 - smooth(np.clip(s.bag / .5, 0, 1)))
             need = np.maximum(room - deep, 0)
             if not strap: at, g, down, _, _ = s.beneath(s.P, s.PN, X, p['T'], Wp, strap); seen &= ~((at <= .001) & (g > WELL[0][kind] + WELL[1] * np.maximum(down, room)) & (s.Parm < a + b / 2))
             if kind == 'plate': m = (at <= .001) & (np.arange(len(at)) >= s.nd); sewn = np.zeros(n); np.maximum.at(sewn, s.at[m], np.maximum(room - down[m], 0)); need = np.maximum(need, s.about(sewn))          # (a collar lies on the shirt, and has to be beneath as well)
@@ -68,6 +71,8 @@ class Held:
 class Robed(Held):
     """the same for a robe or a hood with something strapped on over it. two: that and what he wears beneath it, as they hang still at rest (worn.py Two, shaped); under: what it lies on there, points and which way they face; bare: the same for his body alone"""
     out, faces, ease = .060, .9, (.020, .070)          # (a robe hangs in folds, whose sides face anywhere: all of them are pressed flat, a little further than the edge: its net is a wide one)
+    even, back = her(0, 60), her(0, .100)                   # (down her back a robe hangs far off her: a strap there draws in what is so much further out (m), or it sinks into the cloth)
+    def far(s, at, strap): return s.out + s.back * strap * smooth(np.clip((at[:, 1] - .03) / .03, 0, 1))
     def outward(s, at, P, N): return s.bare[1][s.bare[0].query(at)[1]]          # (so which way is out is told by his body)
     def __init__(s, two, body, fitf, under, bare):
         from robe import tris

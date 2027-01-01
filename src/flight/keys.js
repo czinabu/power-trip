@@ -4,8 +4,8 @@
    key arrives here under the game's name for it), and keep everything they take to themselves. Pausing (Tab, Esc) and typing
    go by untouched. Main.js brings this in second of all, so it leans on nothing but the game's state; the controller is in
    flight/pad.js.
-     hands   what is held right now: { thr, x, y, roll, boost, brake, drift } as flight/model.js wants it
-     flown   { stick, canvas, live() (she can be flown this moment), act(name) (a press: map, go, leave) }, set by flight/flight.js */
+     hands   what is held right now: { thr, x, y, roll, boost, brake, drift } as flight/model.js wants it, and fire
+     flown   { stick, canvas, live() (she can be flown this moment), act(name) (a press: map, go, leave, pick) }, set by flight/flight.js */
 
 import { G, shared } from '../state.js';
 import { FLY } from '../data/flight.js';
@@ -13,18 +13,18 @@ import { handMove } from '../engine/mouse-clean.js';
 
 export const flown = { on: false, stick: null, canvas: null, live: () => false, act: () => {} };
 const held = new Set();
-export const padHeld = { on: false, thr: 0, x: 0, y: 0, roll: 0, boost: false, brake: false, drift: false };
+export const padHeld = { on: false, thr: 0, x: 0, y: 0, roll: 0, boost: false, brake: false, drift: false, fire: false };
 const KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', 'c', 'x', ' ', 'shift']);
-const ACTS = { m: 'map', f: 'go', g: 'leave' };
+const ACTS = { m: 'map', f: 'go', g: 'leave', r: 'pick' };
 
-export const hands = { thr: 0, x: 0, y: 0, roll: 0, boost: false, brake: false, drift: false };
+export const hands = { thr: 0, x: 0, y: 0, roll: 0, boost: false, brake: false, drift: false, fire: false };
 export function readHands(){
   const k = (a) => held.has(a) ? 1 : 0, P = padHeld;
   hands.thr = k('w') - k('s') || P.thr; hands.x = k('d') - k('a') || P.x; hands.y = k(' ') - k('c') || P.y; hands.roll = k('q') - k('e') || P.roll;
-  hands.boost = held.has('shift') || P.boost; hands.brake = held.has('x') || P.brake; hands.drift = held.has('rmb') || P.drift;
+  hands.boost = held.has('shift') || P.boost; hands.brake = held.has('x') || P.brake; hands.drift = held.has('rmb') || P.drift; hands.fire = held.has('lmb') || P.fire;
   return hands;
 }
-export function dropHands(){ held.clear(); Object.assign(padHeld, { on: false, thr: 0, x: 0, y: 0, roll: 0, boost: false, brake: false, drift: false }); }
+export function dropHands(){ held.clear(); Object.assign(padHeld, { on: false, thr: 0, x: 0, y: 0, roll: 0, boost: false, brake: false, drift: false, fire: false }); }
 
 const typing = (e) => e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
 const mine = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
@@ -49,7 +49,7 @@ window.addEventListener('mousedown', (e) => {
   if (!flown.on || !flown.live() || (e.target && e.target.closest && e.target.closest('#hubpanel,#overlay'))) return;
   mine(e);
   if (document.pointerLockElement !== flown.canvas && !shared.lockFallback){ try { const p = flown.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch(x){} return; }
-  if (e.button === 2) held.add('rmb');
+  if (e.button === 2) held.add('rmb'); else if (e.button === 0) held.add('lmb');
 }, true);
-window.addEventListener('mouseup', (e) => { if (e.button === 2) held.delete('rmb'); }, true);
+window.addEventListener('mouseup', (e) => { if (e.button === 2) held.delete('rmb'); else if (e.button === 0) held.delete('lmb'); }, true);
 window.addEventListener('wheel', (e) => { if (flown.on && flown.live()) e.stopImmediatePropagation(); }, { capture: true, passive: true });

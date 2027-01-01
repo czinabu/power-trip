@@ -382,7 +382,7 @@ new MutationObserver((ms) => {
    is aboard, CALL THE PARTY ABOARD for the host, and the usual ready check on whatever the host launches; a guest sees
    the host's course on both, and JOIN. */
 function shipCtx(act, again){
-  return { B, again, flying: flightOn(), takeOff: () => startFlight(), guest: guest(), party: party(), askParty, gateOn, gateButton, raidButton, ngButton, zoneButtons, foldLater,
+  return { B, again, flying: flightOn(), takeOff: () => startFlight(), dogfight: () => startFlight(true), guest: guest(), party: party(), askParty, gateOn, gateButton, raidButton, ngButton, zoneButtons, foldLater,
     rerender: () => { if (isOpen() && station && station.act === act) renderShip(act, true); },
     openMap: () => open({ id: 'galaxy', name: 'GALAXY MAP', act: 'galaxy' }),
     openHelm: () => { const h = shipOf(G.hubId).wing.stations.find(x => x.id === 'helm'); open({ id: 'helm', name: h ? h.name : 'THE HELM', act: 'helm' }); },

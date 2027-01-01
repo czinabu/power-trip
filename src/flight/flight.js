@@ -26,6 +26,9 @@ import { hudUp, veilUp, flash, showName, drawHud } from '../ui/flight-hud.js';
 import { readHands, dropHands, flown } from './keys.js';
 import { takePad, givePad } from './pad.js';
 import { newShip, stepShip, noseOf, top } from './model.js';
+import { fight, fightOn, fightLost, fightAgain, beginFight, dropFight, stepFight, fightCrash, fightAhead, pickFoe } from './fight.js';
+import { PATROL, HULL } from '../data/dogfight.js';
+import { drawFight } from '../ui/fight-hud.js';
 import { space, lens, stretch, dust, tunnelOn, buildShip, thinAir, buildPlace, dropPlace, placeNow, stepPlace, hidePlace, clearAhead } from './space.js';
 import { ground, standsOn, buildGround, dropGround, groundNow, stepGround, dressGround, groundLook, withGround, LIFTED } from './ground.js';
 
@@ -34,6 +37,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(
 const _c = new THREE.Color();
 const smooth = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SLIP = 260;   // m
 const F = { on: false, phase: 'fly', t: 0, age: 0, ship: null, S: null, H: null, way: new THREE.Vector3(), camQ: new THREE.Quaternion(), camBack: 0, fov: VIEW.fov, shake: 0, lined: 0, ready: false, to: null, dir: V(), wait: 0, then: null, warm: 0, note: '', noteT: 0, far: 0, jumps: 0, byHand: false };
 export const flightOn = () => F.on;
 export const flightState = F; F.place = placeNow;
@@ -56,9 +60,10 @@ let panels = null;   // ui/hub-ui.js: { map(), land(), shut(), open() }
 export const setFlightPanels = (p) => { panels = p; };
 let aloft = false;   // she was left up in space: the helm finds her there, until you walk off the ship
 export const ashore = (now) => { if (now || !G.hub || G.hubWing !== SHIP_WING) aloft = false; };
-export function startFlight(){
+/* toFight: straight into open space, with a patrol on its way (flight/fight.js) */
+export function startFlight(toFight = false){
   if (F.on || !canFly()) return false;
-  const lift = !aloft && standsOn(shipAt().id);
+  const lift = !toFight && !aloft && standsOn(shipAt().id);
   F.on = G.flying = true; F.phase = lift ? 'lift' : 'fly'; F.t = F.age = 0; F.note = ''; F.noteT = 0; F.lined = 0; F.ready = false; F.shake = 0; F.jumps = 0; F.sung = 0; F.v = F.power = 0; F.leaving = false;
   for (const k in keys) keys[k] = false;
   veilUp(true); behind(() => {
@@ -68,7 +73,7 @@ export function startFlight(){
     _d.applyAxisAngle(UP, 0.5).setY(0).normalize();   // (a course already plotted starts a little off the nose: there to be lined up)
     buildPlace(at.id, _d, lift ? LIFT.to : 0); face(F.S.q, _d); F.S.vel.copy(_d).multiplyScalar(top(F.H) * 0.4); F.way.copy(_d);
     if (lift){ F.cloud = '#' + buildGround(at.id, F.ship).cloudC.getHexString(); stepGround(0, 0); ground.add(F.ship.hold); groundLook(true); } aloft = true;
-    settle(); hudUp(true); stretch(0, 1, _d); tunnelOn(0, 0); hidePlace(false); showName(at.name);
+    settle(); hudUp(true); stretch(0, 1, _d); tunnelOn(0, 0); hidePlace(false); showName(at.name); if (toFight) beginFight(F);
     Object.assign(flown, { on: true, stick: F.S.stick, canvas: renderer.domElement, live, act }); takePad(); dropHands();
   });
   return true;
@@ -77,7 +82,7 @@ export function endFlight(){ if (F.on && !F.then){ veilUp(true); behind(drop); }
 function drop(){
   if (!F.on) return;
   F.on = G.flying = false; F.then = null; F.wait = 0; flown.on = false; givePad(); dropHands();
-  dropGround(); thinAir(0); groundLook(false); if (F.ship) F.ship.drop(); F.ship = null; dropPlace(); hudUp(false); flash(0); veilUp(false);
+  dropFight(); dropGround(); thinAir(0); groundLook(false); if (F.ship) F.ship.drop(); F.ship = null; dropPlace(); hudUp(false); flash(0); veilUp(false);
   flightSound({ on: false, speed: 0, push: 0, boost: 0, spool: 0, tunnel: 0 });
 }
 const behind = (fn) => { F.then = fn; F.wait = 0.24; };   // once the dark is all the way up
@@ -88,6 +93,11 @@ function act(name){
   if (name === 'unmap'){ if (panels && panels.open()){ panels.shut(); return true; } return false; }
   if (up()){ if (name === 'leave') endFlight(); else if (name === 'go') skipLift(); return true; }
   if (F.phase !== 'fly') return true;
+  if (name === 'pick'){ pickFoe(); return true; }
+  if (fightOn() && name !== 'leave'){   // (no map, no landing and no jump with a patrol on you)
+    if (name === 'go' && fightAgain()){ const wave = fight().wave; veilUp(true); behind(() => { const S = F.S; buildPlace(shipAt().id, F.way); Object.assign(S, { cell: 100, spent: false, braked: false }); freeHer(true); F.ship.hold.visible = true; beginFight(F, wave); }); }
+    return true;
+  }
   if (name === 'map'){ SFX.uiHover(); dropHands(); panels.map(); }
   else if (name === 'leave') endFlight();
   else if (name === 'go'){
@@ -103,8 +113,8 @@ const up = () => F.phase === 'lift' || F.phase === 'rise';
 /* past the take-off, to where the stick is yours */
 export function skipLift(){ if (F.on && up() && !F.then){ veilUp(true); behind(() => { if (F.phase === 'lift') toSpace(); freeHer(); }); } }
 function toSpace(){ space.add(F.ship.hold); dropGround(); groundLook(false); }
-function freeHer(){
-  const S = F.S; S.pos.set(0, 0, 0); face(S.q, F.way); S.vel.copy(F.way).multiplyScalar(top(F.H) * 0.55); S.throttle = 0.5; S.stick.x = S.stick.y = 0; thinAir(0); settle(); F.leaving = true; F.age = 0; F.to = null; go('fly');
+function freeHer(again = false){
+  const S = F.S; S.pos.set(0, 0, 0); face(S.q, F.way); S.vel.copy(F.way).multiplyScalar(top(F.H) * 0.55); S.throttle = 0.5; S.stick.x = S.stick.y = 0; thinAir(0); settle(); F.leaving = true; F.age = 0; F.to = null; if (!again) go('fly');
 }
 const nearWorld = () => { const P = placeNow(); return !!P && P.radius > 0 && F.S.pos.distanceTo(P.centre) < P.radius + SPACE.land; };
 function punch(w){ F.to = w; wayTo(shipAt(), w, F.dir); F.ready = false; F.lined = 0; go('spool'); }
@@ -121,7 +131,8 @@ export function updateFlight(rawDt, paint = true){
   const calm = still(), P = placeNow(); let s = 0, spool = 0, tun = 0, white = 0, fov = 0;
   if (up()){ dropHands(); S.stick.x = S.stick.y = 0; [white, fov] = takeOff(dt, calm); }
   else if (F.phase === 'fly'){
-    stepShip(S, H, readHands(), dt, (p, d) => clearAhead(p.pos, d, FLY.clear.look, H.r)); solidness(H); aim(dt);
+    const I = readHands(); if (fightLost()) S.pos.addScaledVector(S.vel, dt); else { if (fightOn()) slipPast(I, H); stepShip(S, H, I, dt, (p, d) => clearAhead(p.pos, d, FLY.clear.look, H.r), fightAhead()); solidness(H); }
+    aim(dt); if (fight()){ fight().px = renderer.getPixelRatio(); const was = fight().phase; stepFight(dt, I.fire); const K = fight(); if (K.phase !== was && K.phase === 'won') showName('Patrol destroyed'); if (K.phase === 'won' && K.t > 6) dropFight(); }
   } else if (F.phase === 'spool'){
     const k = F.t / JUMP.spool; face(_q, F.dir); S.q.slerp(_q, 1 - Math.exp(-5 * dt)); S.turnX *= 0.9; S.turnY *= 0.9; S.stick.x *= 0.9; S.stick.y *= 0.9;
     noseOf(S, _n); S.vel.lerp(_b.copy(_n).multiplyScalar(top(H) * (0.4 + 0.5 * k)), 1 - Math.exp(-3 * dt)); S.pos.addScaledVector(S.vel, dt);
@@ -199,12 +210,18 @@ function lookOn(dt, calm){
 }
 
 /* rock, hull and the world's air: she is put back outside and slides along it */
+/* in a fight, a rock in her way doesn't leave her parked behind it: with your hands off the side thrusters she slides out round it */
+function slipPast(I, H){
+  const S = F.S, v = S.vel.length(); if (I.x || I.y || I.brake) return; if (v < 6) noseOf(S, _b); else _b.copy(S.vel).multiplyScalar(1 / v);
+  _n.set(0, 0, 0); if (clearAhead(S.pos, _b, SLIP, H.r + 6, _n) >= SLIP) return;
+  if (_n.lengthSq() < 1) _n.set(0, 1, 0); _n.normalize().applyQuaternion(_q.copy(S.q).invert()); I.x = _n.x; I.y = _n.y;
+}
 function solidness(H){
   const S = F.S, P = placeNow(); if (!P) return;
   const push = (c, r, hard) => {
     _a.copy(S.pos).sub(c); const d = _a.length(), R = r + H.r; if (d >= R || d < 1e-3) return;
     _a.multiplyScalar(1 / d); S.pos.copy(c).addScaledVector(_a, R); const into = S.vel.dot(_a);
-    if (into < 0){ S.vel.addScaledVector(_a, -into * (hard ? 1.35 : 1)); if (hard && into < -14){ FS.bump(); F.shake = Math.min(1.4, F.shake + 0.4 + -into / 160); S.throttle = Math.min(S.throttle, 0.3); } }
+    if (into < 0){ if (hard) fightCrash(-into, c); S.vel.addScaledVector(_a, -into * (hard ? 1.35 : 1)); if (hard && into < -14){ FS.bump(); F.shake = Math.min(1.4, F.shake + 0.4 + -into / 160); S.throttle = Math.min(S.throttle, 0.3); } }
   };
   for (const s of P.solids) push(s.p, s.r, true);
   if (P.world) push(P.centre, P.radius + SPACE.floor, false);
@@ -236,15 +253,18 @@ function stage(dt, fov){
   lens.quaternion.setFromRotationMatrix(_m.lookAt(lens.position, _a, _b)); if (dt) lens.quaternion.multiply(_q.setFromEuler(new THREE.Euler(r() * 0.012, r() * 0.012, r() * 0.02)));
   lens.fov = Math.min(125, F.fov + fov); lens.aspect = innerWidth / innerHeight; lens.updateProjectionMatrix(); lens.updateMatrixWorld();
 }
-// where a direction falls on the screen: px, and whether it is in front
-function onScreen(dir, o){
-  _a.copy(lens.position).addScaledVector(dir, 5000).applyMatrix4(lens.matrixWorldInverse); o.front = _a.z < 0;
+// where a direction falls on the screen (or a place out there, `to`): px, and whether it is in front
+function onScreen(dir, o, to = null){
+  (to ? _a.copy(to) : _a.copy(lens.position).addScaledVector(dir, 5000)).applyMatrix4(lens.matrixWorldInverse); o.front = _a.z < 0;
   _a.applyMatrix4(lens.projectionMatrix); o.x = (_a.x * 0.5 + 0.5) * innerWidth; o.y = (0.5 - _a.y * 0.5) * innerHeight; if (!o.front){ o.x = innerWidth - o.x; o.y = innerHeight - o.y; } return o;
 }
 const sN = {}, sC = {};
 function hud(v){
-  const S = F.S; if (F.phase !== 'fly' || F.warm){ drawHud({ quiet: true, say: up() && !F.warm && !F.then ? { key: 'F', pad: 'A', t: 'Skip' } : null }); return; }
-  noseOf(S, _n); onScreen(_n, sN);
+  const S = F.S; if (F.phase !== 'fly' || F.warm || F.then){ drawFight(null); drawHud({ quiet: true, say: up() && !F.warm && !F.then ? { key: 'F', pad: 'A', t: 'Skip' } : null }); return; }
+  noseOf(S, _n); const K = fight(), on = fightOn(); if (on) onScreen(_n, sN, _b.copy(S.pos).addScaledVector(_n, K.reach)); else onScreen(_n, sN);
+  drawFight(on ? fightHud(K) : null);
+  if (on){ const lost = fightLost(); drawHud({ nose: sN, stick: S.stick, speed: v, ms: S.vel.length(), boost: S.cell / 100, spent: S.spent, course: null, fight: true, keys: K.age < 22 && !lost,
+    say: lost ? (fightAgain() ? { key: 'F', pad: 'A', t: 'Shot down. Try again' } : null) : K.lock ? { t: 'Guns too hot' } : F.noteT > 0 && F.note ? { t: F.note } : null }); return; }
   const c = F.course; let C = null;
   if (c){
     onScreen(F.dir, sC); const m = 70, w = innerWidth, h = innerHeight, on = sC.front && sC.x > m && sC.x < w - m && sC.y > m && sC.y < h - m;
@@ -254,6 +274,17 @@ function hud(v){
   const at = shipAt(); let near = nearWorld(); if (!near) F.leaving = false; else if (F.leaving && (F.age < 12 || c)) near = false;   // (fresh off the ground: where to go comes before setting down again)
   const line = F.noteT > 0 && F.note ? { t: F.note } : F.ready ? { key: 'F', pad: 'A', t: 'Punch it' } : near ? { key: 'F', pad: 'A', t: 'Land on ' + title(at.name) } : c && F.blocked ? { t: title(at.name) + ' is in the way. Fly clear of it' } : !c ? { key: 'M', pad: 'Y', t: 'Set a course' } : null;
   drawHud({ nose: sN, stick: S.stick, speed: v, ms: S.vel.length(), boost: S.cell / 100, spent: S.spent, course: C, say: line, keys: F.age < 25 && !F.jumps });
+}
+/* what the fight shows (ui/fight-hud.js), in pixels */
+const sF = {}, sL = {};
+const bearing = (p) => { _a.copy(p).sub(lens.position).applyQuaternion(_q.copy(lens.quaternion).invert()); return Math.atan2(-_a.y, _a.x); };
+function fightHud(K){
+  if (fightLost()) return { shield: 0, hull: 0, heat: 0, left: '', foes: [], lead: null, hits: [], mark: 0, red: K.red, blue: 0 };
+  const px = innerHeight / 2 / Math.tan(lens.fov * Math.PI / 360), n = K.foes.length; let L = null;
+  const foes = K.foes.map(E => { onScreen(null, sF, E.pos); const m = 12, on = sF.front && sF.x > m && sF.x < innerWidth - m && sF.y > m && sF.y < innerHeight - m, main = E === K.lead, r = Math.max(11, Math.min(90, E.T.r * 1.05 * px / Math.max(20, E.d || 400)));
+    if (main && on && K.leadAt){ onScreen(null, sL, K.leadAt); if (sL.front) L = { x: sL.x, y: sL.y, hot: K.hot, fx: sF.x, fy: sF.y, fr: r }; }
+    return { x: sF.x, y: sF.y, r, on, main, ace: !!E.T.ace, hp: E.hp / E.max, d: E.d || 0, ang: on ? 0 : bearing(E.pos) }; });
+  return { shield: K.shield / HULL.shield, hull: K.hull / HULL.hull, heat: K.heat, lock: K.lock, left: n ? 'Wave ' + (K.wave + 1) + ' of ' + PATROL.length + ', ' + n + ' left' : K.t > 1 ? 'Another patrol is coming in' : '', foes, lead: L, hits: K.hits.map(h => ({ ang: bearing(h.from), t: h.t })), mark: K.mark, kill: K.markKill, red: K.red, blue: K.blue };
 }
 const title = (n) => n.toLowerCase().replace(/(^|\s)\w/g, (m) => m.toUpperCase());
 

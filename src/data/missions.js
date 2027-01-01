@@ -1200,7 +1200,7 @@ export const MISSIONS = {
         at: [0, -6], r: 7, time: 29, awayRate: 0.35, squadRate: 0.55,
         evacuees: { kind: 'youngling', count: 14, spacing: 1.5, speed: 3.2, ramp: false, verb: 'OUT', name: { jedi: 'CHILDREN', mando: 'CHILDREN' },
                     path: [[0, -22], [0, -12], [0, -2], [0, 8]] },
-        overrun: 'CLEAR THE FLOOR', unguarded: 'FLOOR UNGUARDED', doneLine: 'THE CHILDREN ARE OUT', doneSub: 'Kast\'s troopers have them at the gate.',
+        overrun: 'CLEAR THE FLOOR', unguarded: 'FLOOR UNGUARDED', doneLine: 'THE CHILDREN ARE OUT', doneSub: 'The troopers have them at the gate.',
         pulses: [ { grunt: 2, blaster: 3 }, { grunt: 3, blaster: 1, lancer: 1, grenadier: 1 }, { grunt: 2, blaster: 2, officer: 1, flyer: 1 }, { grunt: 3, blaster: 1, phalanx: 1, sniper: 1 } ],   // (BALANCE: a trooper or two more in each since Vael walks out with a blade)
         // (the children run up the middle of the floor from the throne: the troops come down off the stands either side)
         every: [6, 10], cap: 11, from: [-0.8, 0.8], lanes: [[-0.8, 0.8], [Math.PI - 0.8, Math.PI + 0.8]], aggro: 8 },

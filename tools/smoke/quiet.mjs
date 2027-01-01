@@ -50,6 +50,8 @@ const install = () => {
       // Sera dead by your hand: a child brings you to the grate, and the Commander asks after her. Both of them dead: General Kast sits down
       'pipe-child'(){ chapter('trial-acrobat', { sera: 'struck' }); const r = whole(); need(heard.some(h => /^A CHILD/.test(h)) && !heard.some(h => /^SERA/.test(h)), 'Sera is there'); return r; },
       'hilt-asked'(){ chapter('jakku', { sera: 'struck' }); const r = whole(); need(heard.some(h => /What did you have/.test(h)) && !heard.some(h => /^SERA/.test(h)), 'Sera is there'); return r; },
+      'steps-sexton'(){ chapter('return', { ilsa: 'struck', tarn: 'struck', sera: 'struck', general: 'struck' }); const r = whole(); need(heard.some(h => /^COMMANDER SEXTON/.test(h)) && !heard.some(h => /^TARN|^SERA|KAST/.test(h)), 'somebody dead is there'); return r; },
+      'steps-hinge'(){ chapter('return', { ilsa: 'struck', tarn: 'struck', sera: 'struck', general: 'struck', sexton: 'lost' }); const r = whole(); need(heard.some(h => /^HINGE/.test(h)) && !heard.some(h => /^COMMANDER|KAST/.test(h)), 'somebody dead is there'); return r; },
       'steps-kast'(){ chapter('return', { ilsa: 'struck', tarn: 'struck', sera: 'struck' }); const r = whole(); need(heard.some(h => /^GENERAL KAST/.test(h)) && !heard.some(h => /^TARN|^SERA/.test(h)), 'somebody dead is there'); return r; },
       // nobody touches a key: it does it for them
       idle(){ chapter('trial-first'); return whole(false); },

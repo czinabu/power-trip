@@ -59,7 +59,7 @@ export const KEEPSAKES = {
       lines: ['Sera counted the children twice, and you were one short. She was at the back of the last block, holding this.', 'It is sewn out of a prison blanket. She put it in your hand on the ramp, so you would not be frightened on the way home.'],
       later: [{ after: 'chains', line: 'Forty more came out of the Citadel\'s stands. She was at the gate to meet them.' }] },
     { id: 'clasp', after: 'mustafar', gear: 'clasp', name: 'MASTER VAEL\'S CLASP', where: 'The Ember Academy, Mustafar',
-      lines: ['Kast\'s troopers found it on the academy floor, with the pin torn out. Vael went after Vexis alone, and this is what was left.', 'He had worn it since before the Purge.'],
+      lines: [{ by: 'general', struck: 'Sexton\'s men found it on the academy floor, with the pin torn out. Vael went after Vexis alone, and this is what was left.', else: 'Kast\'s troopers found it on the academy floor, with the pin torn out. Vael went after Vexis alone, and this is what was left.' }, 'He had worn it since before the Purge.'],
       later: [{ after: 'chains', line: 'You gave it back to him when his chains came off. He closed your fingers round it, and said he had a new cloak in mind.' }] },
     { id: 'crystal', after: 'chase', gear: { by: 'ilsa', struck: 'redhilt', else: 'crystal' }, where: 'The docks, Khel Dar',
       name: { by: 'ilsa', struck: 'THE SEVENTH BLADE', else: 'ILSA\'S CRYSTAL' },

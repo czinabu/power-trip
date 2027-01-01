@@ -37,6 +37,8 @@
 // the ice front's walkers, from the snow beside the wrecked speeder out in front of the trench
 const ICE_WALKERS = { from: [-36, 0.6, -12], low: [-4, 6, -182], at: [-4, 32, -182], fov: 38 };
 
+// the voice of the Jedi's last act: General Kast, or whoever has the comms if you killed her (data/campaign-jedi.js JEDI_VOICE_LATE)
+const LATE = ['GENERAL KAST', 'COMMANDER SEXTON', 'HINGE'];
 export const STAGE = {
   jedi: {
     'last-lesson': { goal: 'Training blades, first to yield. Beat Ilsa.', on: ['MASTER VAEL'] },
@@ -52,11 +54,11 @@ export const STAGE = {
     'trial-knight': { goal: 'Trial: parry General Kast and beat her.', off: ['MASTER VAEL'] },
     jakku: { ship: { alt: 48, over: 30, turn: 0.26, side: -1 }, goal: 'Pull the nav cores from the wrecks before the salvage crews burn them.', off: ['MASTER VAEL'] },
     mustafar: { goal: 'Break the academy and get its children out.', on: ['MASTER VAEL'], oneshot: true },
-    chase: { goal: 'Run Ilsa down before she reaches her ship.', off: ['GENERAL KAST'] },
+    chase: { goal: 'Run Ilsa down before she reaches her ship.', off: LATE },
     return: { goal: 'Break the three seals and open the Sith gate.', where: 'JEDHA, THE TEMPLE\'S GREAT HALL AT NIGHT', oneshot: true },
-    spearhead: { goal: 'Break the line before the Citadel door, and take the gate.', on: ['GENERAL KAST'], oneshot: true },
+    spearhead: { goal: 'Break the line before the Citadel door, and take the gate.', on: LATE, oneshot: true },
     chains: { goal: 'Break the chains and get the children out.', far: ['MASTER VAEL'], oneshot: true },
-    exegol: { goal: 'Fight through his guard to the throne. End Darth Vexis.', on: ['GENERAL KAST'], oneshot: true },
+    exegol: { goal: 'Fight through his guard to the throne. End Darth Vexis.', on: LATE, oneshot: true },
   },
   mando: {
     finding: { ship: { alt: 96, turn: 0.13, side: 1, chase: false }, goal: 'Get to the wreck. Find out if anyone lived.', off: ['THE ARMORER'], where: 'THE SALT FLATS OF ORVANE' },

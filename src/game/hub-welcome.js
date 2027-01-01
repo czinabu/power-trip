@@ -29,6 +29,7 @@ import { nextChapter } from './saved-runs.js';
 import { NEWS_TUNE } from '../data/hub-news.js';
 import { homeSpot, homeGone } from './home-folk.js';
 import { departStep, homeGreeting } from './go-home.js';
+import { rollOf } from '../allies/kit.js';
 
 const key = (hub) => 'sw_hubwelcome_' + hub;
 export function welcomeSeen(hub){ try { return localStorage.getItem(key(hub)) === '1'; } catch(e){ return true; } }   // (no storage: never nag)
@@ -42,7 +43,7 @@ const SIDE_NAME = { n: 'NORTH', s: 'SOUTH', e: 'EAST', w: 'WEST' };
 const W = { hail: '', hailed: '', standIn: false, home: false, hub: null, wait: 0, Q: null, now: null, there: false, greetT: 0, lineT: 0, doneT: 0, beacon: null, at: '' };
 const guest = () => net.role === 'guest' && connected();
 const hubNow = () => HUBS[G.hubId] || HUBS.temple;
-const dataNow = () => { const D = WELCOME[G.hubId] || null; if (!D || !D.standIn || !W.standIn) return D; const T = D.standIn.then; return { ...D, ...D.standIn, ...(T && homeGone(G.hubId, T.place) ? T : null) }; };
+const dataNow = () => { const D = WELCOME[G.hubId] || null; if (!D || !D.standIn || !W.standIn) return D; const T = D.standIn.then; return { ...D, ...D.standIn, ...(T && homeGone(G.hubId, T.place) ? { ...T, guide: T.lost && rollOf().gone.sexton ? T.lost : T.guide } : null) }; };
 // is this hub's guide away, by the campaign this hero would continue (data/hub-welcome.js standIn)
 function guideAway(){
   const I = (WELCOME[G.hubId] || {}).standIn, n = I && hubOf(G.hero) === G.hubId && nextChapter();

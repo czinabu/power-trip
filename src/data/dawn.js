@@ -44,7 +44,8 @@ export const DAWN = {
   hud: { title: 'HOME', to: { spared: 'WALK UP TO ILSA', struck: 'WALK UP TO THE YOUNGLINGS' } },
   walk: { from: 3.4, to: [0, 2.5], reach: 2.7, by: [150, 45],
     folk: [
-      { who: KAST, gate: true, at: [3.1, 7.5], r: 7, by: 'ilsa',
+      { who: { by: 'general', struck: { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' }, else: KAST }, gate: true,   // (her gate is the Doorkeepers' if you killed her)
+         at: [3.1, 7.5], r: 7, by: 'ilsa',
         spared: 'Ilsa wants this gate left open all day. I post two guards, and she pretends not to see them.',
         struck: 'I had the bar taken off this gate. Nobody will ever have to lift it from the inside again.' },
       { who: VAEL, at: [-7.4, 7.6], r: 8, by: 'vexis', and: 'ilsa',

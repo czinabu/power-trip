@@ -12,7 +12,7 @@
 //   never       a chapter of those that doesn't after all, by an answer (a Knight on the way to Vexis doesn't stop at home first)
 //   mission     what the one who greets you says at the spot, if the chapter has nothing of its own in `off`
 //
-// The greeting is said by the hub's guide (data/hub-welcome.js): Vael, and Kast while Vexis has him. Every one of these
+// The greeting is said by the hub's guide (data/hub-welcome.js): Vael, and Kast while Vexis has him (Commander Sexton, or Hinge, if you killed her). Every one of these
 // trips should have one thing at home that wasn't there last time: data/home-folk.js has the people, data/hub-news.js the rest.
 
 export const WAY_HOME = {
@@ -29,11 +29,15 @@ export const WAY_HOME = {
       'after-you': 'Sixteen out, sixteen home. They are asleep already, all in one heap. Walk a little. It helps.',
       'trial-acrobat': { by: 'sera', struck: 'The children from the pens are in the Grand Hall. They have asked me twice where she is. Go in, Knight.',
         else: 'You brought Sera home. Listen. That is what this place is meant to sound like.' },
-      'trial-knight': { by: 'tarn',
-        struck: { by: 'sera', struck: 'General Kast is the only one you brought back. I have laid four places. I do not know why.', else: 'Two masters under one roof. I have laid a third place. I do not know why.' },
-        else: { by: 'sera', struck: 'Two masters under one roof. I have laid a third place. I do not know why.', else: 'Three masters under one roof. I did not think I would live to count to three.' } },
+      // (the three of them in any mix, and hers can be the first of the Act's pair or the second)
+      'trial-knight': { by: 'general',
+        struck: 'Her men came in ahead of you, Knight. They carried her past me, and not one of them would say how it happened. I did not have to ask.',
+        else: { by: 'tarn',
+          struck: { by: 'sera', struck: 'General Kast is the only one you brought back. I have laid four places. I do not know why.', else: 'Two masters under one roof. I have laid a third place. I do not know why.' },
+          else: { by: 'sera', struck: 'Two masters under one roof. I have laid a third place. I do not know why.', else: 'Three masters under one roof. I did not think I would live to count to three.' } } },
       jakku: 'So that is where he takes them. I have packed a bag, Knight. I am coming with you.',
-      mustafar: 'He told me to look after you all if it came to this. He did not ask. Sit down, and then we go and get him.',
+      mustafar: { by: 'general', struck: 'Thirty children, General. They are in the beds your masters should have had. Eat something, and then we go and get him.',
+        else: 'He told me to look after you all if it came to this. He did not ask. Sit down, and then we go and get him.' },
       chase: 'It is done, then. Go in and get warm. Nobody will ask you about Ilsa tonight.',
       'open-door': 'I have read the count from Longwater. Go in. Somebody has kept food for you.',
     },

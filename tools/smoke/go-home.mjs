@@ -47,7 +47,7 @@ async function game(browser, seed = {}){
   // a chapter, won and closed, with the road on next
   g.close = (id) => page.evaluate((id) => { const G = GAME.G, all = GAME.chapters(), at = all.findIndex(c => c.id === id), p = GAME.PROFILE.profileOf('jedi');
     document.getElementById('chapcard').classList.remove('open'); document.body.classList.remove('chapcard-up'); G.cardUp = G.skillSelect = false;
-    if (G.hero === 'jedi') p.tales = { jedi: { did: Object.fromEntries(all.slice(0, at + 1).map(c => [c.id, 1])), picks: { ilsa: 'spared', ledger: 'saved' }, got: {} } };
+    if (G.hero === 'jedi') p.tales = { jedi: { did: Object.fromEntries(all.slice(0, at + 1).map(c => [c.id, 1])), picks: { ...G.story, ilsa: 'spared', ledger: 'saved' }, got: {} } };
     G.story = { ...G.story, ilsa: 'spared', ledger: 'saved', cross: 'stay', chips: 'stand', hilt: 'his' }; G.chapter = at; G.chapterClosed = at; G.quietDone = at; G.homeDone = null; GAME.nextChapter(); }, id);
   g.home = () => g.come(() => { const G = GAME.G; return LOADED() && G.mode === 'play' && G.hub && G.hubWing === 'landing' && !GAME.flight.on() && !G.paused && !G.skillSelect && !G.cardUp; });
   g.quest = async () => { await g.come(() => !!GAME.shared.hubQuest, null, 60); return page.evaluate(() => { const Q = GAME.shared.hubQuest; return Q && { say: Q.say, who: Q.who, rows: Q.rows.map(r => r.task) }; }); };
@@ -99,10 +99,10 @@ const parts = {
     await g.close('jakku'); g.way = 'g'; step(await g.card('mustafar'), 'again: asked aboard, straight on goes straight on'); g.way = 'f';
     await g.close('jakku'); step(await g.home(), 'again: and home goes home');
     await g.setOff(); step(await g.card('mustafar'), 'again: and on from there');
-    // (Sera and Tarn killed at their own trials: nobody is glad to have them home)
-    for (const [id, story, say] of [['trial-acrobat', { sera: 'struck' }, /where she is/], ['trial-knight', { sera: 'struck', tarn: 'struck' }, /four places/]]){
-      await page.evaluate(s => { GAME.G.story = { ...GAME.G.story, ...s }; }, story); await g.close(id); step(await g.home(), 'again: home with ' + Object.keys(story).join(' and ') + ' dead'); const q = await g.quest(); check(say.test(q.say), 'again: greeted for that: ' + q.say);
-      if (id === 'trial-acrobat'){ await g.setOff(); step(await g.card('hoth'), 'again: and on from there too'); }
+    // (Sera, Tarn and General Kast killed at their own trials: nobody is glad to have them home)
+    for (const [id, story, say, next] of [['trial-acrobat', { sera: 'struck' }, /where she is/, 'hoth'], ['trial-knight', { sera: 'struck', tarn: 'struck' }, /four places/, 'jakku'], ['trial-knight', { general: 'struck' }, /carried her past me/, 'jakku'], ['mustafar', { general: 'struck' }, /Thirty children, General/]]){
+      await page.evaluate(s => { GAME.G.story = { ...GAME.G.story, ...s }; }, story); await g.close(id); step(await g.home(), 'again: home with ' + Object.keys(story).join(' and ') + ' dead'); const q = await g.quest(); check(say.test(q.say) && (id !== 'mustafar' || /SEXTON/i.test(JSON.stringify(q))), 'again: greeted for that: ' + JSON.stringify(q));
+      if (next){ await g.setOff(); step(await g.card(next), 'again: and on from there too'); }
     }
     await g.done('again');
     const m = await game(browser); await m.begin('mando'); const ids = await m.ids(); await m.close(ids[1]); check(await m.card(ids[2]), 'others: the Mandalorian\'s story goes straight on'); await m.done('others');

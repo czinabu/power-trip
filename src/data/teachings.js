@@ -17,6 +17,8 @@
      mul · add · set   the tuning it lays over the power's own numbers, after its mastery ranks. Read by abil() like the
                        rest (data/mastery.js), which also marks the numbers with `taught: id`, for the code that behaves
                        differently: player/teachings/ and the powers' own files
+     heirs             who teaches it if the story has killed the master: the first of them still alive, and after them Vael, who has to be
+                       brought home for it first (KILLED and LAST below, game/masters.js). A step's `heir` is their word for it
      lesson            the lesson board's row (fields: data/tutorial.js). `have`: the power handed over for it
    Never in a duel between players: there every power is the ordinary one (game/teachings.js). */
 
@@ -26,9 +28,13 @@ const KNOT = [[-1.2, -3], [1.2, -3], [-0.6, -4.4], [0.6, -4.4]];
 const ROUND = [[0, 3.4], [2.6, 5.4], [-2.6, 5.4], [0, 9.6]];   // round the spot the lesson starts on
 const BASE = ['shiicho', null, null];
 
+// the Jedi's masters you can kill, and the story's choice that says so (data/campaign-jedi.js JEDI_CHOICES: 'struck') · with every one of them dead
+export const KILLED = { 'TARN ODO': 'tarn', 'SERA QUILL': 'sera', 'GENERAL KAST': 'general' };
+export const LAST = { by: 'MASTER VAEL', at: 'chains' };
+
 export const TEACHINGS = [
   /* ---------------- THE JEDI ---------------- */
-  { id: 'spear', hero: 'jedi', power: 'push', by: 'GENERAL KAST', at: 'mustafar', name: 'THE SPEAR', std: 'FORCE PUSH',
+  { id: 'spear', hero: 'jedi', power: 'push', by: 'GENERAL KAST', heirs: ['TARN ODO', 'SERA QUILL'], at: 'mustafar', name: 'THE SPEAR', std: 'FORCE PUSH',
     ds: 'Your push, with one long thrust driven through the middle of it.',
     more: 'Everyone in line ahead is hit harder, much further away, and floored', keep: 'The push still throws back everyone in front of you, as often as ever',
     // the thrust: half its width (rad), its reach and its throw against the push's own, and its damage
@@ -40,10 +46,10 @@ export const TEACHINGS = [
           keys: 'F', do: 'Hit the far target with the Spear', ev: 'speared', need: 1, respawn: true, spawn: spread([[0, -12]]) },
         { say: 'A line of soldiers is one target, if you stand in the right place.',
           keys: 'F', do: 'Drive the Spear through 3 targets at once', ev: 'speared', min: { n: 3 }, need: 1, respawn: true, spawn: spread([[-3, -2], [-1.5, -5], [0, -8], [4, -6]]) },
-        { sec: 'KAST\'S CHALLENGE', say: 'They will not line up for you. Make them.', heal: true,
+        { sec: 'KAST\'S CHALLENGE', say: 'They will not line up for you. Make them.', heir: 'This is how Rhenna Kast finished every lesson. They will not line up for you. Make them.', heal: true,
           keys: 'F', do: 'Drive the Spear through 2 foes at once, 3 times', ev: 'speared', min: { n: 2 }, need: 3, spawn: 'wave', wave: { grunt: 7 }, again: true },
       ] } },
-  { id: 'circle', hero: 'jedi', power: 'throw', by: 'SERA QUILL', heir: { choice: 'sera', is: 'struck', by: 'GENERAL KAST' }, at: 'chase', name: 'CIRCLING BLADE', std: 'SABER THROW',
+  { id: 'circle', hero: 'jedi', power: 'throw', by: 'SERA QUILL', heirs: ['GENERAL KAST', 'TARN ODO'], at: 'chase', name: 'CIRCLING BLADE', std: 'SABER THROW',
     ds: 'Tap to throw your saber as ever. Keep the button held and it circles you, cutting whoever is close.',
     more: 'Cuts on every side while you move, over and over. Let go to call it back', keep: 'A tap is the ordinary throw, as far and as hard',
     set: { hold: 0.22, cut: 0.65, shove: 4, near: 0.9, ring: 3.1, reach: 4.6, turn: 5.6, stay: 4.2, again: 1.05 },
@@ -57,8 +63,7 @@ export const TEACHINGS = [
         { sec: 'SERA\'S CHALLENGE', say: 'Six of them, and no blade in your hand. This is the fun part.', heir: 'Six of them, and no blade in your hand. Sera Quill would have called this the fun part.', heal: true,
           keys: 'HOLD RMB + HOLD LMB', do: 'Cut 3 foes with one throw, twice', ev: 'circled', min: { n: 3 }, uniq: 'id', need: 2, spawn: 'wave', wave: { grunt: 7 }, again: true },
       ] } },
-  // (heir: who teaches it if he is dead, by how the story's choice was answered: game/masters.js. A step's `heir` is their word for it)
-  { id: 'breath', hero: 'jedi', power: 'barrier', by: 'TARN ODO', heir: { choice: 'tarn', is: 'struck', by: 'GENERAL KAST' }, at: 'spearhead', name: 'HELD BREATH', std: 'FORCE BARRIER',
+  { id: 'breath', hero: 'jedi', power: 'barrier', by: 'TARN ODO', heirs: ['GENERAL KAST', 'SERA QUILL'], at: 'spearhead', name: 'HELD BREATH', std: 'FORCE BARRIER',
     ds: 'Everyone near you stops where they stand, mid-step or mid-swing, until you let go.',
     more: 'Held foes cannot move, strike or guard, and take half as much damage again. V again lets them all go, reeling', keep: 'It still soaks blows, stops bolts and throws them back',
     // r: m it reaches · strong: s a named foe or a duellist stays held · struck: s a foe stays held once a blow lands on it · open: s they reel when let go

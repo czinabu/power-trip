@@ -51,7 +51,9 @@ export const WELCOME = {
     guide: 'MASTER VAEL',
     // (Vexis has him, from the end of THE EMBER ACADEMY until VAEL'S CHAINS)
     standIn: { next: ['chase', 'return', 'spearhead', 'chains'], place: 'vael', guide: 'GENERAL KAST',
-      hello: 'Vael should be the one greeting you. Until we have him back, the temple has me. Rest while you can, Knight. Then we go and get him.' },
+      hello: 'Vael should be the one greeting you. Until we have him back, the temple has me. Rest while you can, Knight. Then we go and get him.',
+      // (and if you killed her: the Doorkeepers)
+      then: { place: 'kast', guide: 'COMMANDER SEXTON', lost: 'HINGE', hello: 'Master Vael should be the one greeting you, General. Or General Kast. It is me. Rest while you can. Then we go and get him.' } },
     hello: 'Welcome to the hidden temple, young one. Few in the galaxy know it is here. Rest when you can: when the galaxy calls, this is where we answer.',
     away: 'Welcome to the hidden temple, friend. Few outside the Order have walked these halls. Rest here while you can.',
     guest: 'You walk with a party here. Whoever leads it chooses the mission, and you go together.',

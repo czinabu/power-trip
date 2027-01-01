@@ -24,7 +24,9 @@ export function rollOf(){
   const open = !!c['open-door'], wall = B.wall && B.wall.length ? B.wall : FIRST_LOST;
   // (what the ARC trooper of this save has done, on their own road: read the Halcyon's list out · finished it, so the Captain's secret is out)
   const T = profileOf('trooper'), heard = door && taleOf('trooper').picks.halcyon === 'warned', captain = door && T.won > 0;
-  return { door, pens, hoth, kit, heard, captain, open, wall, gone: B.gone || {}, men: door ? MEN.door + (pens ? n('lothal') : 0) + (hoth ? n('hoth') : 0) - (wall.length - FIRST_LOST.length) : 0 };
+  // (General Kast killed at her own trial: her men came all the same, and they have other things to say)
+  const hers = hoth && taleOf('jedi').picks.general !== 'struck', alone = hoth && !hers;
+  return { door, pens, hoth, hers, hersOpen: hers && open, alone, aloneOpen: alone && open, kit, heard, captain, open, wall, gone: B.gone || {}, men: door ? MEN.door + (pens ? n('lothal') : 0) + (hoth ? n('hoth') : 0) - (wall.length - FIRST_LOST.length) : 0 };
 }
 export const reached = (need, R = rollOf()) => need === 1 ? R.door : !!R[need];
 // how many a world brings in the run being played (Act II's two go in either order)

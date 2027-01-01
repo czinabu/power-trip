@@ -31,7 +31,7 @@ function draw(name){
     S.add(g); g.updateMatrixWorld(true);
     // the head: the top of the figure, measured from its meshes as it stands
     const box = new THREE.Box3();
-    g.traverse(o => { if (o.isMesh && o.visible && o.geometry){ if (o.isSkinnedMesh){ o.skeleton.update(); o.computeBoundingBox(); } else if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    g.traverseVisible(o => { if (o.isMesh && o.geometry){ if (o.isSkinnedMesh){ o.skeleton.update(); o.computeBoundingBox(); } else if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       const b = (o.isSkinnedMesh ? o.boundingBox : o.geometry.boundingBox).clone().applyMatrix4(o.matrixWorld); if (b.max.y < 4) box.union(b); } });
     const top = box.isEmpty() ? 1.8 : box.max.y, at = top - 0.24;
     const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 30);

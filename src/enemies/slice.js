@@ -91,6 +91,8 @@ export function slice(root, plane, o){
       if (!sk) skels.set(src.skeleton, sk = new THREE.Skeleton(src.skeleton.bones.map(b => ({ matrixWorld: b.matrixWorld.clone() })), src.skeleton.boneInverses));
       c = new THREE.SkinnedMesh(geo, src.material);
       c.skeleton = sk; c.bindMatrix.copy(src.bindMatrix); c.bindMatrixInverse.copy(P0);
+      // (the players' new body on a foe is its own mirror image, newman/man.js: the piece has to be one too, or it shows its insides)
+      if (src.matrixWorld.determinant() < 0){ c.scale.x = -1; c.bindMatrixInverse.premultiply(_m.makeScale(-1, 1, 1)); }
       c.updateMatrixWorld = THREE.Mesh.prototype.updateMatrixWorld;   // (a skinned mesh's own would write over bindMatrixInverse)
     } else {
       c = new THREE.Mesh(geo, src.material);
@@ -129,7 +131,7 @@ export function slice(root, plane, o){
 }
 // free what a sliced geometry has of its own. The unit's buffers it shares are unhooked first, or they would be deleted for everybody
 export function letGo(g){
-  if (g.userData.shares) for (const k of Object.keys(g.attributes)) g.deleteAttribute(k);
+  if (g.userData.shares) for (const k of Object.keys(g.attributes)) if (!(g.userData.own || []).includes(k)) g.deleteAttribute(k);
   g.dispose();
 }
 
@@ -225,7 +227,7 @@ function split(m, plane, side, collar, hits){
     if (past(i) > 0){ S[i] = 1; gone++; }
   }
   if (!gone) return { far: null };
-  const I = g.index && g.index.array, end = (I ? I.length : n) / 3 | 0;
+  const I = g.index && g.index.array, end = Math.min(I ? I.length : n, g.drawRange.count) / 3 | 0;
   let a = 0, b = 0, c = 0;
   for (let t = 0, k = 0; t < end; t++, k += 3){ const s = I ? S[I[k]] + S[I[k + 1]] + S[I[k + 2]] : S[k] + S[k + 1] + S[k + 2]; if (s === 0) a += 3; else if (s === 3) b += 3; else c += 3; }
   if (back) c = 0;
@@ -239,15 +241,25 @@ function split(m, plane, side, collar, hits){
     else if (!back){ cross[c++] = i0; cross[c++] = i1; cross[c++] = i2; }
   }
   if (!back){ const skip = Math.ceil(gone / MANY); for (let i = 0, k = 0; i < n; i++) if (S[i] && k++ % skip === 0){ world(i, _w); see(_w.x, _w.y, _w.z); } }   // (an ink hull's are its body's again)
-  const part = arr => {
-    const q = new THREE.BufferGeometry();
-    for (const key of Object.keys(A)) q.setAttribute(key, A[key]);
+  const live = A.position.usage === THREE.DynamicDrawUsage;
+  // (gone: the piece that goes. Cloth that moves on is held there as it hung: those numbers are the piece's own)
+  const part = (arr, gone) => {
+    const q = new THREE.BufferGeometry(), held = new Map();
+    for (const key of Object.keys(A)){
+      let a = A[key];
+      if (gone && live && (a.isInterleavedBufferAttribute || a.usage === THREE.DynamicDrawUsage)){
+        (q.userData.own ||= []).push(key);
+        if (!a.isInterleavedBufferAttribute) a = new THREE.BufferAttribute(a.array.slice(), a.itemSize, a.normalized);
+        else { let d = held.get(a.data); if (!d) held.set(a.data, d = new THREE.InterleavedBuffer(a.data.array.slice(), a.data.stride)); a = new THREE.InterleavedBufferAttribute(d, a.itemSize, a.offset, a.normalized); }
+      }
+      q.setAttribute(key, a);
+    }
     q.setIndex(new THREE.BufferAttribute(arr, 1));
     q.boundingSphere = g.boundingSphere ? g.boundingSphere.clone() : null;
     q.userData.shares = true;
     return q;
   };
-  const out = { near: part(near), far: part(far), edgeNear: null, edgeFar: null };
+  const out = { near: part(near), far: part(far, true), edgeNear: null, edgeFar: null };
   if (cross.length) edges(A, cross, S, past, world, out, hits);
   return out;
 }

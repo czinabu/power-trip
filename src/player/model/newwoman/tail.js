@@ -22,7 +22,8 @@ export function makeTail(rig, unit, bones, back){
   for (const [h, y, w] of back){ const high = h * unit > NECK.over, r = (high ? NECK.r : BACK) / unit; for (const x of w ? [-w, -w / 2, 0, w / 2, w] : [0]) balls.push({ on: high ? neck : chest, p: V(x, h, r - y).sub(high ? np : cp), r, now: V(), thick: 1 }); }
   const p = R.map(() => V()), e = R.map(() => V()), T0 = V(), T1 = V(), a = V(), d = V(), b = V(), f = V(), now = V(), acc = V(), speed = V(), s_ = V(0, -1, 0), v = V(), DOWN = V(0, -1, 0), UP = V(0, 1, 0), one = Q();
   const Hq = Q(), last = Q(), HQ = Q(), back_ = Q(), yaw = Q(), q = Q(), w = Q(), past = Array.from({ length: KEPT }, Q); let begun = false, kept = 0, top = 0, scale = 1;      // (scale: one of her units in the world)
-  const look = () => { T1.copy(R[0]).applyMatrix4(head.matrixWorld); for (const x of balls) x.now.copy(x.p).applyMatrix4(x.on.matrixWorld); head.matrixWorld.decompose(a, Hq, b); scale = b.y; };
+  const GLASS = new THREE.Matrix4().makeScale(-1, 1, 1), G = new THREE.Matrix4(); let glass = false; const seen = m => glass ? G.multiplyMatrices(GLASS, m) : m;      // (glass: she is drawn as her mirror image, so all this is worked out in the mirror: newman/man.js)
+  const look = () => { T1.copy(R[0]).applyMatrix4(seen(head.matrixWorld)); for (const x of balls) x.now.copy(x.p).applyMatrix4(seen(x.on.matrixWorld)); seen(head.matrixWorld).decompose(a, Hq, b); scale = b.y; };
   const turned = (t, k) => { const ang = 2 * Math.acos(Math.min(1, Math.abs(t.w))), sn = Math.sqrt(Math.max(0, 1 - t.w * t.w)); if (sn < 1e-5) return w.identity(); a.set(t.x, t.y, t.z).multiplyScalar((t.w < 0 ? -1 : 1) / sn); return w.setFromAxisAngle(a, TAIL.curl * Math.tanh(ang * k / TAIL.curl)); };
   function place(){
     a.set(0, 0, 1).applyQuaternion(Hq); yaw.setFromAxisAngle(UP, Math.atan2(a.x, a.z)); p[0].copy(T1);
@@ -37,8 +38,8 @@ export function makeTail(rig, unit, bones, back){
   const rest = () => { begun = true; T0.copy(T1); speed.set(0, 0, 0); v.set(0, 0, 0); s_.copy(DOWN); kept = 0; last.copy(Hq); place(); };
   return { again(){ begun = false; },
     /* dt on, once her joints are where they belong. air: the wind about her, [x, y, z] in the world a second */
-    step(dt, air){
-      look(); const u = scale / unit; if (!begun || T1.distanceTo(T0) > Math.max(TAIL.leap[0], TAIL.leap[1] * Math.min(dt, TAIL.leap[2])) * u) return rest(); if (!(dt > 0)) return place();      // (u: a metre in the world)
+    step(dt, air, turned = false){
+      glass = turned; look(); const u = scale / unit; if (!begun || T1.distanceTo(T0) > Math.max(TAIL.leap[0], TAIL.leap[1] * Math.min(dt, TAIL.leap[2])) * u) return rest(); if (!(dt > 0)) return place();      // (u: a metre in the world)
       const N = Math.max(1, Math.round(dt * HZ)), h = dt / N, len = TAIL.long * u, W = Math.sqrt(TAIL.stiff + 9.8 / TAIL.long);
       for (let s = 1; s <= N; s++){
         HQ.slerpQuaternions(last, Hq, s / N); now.copy(T1).sub(T0).divideScalar(dt); acc.copy(now).sub(speed).multiplyScalar(Math.min(1, h * 40)); speed.add(acc); acc.divideScalar(h).clampLength(0, TAIL.most * u);      // (the head's own speed, without the steps between two pictures)

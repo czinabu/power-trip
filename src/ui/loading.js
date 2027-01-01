@@ -28,6 +28,8 @@ export const loadingNow = () => loading;
 export const nothingToSee = () => over3d;
 // ui/portrait.js fills this in: a hero whose look has changed since their picture was taken has a new one taken, behind the screen
 export const portraitHooks = { fresh: null };
+// game/cast-bodies.js fills this in: what the story's people are made of is here before a run is built
+export const runHooks = { first: null };
 
 // a mode started while something else was still loading (the hub's next room): once that is done or given up, this one goes,
 // if it is still wanted (a double click's isn't: the first has it in play by then). Dropped, it left the menu shut on nothing
@@ -60,6 +62,7 @@ export async function loadInto(build, stillWanted, quick = false){
   await fullscreenSettled();   // (the click that starts a run also takes the game fullscreen)
   if (portraitHooks.fresh) await portraitHooks.fresh(G.hero);
   stage(b, 0.8, 3);   // (the blade goes on growing while the build holds the page: transforms and fades run without it)
+  if (!quick && runHooks.first) await runHooks.first();
   await frame(); await frame();
   if (stillWanted && !stillWanted()){ finish(b); return; }
   over3d = false;   // (the new place's first frames are drawn behind it)

@@ -668,3 +668,17 @@ The Jedi's night at the burned temple, from the side that told them about the ga
 Must stay true: Ilsa left the academy the morning of the dock and had told Harl she would be back; the nine are on Exegol and don't know that Six is coming; nobody says where Exegol is.
 
 Test: `npm run smoke:jedha-six`.
+
+### The switch: Spearhead, as Six (`wall: away`, chapter 14)
+
+The Jedi's battle on the road to the Citadel, with two parts of its own round it. How such a part goes (who stands where, the walk up, the scene) is `game/crossed.js`, for this chapter and the two after it.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The list | the hour before. Commander Sexton puts Six down on his, so that he can count everybody back | `LIST`, `data/spearhead-six.js` |
+| The line, the gate and the rise | as the Jedi plays them | the mission's own `phases` |
+| The red blade | the gate is yours. Choice `blade`: leave it `red`, or make it `white` | `RED`, `game/spearhead-six.js` |
+
+A healed blade is white from then on in this story (`healedBlade`, `player/helpers.js`) and nowhere else. Must stay true: the nine followed the red one through the ash, so there is a good reason to leave it; neither answer is called the good one.
+
+Test: `npm run smoke:spearhead-six`.

@@ -12,12 +12,12 @@ import { floater } from '../fx/floaters.js';
 // how heavy the blow it is making is: 0 light, 1 heavy, 2 its string's finisher
 export const blowTier = e => { const p = e && e.plan; return !p || p.side === 'T' ? 0 : p.fin ? 2 : p.heavy ? 1 : 0; };
 const crowded = e => enemies.filter(o => !o.dead && !o.converted && o.dp && o.hero === e.hero).length >= STAGGER.foe.crowd;
-// does this attack go in as one heavy cut? (enemies/duel.js planAttack, on an honest turn)
-export function goesHeavy(e){
+// does this attack go in as one heavy cut? (enemies/duel.js planAttack, on an honest turn) `held`: s the hero has hidden behind his guard
+export function goesHeavy(e, held = 0){
   const F = STAGGER.foe;
   if (!e.ff || e.fin || e.sparring || e.dummy || G.training || !(G.gt >= (e.heavyNext || 0) || e.heavyNext > G.gt + F.rest + 1)) return false;
   const k = F.rank[e.rank] ?? (e.champion ? 1 : 0);
-  if (!(Math.random() < (F.chance[e.ff] || 0.15) * k * (F.diff[G.diff] ?? 1)) || crowded(e)) return false;
+  if (!(Math.random() < (F.chance[e.ff] || 0.15) * k * (F.diff[G.diff] ?? 1) * (held > F.held[0] ? F.held[1] : 1)) || crowded(e)) return false;
   e.heavyNext = G.gt + F.rest;
   return true;
 }

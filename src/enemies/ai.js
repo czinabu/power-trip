@@ -756,7 +756,7 @@ export function updateEnemies(dtAll){
           if (L > 0){ g.position.x += sx*L; g.position.z += sz*L; e.lunged = (e.lunged || 0) + L; lunge = L; }
         }
         if (!e.struck && k >= (e.plan ? e.plan.hitK : 0.5)){
-          e.struck = true; e.struckTier = blowTier(e); e.missK = null;   // (missK: how this blow missed, if it did: duel.js missedYou)
+          e.struck = true; e.struckTier = blowTier(e); if (e.struckTier === 1) e.cutRes = null; e.missK = null;   // (missK: how this blow missed, if it did: duel.js missedYou)
           const thrust = !!(e.plan && e.plan.side === 'T');
           if (e.plan) cutLands(e);
           const pressed = e.plan && e.plan.press ? 'gone' : null;   // (a press got away from leaves no opening: duel.js pressEnd)

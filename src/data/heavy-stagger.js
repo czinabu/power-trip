@@ -11,22 +11,24 @@ export const STAGGER = {
   immune: 1,                                      // s after one ends
   clean: 0.75,                                    // × on a side you sent your guard to yourself (data/duel-guard.js)
   ground: { heavy: 1.35, top: 1.6, kick: 1 },     // × the step back a blocked blow costs (data/duel-ground.js GIVE)
-  tire: { heavy: 1.15, top: 1.6 },                // × how much it tires a guard (data/duel-tire.js)
+  tire: { heavy: 1.5, top: 1.8 },                 // × how much it tires a guard (data/duel-tire.js)
   // × the time, by the form of whoever strikes it, and by the form of whoever takes it on the guard
   deal: { djemso: 1.35, shien: 1.2, darksaber: 1.25, juyo: 1.1, soresu: 0.9, ataru: 0.85, jarkai: 0.85, makashi: 0.8 },
   take: { makashi: 0.55, soresu: 0.65, djemso: 0.9, niman: 0.9, juyo: 1.15, ataru: 1.1, jarkai: 1.1 },
   // a heavy that is PARRIED: × how long whoever struck it reels
   parried: { heavy: 1.5, top: 2 },
   look: { body: 0.5, hand: [0.07, -0.05], tip: 0.5 },   // the hero: share of a hit's reel · how far the hand is knocked (m) · how far over the blade goes
-  /* A DUELLIST'S OWN HEAVY: one big cut instead of a string. `chance` by form × rank; one honest cut, never with a feint or a held
+  /* A DUELLIST'S OWN HEAVY: one big cut instead of a string. `chance` by form × rank; one honest cut (and `follow` if you blocked it), never with a feint or a held
      strike, and not in a crowd of three or more, nor from a final boss, a training partner or an initiate. */
   foe: {
     chance: { djemso: 0.34, shien: 0.28, juyo: 0.24, staff: 0.18, shiicho: 0.2, niman: 0.18, vaapad: 0.16, soresu: 0.12, jarkai: 0.1, ataru: 0.08, makashi: 0.06 },
     rank: { initiate: 0, adept: 0.7, knight: 1, master: 1 },
     diff: { padawan: 0.6, knight: 1, master: 1.1 },
+    held: [0.9, 2],  // behind a raised guard longer than this (s): × the chance
     rest: 4,         // s between one and the next
     wind: 1.45,      // × its wind-up: you see it coming
-    dmg: 1.25,
+    dmg: 1.6,
+    follow: 1,       // light cuts that follow a heavy you only BLOCKED, while your arms still ring (guard, parry or step)
     draw: 0.14,      // rad further back it leans as it draws
     crowd: 3,
   },

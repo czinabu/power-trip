@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Duelling foes: guards and posture, feints, delayed strikes, strings, counters, bolt deflection, and the saber lock.
 
-import { takePlot } from './duel-intent.js';
+import { guardHeld, takePlot } from './duel-intent.js';
 import { INTENT } from '../data/duel-intent.js';
 import * as THREE from 'three';
 import { CFG } from '../data/config.js';
@@ -700,7 +700,7 @@ export function planAttack(e, quick){
     if (plot && plot.cuts && !e.winded && !plan.thrust){ plan.press = plot.w; plan.chain = plot.cuts - 1; }
     if (e.winded) plan.chain = 0;
     // or ONE HEAVY CUT, wound up long and plain to see (data/heavy-stagger.js)
-    plan.heavy = !plot && !plan.thrust && !plan.feint && !plan.hold && !e.winded && goesHeavy(e);
+    plan.heavy = !plot && !plan.thrust && !plan.feint && !plan.hold && !e.winded && goesHeavy(e, guardHeld(e.hero || { local: true }));
     if (plan.heavy) plan.chain = 0;
   }
   setCut(plan, plan.thrust ? 'thrust' : nextCut(e, null));
@@ -794,6 +794,7 @@ export function maybeFeint(e, wk){
 // its FINISHER (the spin, the slam: FOE_STRINGS fin), wound up longer and lit amber so it reads
 export function chainNext(e){
   const pl = e.plan;
+  if (pl && pl.heavy && e.cutRes === 'blocked'){ pl.heavy = false; pl.dmg /= STAGGER.foe.dmg; pl.chain = STAGGER.foe.follow; }   // its heavy jarred your guard: it comes on
   if (!pl || pl.chain <= 0 || e.dead) return false;
   pl.chain--;
   if (!spend(e, DUEL.breath.chain)){ pl.chain = 0; return false; }   // out of breath: the string ends here

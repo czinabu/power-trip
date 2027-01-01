@@ -93,6 +93,10 @@ const CASES = {
     const into = (st, heavy, dir = 'left') => { T.step(60); e.breath = e.breathMax; e.winded = false; e.posture = 0; e.dodgeT = e.stunT = 0; e.wideUntil = 0; e.state = 'windup'; e.wu = 0.8; e.st = st; e.plan = { side: 'H', cut: 'overhead', c: GAME.duel.FOE_CUTS.overhead, heavy, hitK: 0.5, swingMul: 1, dmg: 1 };
       e.group.position.set(0, 0, 2); e.group.rotation.y = Math.PI; T.put(0, 0); player.swing = { t: 0.1, dur: 0.4, step: 0, weigh: 'light', dir, pat: { ang: 0, h: 'mid', line: 'R' } }; const res = GAME.duel.duelDefend(e, 'R', 'cut', false, null); player.swing = null; return { res, state: e.state }; };
     out.early = into(0.5, true); out.late = into(0.05, true); out.plain = into(0.5, false); out.bare = into(0.5, true, 'neutral');
+    // its heavy only blocked: one light cut follows, and no more; parried or landed, none
+    const then = (res) => { e.breath = e.breathMax; e.state = 'strike'; e.cutRes = res; e.plan = { side: 'H', cut: 'overhead', c: GAME.duel.FOE_CUTS.overhead, heavy: true, chain: 0, n: 0, hitK: 0.5, swingMul: 1, dmg: 1.6 };
+      const first = GAME.duel.chainNext(e), light = !e.plan.heavy && !e.plan.fin; e.cutRes = 'blocked'; return [first, light, GAME.duel.chainNext(e)].join(); };
+    out.follow = [then('blocked'), then('hit')]; T.need(out.follow[0] === 'true,true,false' && out.follow[1].startsWith('false'), 'one light cut after a heavy you blocked: ' + out.follow);
     T.need(out.early.state === 'recover' && [out.late, out.plain, out.bare].every(o => o.state === 'windup'), 'only an aimed cut in good time breaks off only a heavy: ' + JSON.stringify(out)); return out;
   },
 };

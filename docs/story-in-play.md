@@ -636,3 +636,20 @@ One short place by the answer to the chair, with EPILOGUE for a number (`epilogu
 Then the last page (`LAST_PAGE`), in place of "To be continued", which only `wall: away` still has. Must stay true: neither ending is called the good one, the voice isn't named, and One's name isn't said.
 
 Test: `npm run smoke:last-lamp`.
+
+### The switch: The Open Door, as Six (`wall: away`, chapter 12)
+
+Whoever walked away in chapter 11 plays the Jedi's own missions from here, as Six. Each has its own entry in `data/campaign-six.js` (`when: { wall: 'away' }`) and its own mission made from the Jedi's; `G.storyHero` stays `six`, so nothing marked for the Jedi's story fires by itself. The Knight (your own Jedi's look) fights beside you.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The road | up to the dyke before it is light. A lit blade is shot at and the way is lost; put it out and walk | `ROAD`, `game/door-six.js` |
+| General Kast | a blade at your throat, and one question | `data/door-six.js` |
+| The morning | the dyke, the tone, the charge and the walker, as the Jedi plays them (`game/open-door.js`), in other words | `doorSix()` |
+| The fire | what is left of the night after it, and the trade | `FIRE`, `game/side-trade.js` |
+
+**The trade** (`crossOver`): each of Six's own powers in hand becomes its partner from `data/force-sides.js` on the same key, at the same mastery. What both sides have stays. A power never chosen is not handed out. `G.story.side` is `light` from then on, in the save, and it goes one way for that story; home and the other modes keep what Six has always had (`crossedOver`). Skipping the fire makes the trade too. A co-op guest keeps their own.
+
+Must stay true: Kast has gone to Kesh by the morning; nobody calls the Knight he or she; Six says where the nine are, and that Six left them there; nobody here forgives anybody.
+
+Test: `npm run smoke:door-six`, which also checks that the Jedi's own Open Door is as it was.

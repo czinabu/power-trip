@@ -721,3 +721,11 @@ The Jedi's chapter in the Citadel, with two parts of its own (`data/chains-six.j
 Must stay true: it has been nineteen nights since Six walked away; Vael got as far as the yard; nobody forgives anybody.
 
 Test: `npm run smoke:chains-six`.
+
+### The switch: Throne of Exegol, as Six (`wall: away`, chapter 16)
+
+The last of Vexis's guard, a word with Vael and the Knight at the foot of the steps (`FOOT`, `data/throne-six.js`), and then the whole of the Vexis fight. What becomes of him is asked over him on his knees, as choice `vexis` (`fateChoice`, `game/campaign.js`): `vael` takes him back to the cell, `ended` ends him.
+
+Must stay true: Vexis came for Six and stood outside for twenty-seven nights first; what he says about Vael is right, and Vael says so; what is under the throne is not spoken of here.
+
+Test: `npm run smoke:throne-six`.

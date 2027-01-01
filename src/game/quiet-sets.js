@@ -164,6 +164,21 @@ export const SETS = {
     };
   },
 
+  /* ---------- the same lightsaber, and only the man who shot its owner to hand it to ---------- */
+  asked(C){
+    const hilt = hiltMesh(C, 0.5, 1.05, 0.1), down = () => [0.1, 0.4, 0.5], you = () => [C.you.x, 0, C.you.z];   // (one of the trooper models bends its whole back to look up at a face: at the ground under it, its head is level)
+    C.light(0xc8dcff, 5, 9, 0, 2.9, 1.8); C.them.eyes = you; C.you.eyes = null;
+    return {
+      act(what){
+        if (what === 'still') C.you.eyes = down;
+        if (what === 'offer'){ hilt.visible = true; C.move(hilt, [0.1, 1.4, 0.16], 0.9); C.you.hand(1, on(hilt, 0.08, -0.02, -0.02)); C.you.eyes = null; }
+        if (what === 'back'){ C.move(hilt, [0.55, 1.06, 0.12], 0.8, { then(){ hilt.visible = false; C.you.hand(1, null); } }); }
+        if (what === 'rest') C.them.eyes = () => [-2.5, 1.5, 3];
+      },
+      step(){},
+    };
+  },
+
   /* ---------- hers, before the last stair ---------- */
   // (she hums his three notes, off the cradle: data/warship.js. The ship they came off hangs over them with its lights out)
   hers(C){

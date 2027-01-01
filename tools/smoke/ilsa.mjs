@@ -204,6 +204,12 @@ const install = () => {
         G.mode = 'menu'; step(3); need(!D().st && !shared.endCam && !shared.handsFull && !G.calm && !q('#homeplace') && !mate(ILSA), 'left, and something of it is still going on'); G.mode = 'play'; heard.length = 0;
       }
     },
+    // ...with Sera and Tarn dead too: nobody has the class. Pell shouts the count, and you are who they stop for
+    dawnalone(){
+      end('struck', 'ended', { sera: 'struck', tarn: 'struck' }); const C = D().C, A = D().A, S = GAME.dawn.data.scenes.struck; need(!C.teacher, 'somebody teaches them'); const names = C.folk.map(x => x.who); need(names.includes('PELL') && !names.includes('SERA QUILL') && !names.includes('TARN ODO'), 'who is there: ' + names);
+      need(until(() => T.walk(A.x, A.z - 2.6, 6.4, 0.5), 60 * 30, tick()), 'no way to them'); said(/Nobody is saying stop/, 'nobody calls the count'); need(until(() => GAME.work().at === 'dawn', 60, tick()), 'nothing to do there'); f(); need(until(() => H().id === 'dawn', 60, tick()), 'and nothing comes of it');
+      need(through('dawn', 'the class') === 3, 'not three things to do'); lines(S.beats); need(until(() => q('#chapcard.open'), 60 * 10, tick()), 'the last card never came'); G.mode = 'menu'; step(3); need(!D().st && !G.calm && !q('#homeplace'), 'left, and something of it is still going on'); G.mode = 'play'; heard.length = 0;
+    },
     // …and past all of it, or with nobody doing anything
     dawnpast(){
       end('spared', 'ended'); step(30, tick()); hold(true); need(until(() => D().st === 3, 100, tick()), 'F held on the way, and you still have to walk'); hold(false); step(20, tick()); past('dawn', 'the class'); need(D().st === 4, 'past it, and it is at ' + D().st); need(until(() => q('#chapcard.open'), 60 * 10), 'no card'); G.mode = 'menu'; step(3); G.mode = 'play';
@@ -211,7 +217,7 @@ const install = () => {
     },
   };
   // the last chapter is won, and this is what the run remembers
-  const end = (ilsa, vexis) => { hold(false); G.mode = 'play'; chapter('exegol', 0, { ilsa, vexis, ledger: 'saved' }); for (const e of [...enemies]) e.dead = true; G.spawnQueue.length = 0; shared.levelPhase = 'bossfight'; GAME.campaignWon(() => {}); need(until(() => D().st > 0, 60 * 6, tick()), 'it never began'); need(until(() => D().st === 2, 60 * 12, tick()), 'the morning never came'); };
+  const end = (ilsa, vexis, more = {}) => { hold(false); G.mode = 'play'; chapter('exegol', 0, { ilsa, vexis, ledger: 'saved', ...more }); for (const e of [...enemies]) e.dead = true; G.spawnQueue.length = 0; shared.levelPhase = 'bossfight'; GAME.campaignWon(() => {}); need(until(() => D().st > 0, 60 * 6, tick()), 'it never began'); need(until(() => D().st === 2, 60 * 12, tick()), 'the morning never came'); };
   const away = (r) => { hold(false); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(20); return r; };
   window.play = async (k) => {
     heard.length = 0; T.notes.length = 0;

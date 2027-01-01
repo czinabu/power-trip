@@ -233,17 +233,19 @@ knee, the hero's own finishing move stops at their neck, they let go of their we
 death keeps its killing blow.
 
 Where the story has a choice with `inFight: true` after that chapter, it is asked there, with the blade still at the neck. The Jedi's
-`tarn` is the first: `spared` (the default, and what every older save has) or `struck`. A recruit you can kill must be dead
-everywhere afterwards:
+`tarn` and `sera` are answered `spared` (the default, and what every older save has) or `struck`. A recruit you can kill must be dead
+everywhere afterwards, together with any of the others:
 
 - **Words**: `{ by: 'tarn', struck: …, else: … }` on every later line they say or that speaks of them as alive. Somebody else says what
   the player still needs to hear (Vael while he is free, then Sera or Kast).
 - **Home** (`data/home-folk.js`): `if: { tarn: 'struck' }` stages. Their place stays, `gone: true`, and the others answer for it.
 - **Their lesson** (`data/teachings.js`): `heir` names who teaches it instead, so that no power is lost.
 - **Quiet scenes**: a `by` can sit inside another `by`, for a scene that turns on two answers.
+- **Whoever fights beside you, and later choices about them**: `unless: { sera: 'struck' }` on a chapter's guest or on a choice
+  (`stands` in `game/choices.js`). The scene that would have asked goes on with the choice's `default`.
 
-`PARTS=words npm run smoke:held` goes through every way the story can run and fails if the dead speak. It needs no browser. Sera Quill and
-General Kast are still only ever let live: theirs is the next step.
+`PARTS=words npm run smoke:held` goes through every way the story can run and fails if the dead speak. It needs no browser.
+General Kast is still only ever let live: hers is the next step.
 
 ![The blade held at Tarn's neck, and after he has yielded](screenshots/held-strike.jpg)
 

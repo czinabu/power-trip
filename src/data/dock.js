@@ -80,11 +80,11 @@ export const CROSS = {
     up ? { shot: 'her', ...say(ILSA, 'He isn\'t. He never has to.', { gap: 1.2 }) } : { shot: 'you', ...say(HERO, 'I don\'t think he is.', { gap: 1.2 }) },
     { shot: 'two', act: 'ask', wait: 'answer', for: 0.4 },
   ]; },
-  then: ({ ilsa, tarn }) => { const up = ilsa !== 'struck'; return {
+  then: ({ ilsa, tarn, sera }) => { const up = ilsa !== 'struck'; return {
     went: [
       { shot: 'you', ...say(HERO, 'I let go of that door once. I\'m not doing it again.', { gap: 0.8 }) },
       { shot: 'two', ...say(KAST, 'You would be going alone, Knight. I can\'t send anybody after you.') },
-      { shot: 'you', ...say(HERO, tarn === 'struck' ? 'I know. Tell Sera that there was nothing she could have said.' : 'I know. Tell Tarn that I\'m sorry. Tell Sera that there was nothing she could have said.', { gap: 0.8 }) },
+      { shot: 'you', ...say(HERO, ['I know.', tarn !== 'struck' && 'Tell Tarn that I\'m sorry.', sera !== 'struck' && 'Tell Sera that there was nothing she could have said.', tarn === 'struck' && sera === 'struck' && 'Nobody else has to.'].filter(Boolean).join(' '), { gap: 0.8 }) },
       ...(up ? [{ shot: 'her', ...say(ILSA, 'There\'s somebody called Harl, in the bed by the window. Say that I\'m late.', { gap: 1.4 }) }] : [{ shot: 'low', for: 1.8 }]),
       { shot: 'go', act: 'go', for: 2.2 },
       { shot: 'go', ...say(VEXIS, 'Good. Are you cold? There is a coat behind her seat.', { gap: 1.8 }) },

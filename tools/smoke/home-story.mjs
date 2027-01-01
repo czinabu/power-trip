@@ -35,6 +35,8 @@ const VISITS = {
     // (Tarn killed at his own trial)
     ['trial-first', { tarn: 'struck' }], ['trial-first', { tarn: 'struck', ledger: 'burned' }], ['trial-acrobat', { tarn: 'struck' }], ['trial-knight', { tarn: 'struck' }], ['mustafar', { tarn: 'struck' }],
     ['exegol', { tarn: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { tarn: 'struck', ledger: 'burned', ilsa: 'struck', vexis: 'ended' }],
+    // (Sera killed at hers; and both)
+    ['trial-acrobat', { sera: 'struck' }], ['trial-acrobat', { sera: 'struck', ledger: 'burned' }], ['trial-knight', { sera: 'struck' }], ['trial-knight', { sera: 'struck', tarn: 'struck' }], ['mustafar', { sera: 'struck' }], ['exegol', { sera: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }],
     // (and for a Knight who went to Vexis: data/knight-road.js)
     ['+knight-nights', { ilsa: 'spared', cross: 'went' }], ['+knight-chair', { ilsa: 'spared', cross: 'went', chair: 'sat' }], ['+knight-hall', { ilsa: 'struck', cross: 'went', chair: 'sat' }], ['+knight-steps', { ilsa: 'spared', cross: 'went', chair: 'broke' }]],
   mando: [['-', {}], ['finding', {}], ['refuge', {}], ['trial-first', {}], ['trial-acrobat', {}], ['trial-knight', {}], ['mustafar', { ossik: 'trusted', smiths: 'buried' }], ['mustafar', { ossik: 'marked', smiths: 'freed' }],

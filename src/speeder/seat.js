@@ -75,13 +75,13 @@ export function seatLegs(root, legs, bike, a, b){
 }
 /* the left hand on its grip, w of the way there. Nothing when it's out of his reach */
 export function gripHand(p, bike, w){
-  if (!(w > 0.01)) return;
+  p._gripL = 0; if (!(w > 0.01)) return;
   const R = p.rig, G = bike.grip, A = R.armL;
   bike.g.updateWorldMatrix(true, false); R.chest.updateWorldMatrix(true, false);
   let best = null, bd = 9;
   for (const s of [1, -1]){ _p.set(G[0] * s, G[1] + 0.02, G[2] - 0.02).applyMatrix4(bike.g.matrixWorld); R.chest.worldToLocal(_p); const d = _p.distanceTo(A.sh.position); if (d < bd){ bd = d; best = _to.copy(_p); } }
   const far = DIM.upper + DIM.fore; w *= clamp((far + 0.16 - bd) / 0.16, 0, 1) * clamp((best.z + 0.05) / 0.2, 0, 1);
-  if (!(w > 0.01)) return;
+  if (!(w > 0.01)) return; p._gripL = w;
   _s0.copy(A.sh.quaternion); _e0.copy(A.el.quaternion); _w0.copy(A.wr.quaternion);
   solveArm(A, best, _pole.set(-0.8, -0.8, -0.2));
   _q.copy(A.sh.quaternion); _q2.copy(A.el.quaternion);

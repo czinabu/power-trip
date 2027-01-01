@@ -20,7 +20,7 @@ import { solveArm } from '../player/anim/ik.js';
 import { guardPose, applySaberPose, releaseSaberPose, saberPose } from '../player/anim/saber.js';
 import { stepCloth, settleCloth } from '../player/model/cloth.js';
 import { blink, holdHands } from '../player/model/life.js';
-import { lookOf } from '../player/mesh.js';
+import { lookOf, heroLook } from '../player/mesh.js';
 import { CAST } from '../data/cast.js';
 import { STANCES } from '../data/stances.js';
 import { offSaberOf } from '../data/saber-parts.js';
@@ -268,7 +268,7 @@ export function openStage(picks, { master = false, free = false, place = 'dojo' 
   setPlace(place);
   Object.assign(C, { open: true, t: 0, shot: 'wide', focus: null, raise: 0, join: 0, take: 0, lit: 0, holding: false, gaze: 0, flash: 0, swap: {}, want: { raise: 0, join: 0, take: 0, lit: 0 }, free, glow: false, turn: 0, spin: 0, orbit: 0, hover: null, ease: 0, arms: [] });
   if (free) Object.assign(C, { shot: 'close', raise: 0.35 }), C.want.raise = 1;
-  C.fig = figure(lookOf(picks));
+  C.fig = figure(heroLook(picks));
   C.fig.saberHand.traverse(o => o.layers.set(1));   // (the hand closes on it, and the one that was just built is what is seen there)
   if (master){ C.vael = figure(mergeLook(lookOf({}), CAST['MASTER VAEL'].look)); stand(C.vael); set.updateMatrixWorld(true); settleCloth(C.vael); }
   setStageSaber(picks);

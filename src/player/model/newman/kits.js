@@ -39,5 +39,5 @@ export function anew(kit, news){
 export const both = (a, b) => a && b ? a.map((v, i) => v & b[i]) : a || b;
 /* one thing beneath another: what is different for the two of them (tools/newman) */
 export const with_ = (kit, more) => ({ ...kit, at: { ...kit.at, ...more.at }, blank: { ...kit.blank, ...more.blank }, nums: { C: { ...kit.nums.C, ...more.nums?.C }, L: { ...kit.nums.L, ...more.nums?.L } } });
-/* a robe or a hood over his clothes (b: what BENEATH says for the two of them), and over plates (what PLATES or STRAPPED say) */
+/* a robe or a hood over his clothes (b: what `beneath` says for the two of them: clothes.js closet), and over plates (what `plates` or `strapped` say) */
 export const laidOver = (robe, b, plates) => with_(plates ? anew(robe, plates.over) : robe, { at: b.over.at, nums: { L: b.over.nums } });

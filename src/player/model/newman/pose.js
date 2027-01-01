@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { DIM } from '../rig.js';
 import { saberFistAt } from '../weapons.js';
+import { BELT } from './hilt.js';
 
 export const HANDS = {
   flex: 62, thumb: 28, little: 42,      // how far a wrist bends: to the palm or back, to the thumb, to the little finger (degrees)
@@ -23,6 +24,7 @@ export const HANDS = {
   thigh: { from: [0.3, 1], front: [0.05, -0.005], thick: [0.15, 0.1], over: 0.034, wrist: 0.06 },      // his thigh is thicker than the hero's: from here to there along it (0 hip, 1 knee) its middle lies so far to the front, and it is so thick; and with the skirt between, a hand on it is so much further out, and a wrist
   rest: [0.03, 0.12],                   // a free hand that would be this deep in it lies on it instead, palm down: not at all, wholly
   clear: 0.03,                          // (seconds) how soon he is out of his thigh the way it goes now: in a tuck the nearest way out changes sides in one frame
+  hilt: [0.03, 0.06, 0.16],             // her free hand goes by a hilt on her belt with so much room, and how far before or behind it counts as beside it: wholly, not at all
   past: [1.5, 4],                       // a hand going by the hilt this fast (along it and away from it, per second) doesn't take it: may, never
 };
 const D = Math.PI / 180, V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), vec = a => new THREE.Vector3(a[0], a[1], a[2]), quat = a => new THREE.Quaternion(a[1], a[2], a[3], a[0]);
@@ -41,7 +43,7 @@ function share(q, k, out){
 function twist(q, ax, out){ const d = q.x * ax.x + q.y * ax.y + q.z * ax.z; out.set(d * ax.x, d * ax.y, d * ax.z, q.w); return out.lengthSq() < 1e-12 ? out.identity() : out.normalize(); }
 const soft = (x, most) => { const a = Math.abs(x); return a < most * 0.6 ? x : Math.sign(x) * most * (0.6 + 0.4 * Math.tanh((a - most * 0.6) / (most * 0.4))); };
 
-export function makePose(rig, bones, R, target, thick = 1){
+export function makePose(rig, bones, R, target, thick = 1, size = 1){
   const at = Object.fromEntries(rig.joints.map((j, i) => [j.n, i])), up = rig.joints.map(j => j.p), T = bones.map(b => b.position.clone()), W = rig.joints.map(Q), X = rig.joints.map(V);
   const helps = rig.helpers.map(h => ({ ...h, base: rig.joints[h.of].n.split('.')[0], side: rig.joints[h.of].n.split('.')[1] })), own = rig.joints.map((j, i) => i).filter(i => !rig.helpers.some(h => h.n === i));
   const mid = T[at['thigh.L']].clone().add(T[at['thigh.R']]).multiplyScalar(0.5), J = n => at[n];
@@ -52,15 +54,15 @@ export function makePose(rig, bones, R, target, thick = 1){
     const palm = { a: vec(P.along), c: vec(P.across), p: vec(P.out), fist: vec(P.fist) }, fa = ax('forearm'), e1 = palm.p.clone().addScaledVector(fa, -palm.p.dot(fa)).normalize(), e2 = new THREE.Vector3().crossVectors(fa, e1); if (e2.dot(palm.c) < 0) e2.negate();
     const toe = T[i.toes], flat = Math.hypot(toe.x, toe.z), f = saberFistAt(-m);
     return { s, m, i, palm, mid: palm.fist.clone().addScaledVector(palm.p, -0.045), fa, e1, e2, x1: new THREE.Vector3().crossVectors(e1, palm.a).normalize(), x2: new THREE.Vector3().crossVectors(e2, palm.a).normalize(), arm: R['arm' + s], leg: R['leg' + s],
-      hang: Object.fromEntries(['upperarm', 'forearm', 'hand', 'thigh', 'shin', 'foot'].map(n => [n, quat(rig.hang[n + '.' + s])])), rest: new THREE.Vector3(DIM.shX * m, DIM.shY, 0), collar: T[i.upperarm].clone().normalize(),
+      hang: Object.fromEntries(['upperarm', 'forearm', 'hand', 'thigh', 'shin', 'foot'].map(n => [n, quat(rig.hang[n + '.' + s])])), rest: new THREE.Vector3(DIM.shX * m, DIM.shY, 0).multiplyScalar(size), collar: T[i.upperarm].clone().normalize(),
       longer: flat - 0.115, toeAx: new THREE.Vector3(toe.z, 0, -toe.x).normalize(), toeWay: new THREE.Vector3(toe.x, 0, toe.z).normalize(), fist: new THREE.Vector3(-f[0], f[1], f[2]),      // (saberFistAt is in the mirrored hero's wrist)
       sh: { q: Q(), p: V() }, el: { q: Q(), p: V() }, wr: { q: Q(), p: V() }, hip: { q: Q(), p: V() }, knee: { q: Q(), p: V() }, ank: { q: Q(), p: V() }, l1: T[i.forearm].length(), l2: T[i.hand].length(), long: 1, short: 0, after: V(), pull: V(), grip: { p: V(), d: V() }, kept: { p: V(), d: V() }, k: 0, want: 0, touch: 0, free: Q(), was: Q(), now: Q(),
       finger: FINGERS.map(n => J(n + '.' + s)), hold: Object.fromEntries(Object.entries(rig.hold).map(([k, h]) => [k, FINGERS.map(n => quat(h[n + '.' + s]))])) };
   });
   // (he was modelled with his chin up a little: he looks where the hero looks)
-  const level = Q(), m = rig.face.laid; new THREE.Matrix4().set(m[0], m[1], m[2], 0, m[4], m[5], m[6], 0, m[8], m[9], m[10], 0, 0, 0, 0, 1).decompose(V(), level, V()); level.invert();
+  const level = Q(), m = rig.face.laid; if (m) new THREE.Matrix4().set(m[0], m[1], m[2], 0, m[4], m[5], m[6], 0, m[8], m[9], m[10], 0, 0, 0, 0, 1).decompose(V(), level, V()); level.invert();
   const [Lt, Rt] = sides, G = { hips: { q: Q(), p: V() }, waist: { q: Q(), p: V() }, torso: { q: Q(), p: V() }, chest: { q: Q(), p: V() }, head: { q: Q(), p: V() } };
-  const START = { q: Q(), p: V() }, down = (o, from, to) => { to.q.multiplyQuaternions(from.q, o.quaternion); to.p.copy(o.position).applyQuaternion(from.q).add(from.p); };
+  const START = { q: Q(), p: V(), k: 1 }, down = (o, from, to) => { to.q.multiplyQuaternions(from.q, o.quaternion); to.p.copy(o.position).multiplyScalar(from.k).applyQuaternion(from.q).add(from.p); to.k = from.k * o.scale.y; };      // (k: how big the hero is there: newwoman/frame.js)
   const straight = o => { const { q, p } = o; q.set(q.x, -q.y, -q.z, q.w); p.x = -p.x; };       // (out of the mirror)
   const all = [...Object.values(G), ...sides.flatMap(S => [S.sh, S.el, S.wr, S.hip, S.knee, S.ank])];
 
@@ -121,12 +123,18 @@ export function makePose(rig, bones, R, target, thick = 1){
     m.addScaledVector(d, -(K.from[0] + (K.from[1] - K.from[0]) * k)).addScaledVector(front, -(K.front[0] + (K.front[1] - K.front[0]) * k)); const far = (K.thick[0] + (K.thick[1] - K.thick[0]) * k) * thick + over, deep = far - m.length(); if (deep <= 0) return 0;
     _out.copy(m).addScaledVector(front, 0.08 * ease(deep, 0, 0.06)).normalize().multiplyScalar(far - m.dot(_out)); return deep;
   }
+  /* how far out a hand at p has to go past a hilt that hangs on her belt there. (Hers alone: his shoulders are wide enough for his arms to hang clear of it) */
+  function pastHilt(S, p){
+    const B = state.hilts && state.hilts.find(b => b.s === S.s); if (!B || !(B.on > 0)) return 0; const [cx, cy, cz] = BELT.clip, q = _u.copy(p).sub(X[hips]).applyQuaternion(_r.copy(W[hips]).invert()), out = q.x * S.m, down = cy - q.y;
+    return Math.max(0, cx + Math.max(down, 0) * Math.tan(BELT.leans + B.lean) + BELT.thick[1] + HANDS.hilt[0] - out) * B.on * ease(out, 0.12, 0.24) * ease(down, -0.06, 0.06) * (1 - ease(down, BELT.long, BELT.long + 0.1)) * (1 - ease(Math.abs(q.z - cz - down * BELT.ahead), ...HANDS.hilt.slice(1)));
+  }
   function off(S){
     const hand = W[S.i.hand], K = HANDS.thigh, at = _spot2.copy(X[S.i.hand]), mid = () => _p.copy(S.mid).applyQuaternion(hand).add(at);
     for (const O of S === Lt ? [Lt, Rt] : [Rt, Lt]){
       const deep = deepIn(O, mid(), K.over), k = ease(deep, ...HANDS.rest); if (k > 0) hand.premultiply(share(between(_v.copy(S.palm.p).applyQuaternion(hand), _out.normalize().negate(), _q), k, _t));
       if (deepIn(O, at, K.wrist)){ at.add(_out); } if (deepIn(O, mid(), K.over)){ at.add(_out); }
     }
+    if (size !== 1){ const far = pastHilt(S, mid()); if (far > 0) at.add(_v.set(far * S.m, 0, 0).applyQuaternion(W[hips])); }
     S.goal.copy(at).sub(X[S.i.hand]).applyQuaternion(_r.copy(W[chest]).invert()); S.push.lerpVectors(S.pushWas, S.goal, easedOff); if (S.push.distanceToSquared(S.goal) > 1e-6) still = false;
     if (S.push.lengthSq() < 1e-6) return false;
     at.copy(S.push).applyQuaternion(W[chest]).add(X[S.i.hand]); bring(S, at, null, 1); return true;
@@ -187,11 +195,12 @@ export function makePose(rig, bones, R, target, thick = 1){
   /* lays the hero's pose on him; says whether anything has moved since the last time. by: whose saber and hands it goes by (an ally's are your own record's while he is posed: player/stand-in.js) */
   function solve(by = target){
     down(R.hips, START, G.hips); down(R.waist, G.hips, G.waist); down(R.torso, G.waist, G.torso); down(R.chest, G.torso, G.chest); down(R.head, G.chest, G.head);
-    for (const S of sides){ down(S.arm.sh, G.chest, S.sh); down(S.arm.el, S.sh, S.el); down(S.arm.wr, S.el, S.wr); down(S.leg.hip, G.hips, S.hip); down(S.leg.knee, S.hip, S.knee); down(S.leg.ank, S.knee, S.ank); _hero[S.s].q.copy(S.wr.q); _hero[S.s].p.copy(S.wr.p); }
+    for (const S of sides){ down(S.arm.sh, G.chest, S.sh); down(S.arm.el, S.sh, S.el); down(S.arm.wr, S.el, S.wr); down(S.leg.hip, G.hips, S.hip); down(S.leg.knee, S.hip, S.knee); down(S.leg.ank, S.knee, S.ank); _hero[S.s].q.copy(S.wr.q); _hero[S.s].p.copy(S.wr.p); _hero[S.s].k = S.wr.k; }
     let sum = 0, n = 1; for (const o of all){ sum += o.q.x * n + o.q.y * (n + 1) + o.q.z * (n + 2) + o.p.y * (n + 3) + o.p.x * (n + 4); n += 5; }
     const O = by.offSaber, inR = held_(by.saberHand, by.saberBladeRoot, Rt), inL = held_(O && O.node, O && O.root, Lt);
     for (const S of sides){ const h = S.arm.wr.userData.hands, b = S.body = h && h.find(q => q.body); if (b) sum += b.curl * n; n++; if (S === Rt ? inR : inL) sum += S.grip.d.x * n + S.grip.d.y * (n + 1) + S.grip.p.y * (n + 2) + 7; n += 3; }
     const player = by.vis && by._touch !== undefined ? by : null; Rt.touch = player ? ease(player._touch || 0, 0, 1) : 0; Lt.touch = player ? ease(player._touchL || 0, 0, 1) : 0;
+    if (size !== 1 && player && player.ride) Lt.touch = Math.max(Lt.touch, player._gripL || 0);      // (a speeder's handle: her shoulders hang lower behind the hero's than his do, so her hand would stop over it)
     sum += Rt.touch * 13 + Lt.touch * 17; const dt = passed; if (sum === last && !fresh && (calm || dt === 0)) return false; if (sum !== last && ++calls > 12) fresh = true; last = sum; passed = 0;
     for (const o of all) straight(o);
 

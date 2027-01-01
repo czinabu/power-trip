@@ -38,7 +38,7 @@ launching from there is the helm's ordinary launch. The quick jump at the helm (
 
 ## A fight
 
-![The last wave, over Jedha](flight/dogfight.jpg)
+![A fight over Jedha](flight/dogfight.jpg)
 
 `DOGFIGHT` at the helm starts her in space (no take-off) with an Imperial patrol on its way: three waves (`PATROL`), the last
 with a leader. `beginFight`, `stepFight` and `dropFight` are all `flight.js` knows of it, inside its own `fly` phase. The fight
@@ -70,9 +70,13 @@ change should leave all three heroes at about a minute, and a slower hand (`LAG=
   one there is no take-off). `GAME.flight.clear()` in the console, while she stands there, says how near she passes to
   anything for each way out: pick the clearest.
 - In co-op only the host flies. The guests stay in the cabin, and hear where the ship is through `shareNav`.
+- Nothing you read lies over your own ship. The display keeps to the sides and the top of the crosshair, the keys to the corner, and
+  the camera never lets the crosshair dip into her (`VIEW.dip`). Anything that follows a place out there (an enemy's mark, the
+  course) asks `overShip()` and turns into an arrow while she is in front of it. `smoke:flight-clear` measures it.
 - Reduced motion takes out the shake and most of the stretch, and halves the flash.
 
 ## Tests
 
-`npm run smoke:flight` (`HEROES=`, `SHOTS=dir`), `npm run smoke:dogfight` (`HEROES=`) and `npm run smoke:coop-flight`. They run the clock by hand with
+`npm run smoke:flight` (`HEROES=`, `SHOTS=dir`), `npm run smoke:dogfight` (`HEROES=`),
+`npm run smoke:flight-clear` (`HEROES=`, `SIZES=`) and `npm run smoke:coop-flight`. They run the clock by hand with
 `GAME.flight.run(seconds, picture)`.

@@ -60,6 +60,9 @@ export const CUT_SPOTS = {
   // CROSSED OUT, chapter 15 (data/middle-road.js): the road behind the Citadel. `wrecks`: where on it each lies · `wreck`: half its width and length ·
   // `lip`: how far out the ditches begin, `top`: how high they stand in them, `ditch`: from where to where, `men` in each · `meet`: where you are stopped
   middle: { start: [1.6, -47, 0], wrecks: [-44, -28, -12, 4, 20], wreck: [2.9, 2.7], lip: 15.5, top: 0.25, ditch: [-40, 46], men: 30, meet: 40, meetAt: [0, 40], ramp: [0, 51] },
+  // CROSSED OUT, chapter 16 (data/empty-chair.js): the Citadel's floor in the morning. `foot`: where the steps to the chair begin · `chains`: what
+  // Vael was held by · `floor`: where whatever happened last happened
+  chair: { start: [0, 25, Math.PI], foot: -24.2, seat: [0, -31.1], top: 1.2, chains: [-4.4, -21], floor: [3.6, -8.4], chalk: [-1.55, -30.2] },
   // CROSSED OUT, chapter 5 (data/wardens-clerk.js): a corner of the pens on Tessaril. A row of cells, a yard over a drain, and an office.
   // `row`: half its width · `cells`: how far down it each barred door is, both sides · `doors`: the five you look in at, [side, z]
   clerk: { start: [0, 33.6, Math.PI], row: 6, cells: [32, 27.5, 23, 18.5, 14], doors: [[1, 32], [-1, 27.5], [1, 23], [-1, 18.5], [-1, 14]], shoes: 7, sera: [1, 14],
@@ -175,6 +178,12 @@ RECUTS['middle-road'] = { arena: 128, perches: false, cover: false, look: {
   grade: { sat: 0.82, contrast: 1.07, shadow: 0xd8e0fa, high: 0xfff2e2 }, beats: { fog: 0x2a364a, fill: 0.95, tint: 0x8fa0e0 },
   backdrop: [ { kind: 'pyramid', az: -Math.PI / 2, r: 1.5, scale: 1.0, size: 1500, color: 0x343c54, color2: 0x404a62, glow: 0xa8f0f0 }, { kind: 'buttes', count: 12, r: [2.0, 2.8], h: [30, 70], w: [12, 20], slim: [0.85, 1], spur: 0.4, colors: [0x4a586c, 0x3c4a5e], seed: 23, skip: [[-Math.PI / 2, 0.5]] } ] },
   ground: { streets: [path([[0, -56], [0, 46]], 64, 5)] } };
+// (the Citadel in the first morning there has been without the storm over it. Chapter 16: data/empty-chair.js)
+RECUTS['empty-chair'] = { arena: 64, perches: false, cover: false, look: {
+  sky: { painted: true, top: 0x2c3c58, mid: 0x5a6c88, horizon: 0xc8b8a4, below: 0x4a5266, bands: 16, streaks: { color: 0x8a96aa, count: 22 } },
+  fog: 0x5c677c, fogStart: 0.35, fogEnd: 2.3, haze: { len: 90, max: 0.6 }, warfront: undefined, storm: undefined,
+  light: { sun: 0xffe2bc, sunI: 1.9, dir: [16, 20, 34], hemiSky: 0x9cacc8, hemiGround: 0x5a5662, fill: 1.1, rim: 0xc8d4f4, rimI: 0.7 },
+  grade: { sat: 0.9, contrast: 1.06, shadow: 0xd6def8, high: 0xfff0dc }, beats: { fog: 0x343e52, fill: 0.95, tint: 0x9fa8dc } } };
 // (the next day, near dark: a low red sun through the trees, and the mist coming up out of the valley. Chapter 8: data/keeper.js)
 RECUTS.keeper = { ...RECUTS['quiet-house'], look: { ...RECUTS['quiet-house'].look, pal: { moss: 0x545a44 },
   sky: { painted: true, top: 0x3e4c74, mid: 0x9a7c8c, horizon: 0xf0a878, below: 0x7c7480, bands: 16, sun: { el: 0.1, color: 0xffc890, halo: 0xe88a5c, size: 26 }, streaks: { color: 0xe8b098, count: 16 } },

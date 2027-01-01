@@ -32,12 +32,12 @@ jobs:
           - { name: heroes, suites: 'smoke smoke:factions smoke:teachings smoke:allies smoke:blade-meets smoke:thane smoke:thirtieth-night' }
           - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow smoke:coop-warship smoke:vexis smoke:tessaril smoke:keeper' }
           - { name: final bosses, suites: 'smoke:lastblow smoke:coop-vexis smoke:after-you smoke:battalion-grows smoke:kesh smoke:duel-step smoke:tessaril-count smoke:padawan-way' }
-          - { name: the valley, suites: 'smoke:valley smoke:finish-shot smoke:duel-footwork smoke:duel-skill smoke:duel-intent smoke:mopup smoke:quiet smoke:runin smoke:sandbox-duel smoke:jakku' }
+          - { name: the valley, suites: 'smoke:empty-chair smoke:valley smoke:finish-shot smoke:duel-footwork smoke:duel-skill smoke:duel-intent smoke:mopup smoke:quiet smoke:runin smoke:sandbox-duel smoke:jakku' }
           - { name: the Marshal, suites: 'smoke:foe-lines smoke:foe-strafe smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:tavi smoke:tavi-early smoke:seven smoke:sides-front smoke:home-news' }
           - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds smoke:true-cuts smoke:wood smoke:no-shockwaves smoke:kicks smoke:plans' }
           - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:assignments smoke:curios smoke:apprentice-look smoke:lamp smoke:vorran-ship smoke:remainder' }
           - { name: co-op story and saves, suites: 'smoke:coop-campaign smoke:coop-mission smoke:files smoke:one-save smoke:prizes smoke:returns smoke:battalion smoke:brothers smoke:kesh-turn smoke:jakku-light' }
-          - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four smoke:coop-teachings smoke:coop-commend smoke:coop-citadel-rise smoke:coop-sith smoke:kheldar' }
+          - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four smoke:coop-teachings smoke:coop-commend smoke:coop-citadel-rise smoke:coop-sith smoke:last-lamp smoke:kheldar' }
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:keepsakes smoke:warship smoke:jedi-path smoke:duel-aim smoke:mando-foes smoke:ash-road smoke:empires-count' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder smoke:orvane-pirates smoke:vell-ship smoke:war' }
           - { name: the story, suites: 'smoke:closes smoke:rook smoke:kheldar-con smoke:scene-space smoke:say smoke:citadel-rise smoke:shoto smoke:two-blades smoke:vaels-night' }

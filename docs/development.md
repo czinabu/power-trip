@@ -258,7 +258,12 @@ room code (`src/net/session.js`).
 ## Checks and releases
 
 - A pull request's checks stop when it is merged or closed: `main`'s own cover it from there.
-- `.github/workflows/check.yml` runs the smoke suites in groups, each on its own machine, so one failure doesn't hide
+- A pull request plays only the suites that have to do with what it changes, in about ten minutes; `main` plays the whole set after
+  every merge. `tools/smoke/pick.mjs` chooses: a few quick ones always, each suite the pull request adds or changes, and the likeliest
+  for its source files (what changed together in earlier merges, and names). There is no list to keep. Run it on your branch to see
+  what would be played, and put `[full checks]` in a pull request's title before pushing to play everything on it. How long suites
+  take is in `tools/smoke/minutes.json` (seconds, from `main`'s logs); one that is missing counts as four minutes.
+- On `main`, `.github/workflows/check.yml` runs the smoke suites in groups, each on its own machine, so one failure doesn't hide
   the others. Its last job, `check`, passes only when every group did. Add a new suite to the group it belongs with.
 - The groups run through `tools/smoke/run.mjs`. With no graphics card the drawing is most of a suite's time, so the play view
   is drawn for only a tenth of it (`tools/smoke/draw-less.mjs`); a stuck suite is stopped after 25 minutes, and the log ends

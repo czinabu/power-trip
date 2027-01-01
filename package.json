@@ -22,6 +22,7 @@
     "desktop:prepare": "node desktop/build.mjs prepare",
     "blender:capture": "node tools/blender/capture.mjs",
     "smoke": "node tools/smoke/smoke.mjs",
+    "smoke:quick": "SMOKE_QUICK=1 node tools/smoke/smoke.mjs",
     "smoke:coop": "node tools/smoke/coop.mjs",
     "smoke:trooper": "node tools/smoke/trooper.mjs",
     "smoke:trooper-moves": "node tools/smoke/trooper-moves.mjs",

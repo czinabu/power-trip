@@ -18,15 +18,64 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The suites run side by side in groups, each on its own machine: one that fails doesn't stop the others from running, and
-# the whole check takes as long as its slowest group. GitHub's slow machines need about twice the time of its fast ones: keep a
-# group under 15 minutes on a fast one (about 25 on a slow one), and give a new suite to the shortest group. `check` at the end passes only if every group did.
+# the whole check takes as long as its slowest group. That is main's: about ten hours of machine time, so a pull request plays only the
+# suites that have to do with what it changes (`few`, chosen by tools/smoke/pick.mjs) and has its answer in minutes.
+# `[full checks]` in a pull request's title plays the whole set on it, for a change that touches everything.
+# GitHub's slow machines need about twice the time of its fast ones: keep a group under 15 minutes on a fast one (about 25 on a slow one), and give a new suite to the shortest group. `check` at the end passes only if every group did.
 jobs:
+  pick:
+    if: github.event_name == 'pull_request' && github.event.action != 'closed' && !contains(github.event.pull_request.title, '[full checks]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # (which files changed together before: names only, so the old files themselves stay where they are)
+          filter: blob:none
+      - id: pick
+        run: node tools/smoke/pick.mjs
+        env:
+          BASE: origin/${{ github.base_ref }}
+
+  few:
+    needs: pick
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.pick.outputs.matrix) }}
+    name: ${{ matrix.name }}
+    steps: &play
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install chromium
+      # The machine already has every library Chromium needs: this adds fonts and small updates. Usually half a minute, but Ubuntu's
+      # server is sometimes so slow that it took 17 of a group's 40 (2026-12-29), so it gets three minutes and the tests go on without it.
+      - name: Fonts for the browser
+        run: sudo env "PATH=$PATH" timeout -k 10 180 npx playwright install-deps chromium || echo '::warning::The fonts did not download in time; the tests run without them.'
+      - name: ${{ matrix.suites }}
+        run: node tools/smoke/run.mjs ${{ matrix.suites }}   # (every suite of the group runs, even after one fails)
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screens-${{ strategy.job-index }}
+          path: smoke-*.png
+          if-no-files-found: ignore
+
   suites:
-    if: github.event.action != 'closed'
+    if: github.event_name != 'pull_request' || github.event.action != 'closed' && contains(github.event.pull_request.title, '[full checks]')
     runs-on: ubuntu-24.04   # Playwright 1.56 has no Chromium for ubuntu-latest (26.04)
     timeout-minutes: 60   # (one machine takes up to 1.5 times as long as the next: a group that needs 40 minutes on one can need 55 on another. Keep each under 40)
     strategy:
       fail-fast: false
+      max-parallel: 13   # (of about 20 machines: the rest are for pull requests, which would otherwise wait for a whole run of main's)
       matrix:
         include:
           - { name: heroes, suites: 'smoke smoke:factions smoke:teachings smoke:allies smoke:blade-meets smoke:thane smoke:thirtieth-night' }
@@ -49,27 +98,7 @@ jobs:
           - { name: the temple, suites: 'smoke:temple smoke:coop-temple smoke:coop-temple-walk smoke:hitches smoke:deaths smoke:salute smoke:foe-salute smoke:duel-light smoke:quiet-ship smoke:other-door' }
           - { name: portraits and photos, suites: 'smoke:portrait smoke:photo smoke:routes smoke:leap smoke:brutes smoke:armor-bite smoke:runner smoke:foe-mix smoke:vell smoke:tove smoke:black-ships' }
     name: ${{ matrix.name }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npx playwright install chromium
-      # The machine already has every library Chromium needs: this adds fonts and small updates. Usually half a minute, but Ubuntu's
-      # server is sometimes so slow that it took 17 of a group's 40 (2026-12-29), so it gets three minutes and the tests go on without it.
-      - name: Fonts for the browser
-        run: sudo env "PATH=$PATH" timeout -k 10 180 npx playwright install-deps chromium || echo '::warning::The fonts did not download in time; the tests run without them.'
-      - name: ${{ matrix.suites }}
-        run: node tools/smoke/run.mjs ${{ matrix.suites }}   # (every suite of the group runs, even after one fails)
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: smoke-screens-${{ strategy.job-index }}
-          path: smoke-*.png
-          if-no-files-found: ignore
+    steps: *play
 
   data:
     if: github.event.action != 'closed'
@@ -96,8 +125,8 @@ jobs:
         run: test ! -e src/data/roadmap.js || { echo '::error file=src/data/roadmap.js::src/data/roadmap.js is gone; add your entry as a new file in src/data/roadmap/ instead (see src/data/roadmap/README.md)'; exit 1; }
 
   check:
-    needs: [suites, data]
+    needs: [pick, few, suites, data]
     if: ${{ !cancelled() && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     steps:
-      - run: test "${{ needs.suites.result }}" = success && test "${{ needs.data.result }}" = success
+      - run: test "${{ needs.data.result }}" = success && test "${{ needs.suites.result }}${{ needs.few.result }}" = "${{ needs.pick.result == 'skipped' && 'successskipped' || 'skippedsuccess' }}"

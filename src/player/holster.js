@@ -21,12 +21,14 @@ import { cancelSwing } from './jedi/combat.js';
 import { switchWeapon, syncWeaponMesh } from './mando/weapons.js';
 import { SABER_LIGHT, FIST } from './model/weapons.js';
 import { glow } from '../engine/renderer.js';
+import { solidOn, vibroOn, unarmed } from '../game/wood.js';
 import * as THREE from 'three';
 
 /* Where each stowed weapon hangs: a rig socket (model/rig.js) and its position + rotation there. The hilts hang
    upside down at the left hip, clipped on by the pommel, the emitter down and tipped a touch forward and out; the blasters drop barrel-down into the thigh holsters; the rifle rides the pack. */
 const STOW = {
   saber:     { socket: 'belt', pos: [0, -0.15, 0.01],   rot: [Math.PI - 0.25, 0, 0.18] },
+  solid:     { socket: 'back', pos: [0.2, 0.46, -0.2],  rot: [0, 0, -0.5] },   // a wooden saber, or a vibrosword: always its full length, so across the back
   darksaber: { socket: 'belt', pos: [0, -0.15, 0.01],   rot: [Math.PI - 0.25, 0, 0.18] },
   pistolR:   { socket: 'hipR', pos: [0.02, -0.1, 0.02], rot: [Math.PI / 2, 0, 0] },
   pistolL:   { socket: 'hipL', pos: [-0.02, -0.1, 0.02], rot: [Math.PI / 2, 0, 0] },
@@ -61,7 +63,7 @@ export function holstered(){ return isMando() ? player.weapon === 'fists' : !!pl
 export function syncHolster(){
   if (!player.rig || !player.rig.sockets) return;
   const jediAway = !isGunner() && !!player.holstered, dark = !isGunner() && (jediAway || !!player.unlit);   // (unlit: the hilt in hand, the blade out)
-  place(player.saberHand, jediAway || (!isGunner() && player.stowed) ? 'saber' : null);   // (stowed: put out with 5 and clipped on)
+  place(player.saberHand, jediAway || (!isGunner() && player.stowed) ? (solidOn() ? 'solid' : 'saber') : null);   // (stowed: put out with 5 and clipped on)
   const B = player.blade;
   if (B){ B.blade.visible = B.glow.visible = !dark; B.light.intensity = dark ? 0 : SABER_LIGHT * glow.light; }   // dimmed to 0 rather than hidden: no shader recompiles
   const away = isMando() && player.weapon === 'fists', w = player.drawnWeapon;
@@ -268,7 +270,7 @@ export function hiltInHand(){
 const canDraw = () => !isTrooper() && (isGunner() ? isMando() && player.weapon === 'darksaber' && !shared.darkProj : !player.holstered && !shared.saberProj);
 // the hilt straight onto the belt, the blade out, no sound (the scene opens on it already there): false if there's no blade to put away
 export function stowForScene(){
-  if (!canDraw()) return false;
+  if (!canDraw() || solidOn()) return false;   // (a solid blade is in the hand from the start)
   if (player.atkT > 0) cancelSwing();
   player.unlit = true; player.stowed = true; player.reach = null; player.stowPend = false; player.salute = null;
   player.manualDraw = true;
@@ -287,7 +289,7 @@ export function sceneLight(){
 export function stepSceneLight(dt){ stepSalute(dt); stepReach(dt); }
 const sceneLighting = () => !!(player.reach && player.reach.scene || player.salute && player.salute.scene);
 // is there a blade to light in a duel's entrance at all (a gun in hand, or no blade to his name: none)
-export const canSceneLight = () => canDraw();
+export const canSceneLight = () => canDraw() && !solidOn();   // (wood and steel have nothing to light: game/wood.js)
 // the scene is over: lit, or on its way; or the hilt stays on the belt for you to draw (quiet: play is over, put it back in the hand)
 export function endSceneDraw(quiet){
   if (quiet){ player.manualDraw = false; clearUnlit(); return; }
@@ -372,7 +374,7 @@ export function toggleHolster(){
     }
     return;
   }
-  if (shared.noBlade){ if (G.gt - (player.lastWinded || -9) > 0.5){ player.lastWinded = G.gt; floater(playerPos(), 'NO BLADE', '#bfe8ff'); } return; }   // (it is on somebody's shelf: game/quiet-house.js)
+  if (shared.noBlade || unarmed()){ if (G.gt - (player.lastWinded || -9) > 0.5){ player.lastWinded = G.gt; floater(playerPos(), 'NO BLADE', '#bfe8ff'); } return; }   // (it is on somebody's shelf: game/quiet-house.js)
   if (shared.saberProj){   // the blade is still in flight: catch it first
     if (G.gt - (player.lastWinded || -9) > 0.5){ player.lastWinded = G.gt; floater(playerPos(), 'NO BLADE', '#bfe8ff'); }
     return;
@@ -384,10 +386,10 @@ export function toggleHolster(){
   player.deflectAnim = null; player.palmT = 0; player.palm = null; player.palmQueued = false; player.palmHold = null; player.pullStrikeT = 0;
   syncHolster();
   if (player.holstered){
-    showBanner('', 'SABER HOLSTERED · THE FORCE ALONE', 1.0);
+    showBanner('', (vibroOn() ? 'SWORD' : 'SABER') + ' HOLSTERED · THE FORCE ALONE', 1.0);
     if (!wasUnlit) S.retract(bladeKind()); sfx(900, 0.05, 'square', 0.03, 600);   // the blade sucks back into the hilt, the hilt clicks onto the belt
   } else {
-    showBanner('', 'SABER DRAWN', 0.8);
+    showBanner('', vibroOn() ? 'SWORD DRAWN' : 'SABER DRAWN', 0.8);
     extendBlade(1);   // snap-hiss: the blade runs up out of the emitter
     startFlourish(1);   // the hilt spun up off the belt
     S.ignite(bladeKind(), null, true);

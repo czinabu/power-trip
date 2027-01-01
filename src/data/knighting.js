@@ -10,6 +10,8 @@
 
 const VAEL = 'MASTER VAEL', ILSA = 'ILSA VENN', HERO = 'YOU';
 const vael = (say, more) => ({ who: VAEL, say, ...more }), you = (say, more) => ({ who: HERO, say, ...more }), ilsa = (say, more) => ({ who: ILSA, say, ...more });
+// (only to a Jedi with no lightsaber of their own yet, game/first-blade.js; `own`: only to one who has)
+const lent = (line) => ({ ...line, lent: 1 });
 
 // she gets up and goes, on her way out through the door in the north wall. pace: m/s · by: s after which she goes, whatever is still being said
 export const LEAVE = { knee: 1.1, door: [10, 29.9], pace: 3.1, by: 9 };
@@ -26,9 +28,10 @@ export const TRIALS = {
   skill: { waves: [1, 3], dark: 1, every: 2.0, tell: 0.7, dmg: 3, spd: 15, by: 40, first: 1.2,
     how: 'SEND THEIR BOLTS BACK', key: 'TAP RIGHT MOUSE AS THEY COME',
     open: [ilsa('Fine. That one is yours. Do not get used to it.'), vael('Enough for tonight. Ilsa, a word.'), ilsa('Not tonight, Master. I have somewhere to be.'),
-           vael('Then you. Stay on the mat.'), you('Did I do something wrong?'), vael('No. Three small things, and then you can sleep.')],
+           vael('Then you. Stay on the mat.'), you('Did I do something wrong?'), vael('No. Three small things, and then you can sleep.'),
+           lent(vael('Wood will not do for the first. Here. Take mine.')), lent(you('Your lightsaber?')), lent(vael('I expect it back.'))],
     next: [vael('Now without the lamps.')], late: [vael('Enough. They are more tired than you are.')],
-    done: [vael('Good. You listened for them.')] },
+    done: [vael('Good. You listened for them.'), lent(you('It weighs nothing.')), lent(vael('The blade is light. The rest you will find out. Give it here.'))] },
   // the stones: where each stands, its size (m across and high) and s to raise it. The last is the one he sits on: `his`
   weight: { stones: [{ at: [-4.2, 4.4], r: 0.5, h: 0.62, time: 1.3 }, { at: [4.2, 4.4], r: 0.68, h: 0.8, time: 1.9 }, { at: [0, 6.2], r: 0.95, h: 0.6, time: 2.7, his: true }],
     lift: 1.7, reach: 3.4, fetch: 1.7, from: [0, 27], by: 40, hang: 2.6,
@@ -38,8 +41,8 @@ export const TRIALS = {
     done: [vael('Very good. Now put me down. Gently.'), you('Those lightsabers by the door. Whose were they?', { gap: 0.6 }), vael('Friends. After the Purge I went looking for them. That is all I found.')] },
   // his blade, three times: in front, from the side, and from behind. stops: m from you it is made from · still: m you may move
   still: { cuts: [0, 1.7, Math.PI], stops: 2.45, still: 0.45, wait: [0.9, 1.7], by: 80,
-    how: 'BLADE OUT, AND DO NOT MOVE', key: 'PRESS Z', on: 'STAND STILL',
-    open: [vael('The last one is the hardest. Put your blade out, and do not move.'), you('That is all?'), vael('Everybody says that.')],
+    how: 'BLADE OUT, AND DO NOT MOVE', bare: 'DO NOT MOVE', key: 'PRESS Z', on: 'STAND STILL',
+    open: [{ ...vael('The last one is the hardest. Put your blade out, and do not move.'), own: 1 }, lent(vael('The last one is the hardest. Empty hands, and do not move.')), you('That is all?'), vael('Everybody says that.')],
     behind: [vael('And the one you cannot see.')], bad: [vael('You moved. So would I have. Again.')], late: [vael('That will do. Nobody stands still for me twice.')],
     done: [you('I knew you would stop.'), vael('No. You decided I would. That is the whole of it.'),
            you('So am I a Knight?'), vael('Tomorrow night. Both of you, on this mat.'), you('Ilsa will be here?'), vael('I have asked her to be.')] },
@@ -79,7 +82,10 @@ export const KNIGHTING = {
       vael('You met her alone, in the dark, and you came back up.', { shot: 'vael' }),
       vael('I have no test harder than that one.', { gap: 0.8 }),
     ],
-    own: [ vael('But a Knight carries a lightsaber of their own. Kneel down here, and build it.', { gap: 0.8 }) ],
+    own: [
+      you('She broke the sword.'), vael('It was only ever a sword.'),
+      vael('But a Knight carries a lightsaber of their own. Kneel down here, and build it.', { gap: 0.8 }),
+    ],
     // new: the line after `friends`, for the saber that has just been built
     new: vael('There is a little of each of them in yours.', { gap: 0.7 }),
     beats: [

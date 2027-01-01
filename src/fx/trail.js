@@ -13,7 +13,7 @@ import { BLADE_AUDIO } from '../audio/saber.js';
 import { HIT } from '../data/saber-hits.js';
 import { SWING } from './swing-way.js';
 import { bladeEntry, floorEntry, carve, carveEnd } from './saber-marks.js';
-import { matesWood, woodOn } from '../game/wood.js';
+import { matesWood, solidOn } from '../game/wood.js';
 import { updateWood, woodBlade } from './wood-blade.js';
 
 /* ---------- saber motion trail ----------
@@ -132,7 +132,7 @@ function wallContact(b, sp, dt, len, swinging){
   const wall = bladeEntry(_h, _d, len, _w, _n);
   if (!wall && !(swinging && sp > HIT.wall.floorSpeed && floorEntry(_h, _d, len, _w, _n))) return false;
   const wet = !wall && groundIs(_w.x, _w.z) === 'water';
-  if (wet || (!wall && b.wood)) return false;
+  if (wet || (!wall && b.wood)) return false;   // (b.wood: what it is made of, when it isn't light)
   wallT -= dt;
   if (wall && (!wallIn || wallT <= 0)){ _p.copy(_w).addScaledVector(_n, -0.08); S.saberWall(_w.clone(), !wallIn, !!b.tag.dark, matterAt(_p) || matterOf(null)); wallT = 0.11; }
   if (!b.wood) carve(_w, _n, b.tag.dark ? 0xd9ccff : b.m.material.color.getHex(), dt);
@@ -247,7 +247,7 @@ export function updateTrail(dt){
       if (b.s.length > MAXS) b.s.shift();
       // nothing streaking: keep only this frame's blade, so the next streak starts from where the blade really was
       if (!b.s.some(p => p.w > 0)) b.s.splice(0, b.s.length - 1);
-      (b.color || (b.color = new THREE.Color())).setHex(b.wood && !(mine && riposte) ? 0x6f665a   // a wooden blade only stirs the air
+      (b.color || (b.color = new THREE.Color())).setHex(b.wood && !(mine && riposte) ? (b.wood === 'vibro' ? 0x9fb4c8 : 0x6f665a)   // a wooden blade only stirs the air; steel flashes
         : dark ? 0xd9ccff
         : mine && riposte ? 0xffe27a   // a riposte cuts a brilliant GOLD arc
         : b.m.material.color.getHex());   // the blade's own colour, as it is drawn
@@ -345,7 +345,7 @@ export const trailInfo = () => [...BLADES.values()].map(b => ({ name: b.m.name |
    • re-ignite: changing form retracts and re-extends the blade (snap-hiss) instead of a silent recolour */
 let igniteT = 0;
 const IGNITE = 0.24;
-export function reigniteBlade(){ if (!woodOn()) igniteT = IGNITE; }   // (a wooden blade has nothing to light again)
+export function reigniteBlade(){ if (!solidOn()) igniteT = IGNITE; }   // (a wooden blade, or a steel one, has nothing to light again)
 /* IGNITE / RETRACT (player/holster.js toggleBlade): the blade runs up out of the emitter (fast out, settling at full
    length) or sucks back down into it (slow to start, snapping into the hilt), the Jedi saber, the saber staff's far
    blade with it, and the Mando's Darksaber alike. extE is how far out it is (1 = full); `done` runs when it gets there. */

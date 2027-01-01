@@ -9,7 +9,7 @@ import { shelfOf, guestShelf, keepNews, seeKeepNews } from '../game/keepsakes.js
 import { runLive } from '../game/profile.js';
 import { addProfileView, setProfile } from './profile-ui.js';
 import { keepsakeShot, keepsakeView } from './keepsake-view.js';
-import { openCeremony } from '../game/ceremony.js';
+import { openCeremony, mayHand } from '../game/ceremony.js';
 import { svgIcon } from './icons.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -46,7 +46,7 @@ function tile(h, k){
 function detail(h){
   const k = list(h).find(x => keyOf(x) === open[h]); if (!k) return '';
   if (!k.got) return '<div class="ks-hold shut">' + svgIcon(k.made ? 'blade' : 'lock') + '</div><div class="ks-words"><h3>' + esc(k.made ? k.name : W.waits) + '</h3>' +
-    (k.made ? '<p>' + esc(W.unbuilt) + '</p>' + (runLive() ? '<p class="pf-note">' + esc(W.notNow) + '</p>' : '<div class="pf-dact"><span class="btn pf-add" data-build="1">' + W.build + '</span></div>') : '<p>' + esc(W.waitsLine[h]) + '</p>') + '</div>';
+    (k.made ? '<p>' + esc(W.unbuilt) + '</p>' + (!mayHand() ? '<p class="pf-note">' + esc(W.notYet) + '</p>' : runLive() ? '<p class="pf-note">' + esc(W.notNow) + '</p>' : '<div class="pf-dact"><span class="btn pf-add" data-build="1">' + W.build + '</span></div>') : '<p>' + esc(W.waitsLine[h]) + '</p>') + '</div>';
   const who = (k.got.w || []).length ? 'With ' + k.got.w.map(esc).join(', ') : '';
   return '<div class="ks-hold"><canvas width="512" height="512" role="img" aria-label="' + esc(k.name) + '"></canvas><i>' + W.turn + '</i></div>' +
     '<div class="ks-words"><h3>' + esc(k.name) + '</h3><div class="ks-from">' + esc(k.where) + (k.got.d ? '<br>' + esc(dayWord(k.got.d)) : '') + (who ? '<br>' + who : '') + '</div>' +

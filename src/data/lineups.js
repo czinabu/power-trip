@@ -48,6 +48,7 @@ export const LEAN = {
   blades: { heroes: ['jedi'],
     share: { blaster: 0.35 },
     into: { blaster: { grunt: 1 } },
+    steel: 0.65,   // the share of the guns left that are traded too while the Jedi has only a vibrosword
     /* a duellist for two grunts: `pairs` how many of the pairs · `acolyte` the share of them with a saber, the rest have a staff ·
        most: duellists within `near` m of a hero, by difficulty, before a pair of grunts stays a pair (two trade turns, data/enemies.js ENGAGE.trade; a third is a different fight) ·
        a side with a way of its own (data/factions.js `way`) sends a pike instead: its group moves wait for a duel to end, and with a duellist

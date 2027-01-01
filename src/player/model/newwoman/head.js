@@ -1,9 +1,9 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE WOMAN'S HEAD: her own, with her neck and hands one skin, and her own hair. She is drawn in the new man's place (newman/man.js) for whoever has the link
+// THE WOMAN'S HEAD: her own, with her neck and hands one skin, and her own hair. She is drawn in the new man's place (newman/man.js) for whoever picks her
 // (newman/files.js), from files of the same kind: joints, clothes and how she is laid into the hero's pose are all his code. What is hers alone is here:
 //   look.js    what her skin and hair are drawn with       face.js    how her face moves as the hero's does
 //   tail.js    the tail of her hair, which swings          press.js   her hair beneath a hood, and what the tail lies on
-// Her hair is tied back, a bob or tight curls, whichever is nearest to the hairstyle that is picked. Beards and marks are his.
+// Her hair is tied back, a bob or curls: a row of its own in the customizer (`herhair`). Beards and marks are his.
 
 import * as THREE from 'three';
 import { windAt } from '../../../fx/wind.js';
@@ -13,7 +13,7 @@ import { makeFace } from './face.js';
 import { makeTail } from './tail.js';
 import { pressed, behind } from './press.js';
 
-const STYLES = { short: 'bob', waves: 'bob', coils: 'curls', locs: 'curls' }, TIED = 'tied', SHEEN = { curls: 0.16 }, sheen = 0.5;      // (any other hairstyle: tied back. How much light lies across it)
+const TIED = 'tied', SHEEN = { curls: 0.16 }, sheen = 0.5;      // (how much light lies across it)
 
 /* one of her shapes. Its numbers are everybody's, but each who wears it has them on the graphics card for herself (three.js lets go of them with the first who is taken down). P: where its points are, if not where they were; count: only so much of it; ink: for its outline, which goes only where it has any width */
 function shape(q, { P = q.P, count = 0, ink = false } = {}){
@@ -27,7 +27,7 @@ function shape(q, { P = q.P, count = 0, ink = false } = {}){
 /* of: what is in her file; R: the hero's rig; S: the look's style; jedi: what index.js dress made of him; root, bones: her joints at rest, to which those of her face are added. What she wears: `first`, her clothes and the robe as they were drawn first (clothes.js), her
    `plates`, and the `guard` that stands round her neck. As newman/head.js makeHead: { parts, hair, knot: the veil's, if she wears one, follow() }, and apart: those of them that keep a draw of their own, again(), step(dt, road): time goes on for her hair */
 export function makeHerHead(of, R, S, jedi, root, bones, { first, plates, guard }){
-  const { rig, unit } = of, picks = jedi.look.parts, over = overOf(picks), hooded = !!over && over !== 'down', hair = STYLES[picks.hair] || TIED, veil = picks.neck === 'veil' ? hair === TIED ? 'over' : 'under' : '', is = { hair, veil, knot: hooded ? '' : 'yes' };
+  const { rig, unit } = of, picks = jedi.look.parts, over = overOf(picks), hooded = !!over && over !== 'down', hair = picks.herhair || TIED, veil = picks.neck === 'veil' ? hair === TIED ? 'over' : 'under' : '', is = { hair, veil, knot: hooded ? '' : 'yes' };
   const all = [...bones], J = {}; for (const { n, p, t } of rig.face.joints){ const g = new THREE.Group(); g.name = n; g.position.fromArray(t); all[p].add(g); all.push(g); J[n] = g; } root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(all), parts = [], apart = [], hung = (g, m, on) => { const o = new THREE.SkinnedMesh(g, m); o.frustumCulled = false; o.boundingSphere = g.boundingSphere; on.add(o); o.updateMatrixWorld(true); o.bind(skeleton, o.matrixWorld); return o; };
   const add = (q, m, ink, how = {}) => { const o = hung(shape(q, how), m, root); o.castShadow = true; o.name = 'her ' + (q.name || 'skin'); if (ink && q.inkWide) hung(shape(q, { ...how, ink: true }), ink, o); parts.push(o); return o; };

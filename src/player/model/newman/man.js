@@ -5,7 +5,7 @@
 // with its hood up or down, and the hood alone, the patterns along their hems (../trim.js), the battlemaster's shoulder guard, the traveller's scarf and the
 // shadow's veil (what hangs loose of those two: ends.js), with the face, hair, beard and marks picked for them (head.js).
 //
-// The woman on trial beside him (?body=her: files.js, ../newwoman) is put on by the same code, from files of the same kind; only her head is her own.
+// The woman, the customizer's other body (files.js, ../newwoman), is put on by the same code, from files of the same kind; only her head is her own.
 //
 // The game keeps moving its own hero underneath, unseen: every pose, blend and hold is still worked out on him (rig.js), and as a picture is drawn the
 // new man is laid into that pose (pose.js). So nothing in the game needs to know about him but model/index.js, which puts him on, and cloth.js, which
@@ -80,7 +80,7 @@ export function newMan(target, R, S, jedi, of){
   };
   const legs = pieces.find(q => q.name === 'trousers'), cloth = clothes.mesh.geometry, belt = makeBelt(rig, R, [[() => cloth.attributes.position.array, clothes.drawn.joint, clothes.drawn.part, 65535], [legs.P, legs.i, legs.w, 1]], clothes.robed && [() => clothes.outer[1].geometry.attributes.position.array, clothes.over.joint, clothes.over.part, 65535], build); pose.state.hilts = belt.sides;
   return {
-    root, rig, parts, bones, pose, clothes, belt, head, again(k){ pose.again(); clothes.again(k); if (head.again) head.again(); },
+    root, rig, parts, bones, pose, clothes, belt, head, her: !!man.head, again(k){ pose.again(); clothes.again(k); if (head.again) head.again(); },
     slung: (man.head ? HER_BACK : { up: 0.06, down: 0.09, hood: 0.045 })[overOf(jedi.look.parts)] || (man.head ? HER_BACK.none : 0),      // (how much further out a blade across his back hangs, for what he wears over his clothes: holster.js)
     dressed(){ clothes.wornOver(); for (const p of parts) if (p.userData.mergedHero && p.material.userData.heroWear) unworn(p.material); for (const p of head.apart || []) unworn(p.material, '0.0'); for (const p of straps) if ((p.userData.mergedHero || !p.isSkinnedMesh) && p.material.side !== THREE.BackSide) strapped(p.material, clothes.pressed); },
     /* time goes on for his clothes (cloth.js stepCloth, which says by whose record he goes: pose.js solve) */

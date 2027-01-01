@@ -42,9 +42,14 @@ function kitRows(bench, onBench = true){
 const parts = (p) => ({ parts: p });
 // `needs`: { row, of }: the row is only shown while that other row wears one of those options (ui/customizer.js)
 const ARMOURED = { row: 'outfit', of: ['armour', 'halfplate', 'cloneplate', 'siegeplate'] };
+const HIS = { row: 'body', of: ['him'] }, HERS = { row: 'body', of: ['her'] };
 
 export const CUSTOMIZE = {
   jedi: [
+    { id: 'body', label: 'BODY', kind: 'part', who: true, options: [   // (`who`: who they are, which RANDOM and RESET leave alone. Each has hairstyles of their own, and hers go without a beard or markings)
+      { id: 'him', name: 'Man', set: {} },
+      { id: 'her', name: 'Woman', set: { body: 'her' } },
+    ] },
     { id: 'skin', label: 'SKIN TONE', kind: 'color', options: [
       { id: 'umber',    name: 'Umber',     set: pal({ skin: 0x5c3826 }) },
       { id: 'ebony',    name: 'Ebony',     set: pal({ skin: 0x3f261a }) },
@@ -57,7 +62,12 @@ export const CUSTOMIZE = {
       { id: 'pantoran', name: 'Pantoran',  set: pal({ skin: 0x6f9fc8 }) },
       { id: 'zabrak',   name: 'Zabrak',    set: pal({ skin: 0xa8442e }) },
     ] },
-    { id: 'hair', label: 'HAIRSTYLE', kind: 'part', options: [
+    { id: 'herhair', label: 'HAIRSTYLE', kind: 'part', needs: HERS, options: [
+      { id: 'tied',  name: 'Tied back', set: parts({ herhair: 'tied' }) },
+      { id: 'bob',   name: 'Bob',       set: parts({ herhair: 'bob' }) },
+      { id: 'curls', name: 'Curls',     set: parts({ herhair: 'curls' }) },
+    ] },
+    { id: 'hair', label: 'HAIRSTYLE', kind: 'part', needs: HIS, options: [
       { id: 'bald',    name: 'Bald',     set: parts({ hair: 'bald' }) },
       { id: 'buzz',    name: 'Buzzed',   set: parts({ hair: 'buzz' }) },
       { id: 'short',   name: 'Short',    set: parts({ hair: 'short' }) },
@@ -69,7 +79,7 @@ export const CUSTOMIZE = {
       { id: 'coils',   name: 'Coils',    set: parts({ hair: 'coils' }) },
       { id: 'locs',    name: 'Locs',     set: parts({ hair: 'locs' }) },
     ] },
-    { id: 'beard', label: 'FACIAL HAIR', kind: 'part', options: [
+    { id: 'beard', label: 'FACIAL HAIR', kind: 'part', needs: HIS, options: [
       { id: 'none',      name: 'Clean',     set: parts({ beard: 'none' }) },
       { id: 'stubble',   name: 'Stubble',   set: parts({ beard: 'stubble' }) },
       { id: 'moustache', name: 'Moustache', set: parts({ beard: 'moustache' }) },
@@ -92,7 +102,7 @@ export const CUSTOMIZE = {
       { id: 'grey',  name: 'Grey',  set: pal({ eyes: 0x5e6670 }) },
       { id: 'sith',  name: 'Sith gold', set: pal({ eyes: 0xd8a020 }), unlock: 'won' },
     ] },
-    { id: 'marks', label: 'MARKINGS', kind: 'part', options: [
+    { id: 'marks', label: 'MARKINGS', kind: 'part', needs: HIS, options: [
       { id: 'none',     name: 'None',     set: parts({ marks: 'none' }) },
       { id: 'scar',     name: 'Eye scar', set: parts({ marks: 'scar' }) },
       { id: 'scars',    name: 'Claw scars', set: parts({ marks: 'scars' }) },
@@ -391,7 +401,7 @@ CUSTOMIZE.six = sixRows(CUSTOMIZE.jedi);   // SIX, the fourth hero: the Jedi's b
 export const LOOK_TABS = {
   six: SIX_TABS,
   jedi: [
-    { id: 'head',    label: 'FACE',    close: true, rows: ['skin', 'hair', 'hairColor', 'beard', 'eyes', 'marks'] },
+    { id: 'head',    label: 'FACE',    close: true, rows: ['body', 'skin', 'hair', 'herhair', 'hairColor', 'beard', 'eyes', 'marks'] },
     { id: 'wear',    label: 'OUTFIT',  rows: ['outfit', 'hood', 'outerRobe', 'neck', 'guard', 'forearms', 'build'] },
     { id: 'colours', label: 'COLOURS', rows: ['robe', 'tunic', 'plate', 'legion', 'leather', 'trim'] },
     { id: 'details', label: 'DETAILS', rows: ['robetrim', 'paththread', 'world', 'tally', 'wear'] },

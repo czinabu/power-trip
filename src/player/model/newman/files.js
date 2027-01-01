@@ -7,8 +7,8 @@
 // Until all that a look needs is here he can't be built in it. Where one is already standing he stays as he is (`onItsWay`), and where none is the old hero
 // takes his place; the document hears 'new-man' when more of him is here, and they are built anew. ?body=before in the address leaves him out altogether, and so does ?body=old (body.js).
 //
-// A WOMAN is on trial beside him (../newwoman): ?body=her in the address, and nobody without it fetches or sees anything of hers. Her files are of the same
-// kind, her tunic one by itself. Who has a look drawn with her says so in it (`look.jedi.body`, player/mesh.js); if she can't be had he wears it.
+// THE WOMAN (../newwoman) is the customizer's other body (data/customize.js, the `body` row). Her files are of the same kind, her tunic one by itself, and nobody
+// fetches them until a look asks for her (`look.jedi.body`): the player's own, or that of somebody they play with. If she can't be had he wears it.
 
 import { resolveLook } from '../appearance.js';
 import { openFile } from './file.js';
@@ -22,6 +22,12 @@ import robe from './bin/robe.bin?url';
 import plain from './bin/plain.bin?url';
 import armour from './bin/armour.bin?url';
 import prizes from './bin/prizes.bin?url';
+import herself from '../newwoman/bin/her.bin?url';
+import herTunic from '../newwoman/bin/tunic.bin?url';
+import herRobe from '../newwoman/bin/robe.bin?url';
+import herPlain from '../newwoman/bin/plain.bin?url';
+import herArmour from '../newwoman/bin/armour.bin?url';
+import herPrizes from '../newwoman/bin/prizes.bin?url';
 
 const LATE = 10, AGAIN = 20;      // seconds: the game starts without him after so long; a file that could not be had is asked for again after so long
 const REST = ['robe', 'armour', 'plain', 'prizes'], link = typeof location === 'undefined' ? 'before' : new URLSearchParams(location.search).get('body');
@@ -29,7 +35,7 @@ const REST = ['robe', 'armour', 'plain', 'prizes'], link = typeof location === '
 /* whoever is drawn from files like these. at: where each lies; files: by name, as they are opened; closet: all there is to put on (clothes.js); ready: what else one of them takes as it is opened */
 const body = (on, at, skirt, ready = null) => ({ on, at, files: {}, closet: closet(skirt), ready, coming: {}, failed: {}, asked: new Map(), rest: null });
 export const HIS = body(!['before', 'old'].includes(link), { jedi, robe, armour, plain, prizes }, [1.225, 1.195]);
-export const HERS = body(link === 'her', Object.fromEntries(['jedi', 'tunic', ...REST].map(n => [n, `newwoman/${n === 'jedi' ? 'her' : n}.bin`])), [1.237, 1.207], (name, f) => name === 'jedi' && herPictures(f));
+export const HERS = body(HIS.on, { jedi: herself, tunic: herTunic, robe: herRobe, armour: herArmour, plain: herPlain, prizes: herPrizes }, [1.237, 1.207], (name, f) => name === 'jedi' && herPictures(f));
 /* whose body a look is drawn with */
 export const whose = look => HERS.on && look && look.jedi && look.jedi.body === 'her' ? HERS : HIS;
 const needs = (of, parts) => ['jedi', REST.includes(parts.torso) ? parts.torso : of.at.tunic && 'tunic', overOf(parts) && 'robe', (parts.guard === 'battle' || parts.neck === 'scarf') && 'prizes'].filter(Boolean), partsOf = look => resolveLook(look).jedi.parts;

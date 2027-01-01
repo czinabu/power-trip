@@ -131,6 +131,7 @@ export function switchStance(id, silent){
   const from = G.stance;
   G.stance = id;
   G.stanceCd = 0.35;
+  if (player.deflectAnim && player.deflectAnim.hold) player.deflectAnim = null;   // (a guard still held is put up again the new form's way: jedi/guardline.js)
   const st = STANCES[id];
   // blade re-tunes to the form
   player.blade.glow.material.color.setHex(bladeColor(st));

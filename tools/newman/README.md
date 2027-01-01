@@ -4,7 +4,7 @@ Since 2026-12-31 the approved new body is every player's Jedi and Sith: in play,
 `src/player/model/index.js`). `?body=before` in the address shows the hero before him, the old hero below (`?body=old` the code-built one before that). That one is still what the game moves, unseen beneath him, and stands in
 where a file of his can't be had.
 
-A woman is on trial beside him behind `?body=her`: `WOMAN.md`.
+The customizer's other body is a woman: `WOMAN.md`.
 
 ## His files
 

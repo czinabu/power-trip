@@ -8,11 +8,14 @@
 //   · THE CEREMONY (openCeremony: the builder's BUILD IT BY HAND, PROFILE > KEEPSAKES; and the story). The pieces are raised
 //     off the floor, one is chosen for each place in turn (whatever this Jedi has earned, and the plain ones that lie there
 //     the first time: data/saber-parts.js `earn: { built }`), they are brought together, and the blade is lit. Nothing is
-//     changed until TAKE IT. In the story it follows THE LAST LESSON, once, in the same line as the close's cards
+//     changed until TAKE IT. In the story it comes once, on the temple terrace at the close of THE BURNING
+//     ARCHIVE, just before the knighting (buildFirst, which game/pages.js asks); a co-op guest's is in the same line as the close's cards
 //     (ui/ability-card.js `play`), so everything that waits for a card waits for it. Each Jedi in the party builds their own.
 // What is built is the customizer's picks (player/mesh.js sw_look), so it is the saber of every mode, and the one a co-op
 // partner sees.
-import { G } from '../state.js';
+import { G, shared } from '../state.js';
+import { tell, onTold } from './story-wire.js';
+import { showBanner } from '../ui/banners.js';
 import { audioInit, sfx, S } from '../audio/sfx.js';
 import { MUSIC } from '../audio/music.js';
 import { CEREMONY as W, CEREMONY_TUNE as T } from '../data/ceremony.js';
@@ -26,6 +29,7 @@ import { runLive, profileOf, partNews } from './profile.js';
 import { attune } from './saber-bench.js';
 import { padHooks, pad } from '../engine/gamepad.js';
 import { openStage, closeStage, setStageSaber, turnStage, pieceAt, stageState as Z } from '../ui/ceremony-stage.js';
+import { playStage } from '../ui/ability-card.js';
 import { newShelf, markShelf, showTile, dropShelf, gem } from '../ui/saber-shelf.js';
 
 const el = document.createElement('div'); el.id = 'ceremony'; el.dataset.hero = 'jedi'; document.body.appendChild(el);
@@ -34,6 +38,10 @@ const ROW = (id) => CUSTOMIZE.jedi.find(r => r.id === id);
 const partOf = (row, id) => BENCH.find(b => b.id === row).parts.find(p => p.id === id);
 const TONE = { saber: 392, hilt: 196, emitter: 294, pommel: 147, offhand: 330 };   // each place's own note
 const tone = (hz, len, vol, to) => sfx(hz, len, 'sine', vol, to, 'ui');
+
+// a guest, while the host's Jedi builds one in the story: the choice after it is still to come (game/campaign.js tickChoice)
+let toldOnce = 0;
+onTold('forge', () => { const now = performance.now(); shared.forgeT = now + 5000; if (now > toldOnce) showBanner(W.story.friend[0], W.story.friend[1], 5); toldOnce = now + 20000; });
 
 let c = null;   // what is on: { free: the builder, phase, i, picks, tried: a part still to earn, in hand, first, held, downAt, auto, k, done, timers }
 export const ceremonyOn = () => !!c;
@@ -97,6 +105,7 @@ function press(on){
 function tick(now){
   if (!c) return;
   const dt = Math.min(0.4, (now - (c.last || now)) / 1000); c.last = now; c.raf = requestAnimationFrame(tick);
+  if (c.story && now > (c.toldAt || 0)){ c.toldAt = now + 2000; tell('forge', 1); }
   if (c.free && Z.want.lit !== c.wasLit){ c.wasLit = Z.want.lit; if (c.wasLit){ Z.flash = 1; S.ignite(form(), null, true); } }
   if (!holds()) return;
   const was = c.k; c.k = Math.max(0, Math.min(1, c.k + (c.held || c.auto ? dt / T.hold : -dt * 1.4)));
@@ -143,14 +152,14 @@ function draw(){
   const places = '<div class="cy-places">' + steps().map((x, i) => '<span class="cy-place' + (c.phase === 'pick' && i === c.i ? ' on' : '') + (c.free || c.phase === 'ready' || i < c.i ? ' set' : '') + '" data-place="' + i + '"><i>' + esc(x.name) + count(x.row) + '</i><b>' + esc(pickOf(x.row).name) + '</b></span>').join('') + '</div>';
   const holdBtn = (t) => '<div class="btn primary go cy-hold" data-hold="1"><i class="cy-fill"></i><span>' + key('F', 0) + esc(t) + '</span></div>';
   let h = '';
-  if (c.phase === 'raise') h = '<div class="cy-head"><em>' + esc(W.place) + '</em><h2>' + esc(W.title) + '</h2><p>' + esc(c.first ? W.first : W.again) + '</p></div>' + holdBtn(W.raise);
+  if (c.phase === 'raise') h = '<div class="cy-head"><em>' + esc(c.story ? W.story.place : W.place) + '</em><h2>' + esc(W.title) + '</h2><p>' + esc(c.story ? W.story.first : c.first ? W.first : W.again) + '</p></div>' + holdBtn(W.raise);
   else if (c.phase === 'pick') h = partHtml(s) + '<div class="cy-shelf"></div><div class="cy-bar">' + places + '<div class="cy-acts">' + (c.free
     ? '<div class="btn" data-glow="1">' + key('F', 0) + (Z.glow ? W.free.out : W.free.light) + '</div><div class="btn primary" data-done="1">' + key('ESC', 1) + W.free.done + '</div>'
     : (c.i ? '<div class="btn" data-back="1">' + W.back + '</div>' : '') + '<div class="btn primary go" data-next="1">' + key('F', 0) + W.next + '</div>') + '</div></div>';
   else if (c.phase === 'ready') h = '<div class="cy-part"><p>' + esc(W.ready) + '</p></div><div class="cy-bar">' + places + '<div class="cy-acts"><div class="btn" data-back="1">' + W.back + '</div>' + holdBtn(W.join) + '</div></div>';
   else if (c.phase === 'end') h = '<div class="cy-head"><h2>' + esc(W.done) + '</h2><p class="cy-made">' + steps().map(x => esc(pickOf(x.row).name)).join(' · ') + '</p><p>' + esc(W.doneLine) + '</p></div><div class="btn primary go" data-take="1">' + key('F', 0) + W.go + '</div>';
   const at = shelf && shelf.isConnected ? shelf.scrollLeft : null;
-  el.innerHTML = (c.free || c.phase === 'lit' || c.phase === 'end' ? '' : '<div class="btn cy-leave" data-leave="1">' + key('ESC', 1) + esc(c.first ? W.leave : W.keep) + '</div>') + '<div class="cy-say" aria-live="polite"></div><div class="cy-foot ' + c.phase + (hold ? ' holds' : '') + '">' + h + '</div>' + (c.free ? '<div class="btn cy-leave" data-byhand="1">' + key('R', 3) + (c.first ? W.free.first : W.free.again) + '</div>' : '');
+  el.innerHTML = (c.free || c.phase === 'lit' || c.phase === 'end' ? '' : '<div class="btn cy-leave" data-leave="1">' + key('ESC', 1) + esc(c.story ? W.story.leave : c.first ? W.leave : W.keep) + '</div>') + '<div class="cy-say" aria-live="polite"></div><div class="cy-foot ' + c.phase + (hold ? ' holds' : '') + '">' + h + '</div>' + (c.free ? '<div class="btn cy-leave" data-byhand="1">' + key('R', 3) + (c.first ? W.free.first : W.free.again) + '</div>' : '');
   if (c.phase === 'pick'){
     const fresh = !shelf || shelf.dataset.row !== s.row || shelf.dataset.of !== String(!!c.free);
     if (fresh){ shelf = newShelf(s.row, shelfOf(s.row).map(o => ({ o, shut: !mine(s.row, o), fresh: news.includes(s.row + ':' + o.id) }))); shelf.dataset.of = String(!!c.free); }
@@ -163,12 +172,12 @@ function draw(){
 
 /* ---------- begun and ended ---------- */
 // how: { done: called once it is over, either way · free: the builder · visit: opened as the builder, so it is one until it closes }
-function begin({ done = null, free = false, visit = free } = {}){
+function begin({ done = null, free = false, visit = free, story = false } = {}){   // (story: on the terrace, and nobody leaves it without a saber)
   audioInit(); MUSIC.aside(true); document.exitPointerLock();   // (its own notes are what is heard here)
   const picks = wornPicks(loadPicks());
-  c = { free, visit, phase: free ? 'pick' : 'raise', i: 0, picks: { ...picks, jedi: { ...picks.jedi } }, tried: null, told: false, first: !saberBuilt(), k: 0, held: false, auto: false, timers: [], done, wasLit: 0 };
+  c = { free, visit, story, phase: free ? 'pick' : 'raise', i: 0, picks: { ...picks, jedi: { ...picks.jedi } }, tried: null, told: false, first: !saberBuilt(), k: 0, held: false, auto: false, timers: [], done, wasLit: 0 };
   c.was = Object.fromEntries(steps().map(s => [s.row, pickOf(s.row).id]));
-  openStage(c.picks, { master: c.first && !free, free }); shelf = null;
+  openStage(c.picks, { master: c.first && !free, free, place: story ? 'terrace' : 'dojo' }); shelf = null;
   document.body.classList.add('ceremony-open'); document.body.classList.toggle('saber-builder', free); el.classList.add('open');
   if (free) goTo(0); else draw();
   c.pad = padHooks.own; padHooks.own = onPad;
@@ -193,14 +202,15 @@ function keep(rows){
   refreshWorn(); if (G.mode === 'play' && G.hero === 'jedi') attune();
 }
 const changed = () => steps().map(s => s.row).filter(row => pickOf(row).id !== c.was[row]);
-function finish(){
-  if (!c || c.phase !== 'end') return;
+function finish(plain){
+  if (!c || c.phase !== 'end' && plain !== true) return;
   noteSaberBuilt();   // (first: it opens the parts that lay on the floor, so the picks hold)
   keep(steps().map(s => s.row));
   S.uiClick(); end();
 }
 function leave(){
   if (!c || c.phase === 'lit' || c.phase === 'end') return;
+  if (c.story) return finish(true);
   S.uiClick();
   if (c.free){ keep(changed()); end(); }
   else if (c.visit){ const { done } = strike(); begin({ done, free: true }); }   // (begun from the builder: back to it, the saber as it was)
@@ -214,9 +224,12 @@ export function openCeremony(done){ if (c || runLive()) return false; begin({ do
 export function openBuilder(done){ if (c || runLive()) return false; begin({ done, free: true }); return true; }
 export function closeBuilder(){ if (builderOpen()){ if (c.free) keep(changed()); end(); } }
 export function clearCeremony(){ if (c){ c.done = null; end(); } }
-// the story's own: the card in line for it as `chapter` closes, or none (game/flow.js checkUnlocks)
-export const ceremonyAfter = (chapter) => chapter === W.after && G.hero === 'jedi' && storyHero() === 'jedi' && !saberBuilt()
-  ? [{ key: 'ceremony', hud: '', play: (over) => begin({ done: over }), stop: () => clearCeremony() }] : [];
+// the story's own. buildFirst(): as the scenes before the Ledger's choice come to it (game/pages.js), true once it is on. ceremonyAfter:
+// the card in line for it as `chapter` closes (game/flow.js checkUnlocks), for a co-op guest, whose host's hands those scenes are in
+const due = () => G.hero === 'jedi' && storyHero() === 'jedi' && !saberBuilt(), card = () => ({ key: 'ceremony', hud: '', skip: () => saberBuilt(), play: (over) => begin({ done: over, story: true }), stop: () => clearCeremony() });
+export const saberDue = due;
+export const buildFirst = () => due() && playStage(card());
+export const ceremonyAfter = (chapter) => chapter === W.after && due() ? [card()] : [];
 
 /* ---------- the controls: keys, mouse and touch, pad ---------- */
 let downOn = null, drag = null;   // the control a press began on · a drag on the open air: { x, x0, far, t, v }

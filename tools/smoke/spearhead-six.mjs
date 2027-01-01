@@ -10,7 +10,7 @@
 import { runPlays } from '../six-page.mjs';
 
 runPlays('SPEARHEAD, AS SIX', ['list', 'rise', 'red', 'white', 'past'], () => {
-  const { G, player } = GAME, { step, until, need, note, put } = T, { H, at, i, seen, well, sceneOn, resume, lastPage } = K, N = () => GAME.crossed.state();
+  const { G, player } = GAME, { step, until, need, note, put } = T, { H, at, i, seen, well, sceneOn, resume, onward } = K, N = () => GAME.crossed.state();
   const from = (n) => { T.start('spearhead-six', n); at(n); }, names = () => GAME.squad.allies.map(a => a.def.name), hue = () => player.blade.glow.material.color.getHexString();
   const ask = (key) => {
     resume('spearhead-six', 14, { wall: 'away' }); at(0); while (i() < 4){ const w = i(); at(w); step(40, well); GAME.skipObjective(); need(until(() => i() !== w, 400), w + ' can\'t be skipped'); } at(4); const was = hue(); need(until(() => sceneOn('spearblade'), 1800, () => { well(); put(-2, -29); }), 'she says nothing');
@@ -22,7 +22,7 @@ runPlays('SPEARHEAD, AS SIX', ['list', 'rise', 'red', 'white', 'past'], () => {
       need(until(() => sceneOn('spearlist'), 1800, () => { well(); put(0, 47); }), 'he says nothing'); seen('spearlist', H().P.beats); at(1); step(240, well); need(['ILSA VENN', 'THE KNIGHT'].every(n => names().includes(n)), 'beside you: ' + names()); need(GAME.front.state(), 'no line');
     },
     rise(){ from(3); const w = T.M().o.twist; need(w && w.words === 'crossed' && w.kind === 'getup', 'the wrong words'); step(200, well); },
-    red(){ const was = ask('red'); lastPage(); need(hue() === was, 'it changed: ' + was + ' ' + hue()); note(was); },
+    red(){ const was = ask('red'); onward(15, 'chains-six'); need(hue() === was, 'it changed: ' + was + ' ' + hue()); note(was); },
     white(){ const was = ask('white'); need(hue() !== was && hue() === 'e8f0ff', 'still ' + hue()); note(was + ' to ' + hue()); T.start('refuge', 0); G.storyHero = null; GAME.G.story = null; T.start('refuge', 0); step(30, well); need(hue() !== 'e8f0ff', 'white outside the story'); },
     past(){ resume('spearhead-six', 14, { wall: 'away' }); at(0); for (let k = 0; k < 5; k++){ at(k); step(40, well); GAME.skipObjective(); until(() => i() !== k || GAME.shared.levelPhase !== 'mission', 400); } T.start('refuge', 0); step(60, well); need(!N().on && !player.touch, 'left over'); },
   };

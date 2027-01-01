@@ -135,7 +135,7 @@ function run(dt){
 /* ---------- a word in the middle of the fight (host) ----------
    { i, frac, lines, off, cry }: that far through objective i, `off` of the foes furthest from anybody turn round and go, shouting
    why, and somebody says so. What sent them is what you find afterwards */
-const BUSY = { spawn: 1, ragdoll: 1, fade: 1, grasped: 1, lock: 1, yield: 1, spared: 1, stasis: 1, knockdown: 1 };
+const BUSY = { spawn: 1, ragdoll: 1, fade: 1, grasped: 1, lock: 1, yield: 1, spared: 1, held: 1, stasis: 1, knockdown: 1 };
 function hint(H, M, dt){
   if (!T.hinted && M.on && M.i === H.i && M.o && M.s && (M.s.prog || 0) / (M.o.time || 1) >= H.frac){
     T.hinted = true; comms(said(H.lines), { brisk: true });

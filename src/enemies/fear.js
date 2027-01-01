@@ -16,7 +16,7 @@ import { staggerEnemy } from './damage.js';
 import { awed, backOff, scared } from '../game/aura.js';
 
 const CRIES = ['WHAT IS THAT?', 'GET AWAY! GET AWAY!', 'I CAN\'T, I CAN\'T!', 'RUN! JUST RUN!', 'IT\'S IN MY HEAD!'];
-const BUSY = { spawn: 1, ragdoll: 1, knockdown: 1, getup: 1, fade: 1, grasped: 1, lock: 1, yield: 1, spared: 1, stasis: 1, stagger: 1 };
+const BUSY = { spawn: 1, ragdoll: 1, knockdown: 1, getup: 1, fade: 1, grasped: 1, lock: 1, yield: 1, spared: 1, held: 1, stasis: 1, stagger: 1 };
 
 /* everyone within r of p, once each (`seen`). lv: the Force Level of whoever does it. Returns [how many ran, how many faltered] */
 export function terrify(p, r, secs, seen, lv){

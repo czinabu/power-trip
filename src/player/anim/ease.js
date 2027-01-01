@@ -47,7 +47,7 @@ const twoHanded = () => !!(MANDO_WEAPONS[gunLook(player.weapon)] || {}).twoHand;
 export const easeAmount = () => player._ease || 0;
 // (a scene that keeps the blade lit holds the fight's stance: game/cutscene.js `lit`; a beaten boss let live: boss/last-blow.js; a
 // staged shot with no room in it for a blade held out at him: boss/stand-clear.js; and a scene in play that has his hands empty: game/held.js)
-export const atEase = () => (!!G.cutscene && !G.sceneLit) || !!(shared.lastBlow && shared.lastBlow.ease) || !!player.lowered || !!player.easy;
+export const atEase = () => (!!G.cutscene && !G.sceneLit) || !!(shared.lastBlow && shared.lastBlow.ease) || !!(shared.heldStrike && shared.heldStrike.ease) || !!player.lowered || !!player.easy;
 
 /* BLADE PUT OUT (5: player/holster.js) — the hilt in hand, the hero stands and moves at ease in play too: upright
    feet, arms loose and swinging with the stride, the hilt hanging in the hand. Anything the body is busy with (a cut,
@@ -63,7 +63,7 @@ export const RELAXED = {
   reach: { sh: [-0.25, -0.55, -0.3], el: [-1.05, 0, 0], wr: [0.25, 0, 0] },
 };
 export function relaxed(){
-  if (G.mode !== 'play' || G.cutscene || !player.unlit || player.salute) return false;   // (salute: the hilt in hand, on its way up to be lit: anim/salute.js)
+  if (G.mode !== 'play' || G.cutscene && !G.sceneLit || !player.unlit || player.salute) return false;   // (sceneLit: his turn to draw, in a duel's entrance · salute: the hilt in hand, on its way up to be lit: anim/salute.js)
   if (isGunner() ? player.weapon !== 'darksaber' : player.holstered) return false;
   // (a jump or a flip keeps the loose arms: only what needs the hands or a guard takes them back)
   return !(player.atkT > 0 || player.castT > 0 || player.blockHeld || player.judgeT > 0 || player.mendT > 0 || player.darkT > 0 ||

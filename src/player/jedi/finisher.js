@@ -136,7 +136,7 @@ export function tryFinisher(target, input = null){
   startBeat(0);
   // THE KILL CAM is there from the first cut, when the last one is going to kill (a tough one may live through it: no shot then)
   const F = player.fin;
-  if (e !== shared.boss && (!F.tough || e.hp <= (e.maxHp || e.hp) * FIN.survive * (D.beats.some(b => b.edge === 'duel') ? EDGES.duel.mul : 1) * 0.9))
+  if (e !== shared.boss && !e.test && (!F.tough || e.hp <= (e.maxHp || e.hp) * FIN.survive * (D.beats.some(b => b.edge === 'duel') ? EDGES.duel.mul : 1) * 0.9))
     killAhead('duel', e, () => player.fin === F && !F.spent, { frame: D.beats.some(b => b.travel === 'past') ? { shots: ['profile'], ...(D.beats.some(b => b.hop > 1) && { size: 1.45, look: 0.5 }) } : {} });   // (one that goes past them: square on, or it runs into the lens; over them: high enough to hold the leap)
   return true;
 }
@@ -149,6 +149,18 @@ export function lastCut(e, slow, onStrike){
   player.fin = { e, form, def: { ...D, beats: [beat] }, i: 0, tough: true, total: beat.dur, at: G.gt, cam: false, last: onStrike, scripted: true };
   player.comboStep = 2; player.queuedAtk = false; player.riposteT = 0; player.flowRun = 0;
   startBeat(0);
+}
+
+/* THE HELD STRIKE (game/held-strike.js) — whoever was testing you, beaten: one plain high cut to the neck that stops short of it, and
+   waits there (player/animation.js: sw.stay). Let go, it finishes and `onStrike` is called; taken back (cancelSwing), nobody is touched.
+   C: its numbers (data/held-strike.js swing) · neck(side): the point it is brought to, on whichever side it comes from */
+export function heldCut(e, C, neck, onStrike){
+  if (player.fin) endFinisher();
+  const pat = SWING_PATTERNS.leftHigh, beat = { pat: 'leftHigh', dur: C.dur, share: 1, gap: C.gap }, side = Math.sign(pat.yF);
+  player.fin = { e, form: finisherForm(), def: { name: '', beats: [beat] }, i: 0, tough: true, total: beat.dur, at: G.gt, cam: false, last: onStrike, quiet: true, neck: () => neck(side) };
+  player.comboStep = 2; player.queuedAtk = false; player.riposteT = 0; player.flowRun = 0;
+  startBeat(0);
+  Object.assign(player.swing, { stay: true, held: false, noHit: true });
 }
 
 // one beat: a saber cut struck from the form's keyframes (anim/saber.js swingPose reads finBeat)
@@ -222,6 +234,7 @@ export function finisherRail(sw){
 // Aim the selected final cut at the original staggered target, not a new
 // crosshair target. Limit the point to the same reach as a normal aimed cut.
 export function finisherCutPoint(sw){
+  if (sw.fin?.neck) return sw.fin.neck();
   const e = sw.fin?.e;
   if (!e?.group || e.dead) return sw.finAim || null;
   const p = playerPos(), rail = sw.fin.rail, high = (e.t ? bodyHeight(e) : 2.4) * (sw.h === 'high' ? .82 : sw.h === 'low' ? .30 : .55);

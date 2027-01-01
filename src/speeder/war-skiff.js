@@ -33,7 +33,7 @@ import { spawnHitSpark } from '../fx/vfx.js';
 import { S } from '../audio/sfx.js';
 
 const decks = new Map(), _b = { x: 0, y: 0, z: 0 }, _v = new THREE.Vector3(), r2 = n => Math.round(n * 100) / 100;
-const OFF = { ragdoll: 1, knockdown: 1, grasped: 1, fade: 1, getup: 1, yield: 1, spared: 1 };
+const OFF = { ragdoll: 1, knockdown: 1, grasped: 1, fade: 1, getup: 1, yield: 1, spared: 1, held: 1 };
 let ids = 0, K = WARSKIFF, RAIDER = LAND; const tune = () => { const w = afloat(); K = w ? SEA_SKIFF : WARSKIFF; RAIDER = w ? SEA_RAIDER : LAND; };   // (on Vell it is a patrol boat)
 function newDeck(id, x, z, yaw, net = false){
   tune();

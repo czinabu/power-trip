@@ -71,7 +71,8 @@ let L = null;
 
 export const lastBlowOn = () => !!L && L.stage !== 'over';
 // this hero is in the middle of ending it: nothing else fires (engine/input.js)
-export const lastBlowBusy = () => !!L && G.mode === 'play' && (L.stage === 'blow' || L.busyT > 0);
+// (nor while the blade is held at the neck of whoever was testing him: game/held-strike.js)
+export const lastBlowBusy = () => G.mode === 'play' && (!!(shared.heldStrike && shared.heldStrike.busy) || !!L && (L.stage === 'blow' || L.busyT > 0));
 
 export function beginLastBlow(e, def, look, opts = {}){
   dropLastBlow();
@@ -217,35 +218,36 @@ window.addEventListener('blur', letGo);
    the picture. sign: which side of the hero he shows on already (+1: right) */
 const _r = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _c = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 shared.waitLens = (cam, pp, dt, sign) => {
-  if (!L || G.killCam === false) return false;
-  const V0 = LB.view, q = L.e.group.position, look = -offView(q);   // (look: how far off him the view is turned, + to the left of him)
-  const cut = L.inShot; L.inShot = false;   // (a shot of him is just over: the picture comes back from it with a cut)
-  const on = !G.cutscene && Math.abs(look) < V0.away && (L.stage === 'fall' ? cut && inReach() : L.near && L.stage !== 'over');
-  L.view = cut ? +on : clamp(L.view + (on ? dt / V0.in : -dt / V0.out), 0, 1);
-  if (!L.view){ L.side = 0; return false; }
+  const W = L || shared.heldStrike;   // (the same view for a test that is won: game/held-strike.js)
+  if (!W || G.killCam === false) return false;
+  const V0 = LB.view, q = W.e.group.position, look = -offView(q);   // (look: how far off him the view is turned, + to the left of him)
+  const cut = W.inShot; W.inShot = false;   // (a shot of him is just over: the picture comes back from it with a cut)
+  const on = !G.cutscene && Math.abs(look) < V0.away && (W.stage === 'fall' ? cut && inReach() : W.near && W.stage !== 'over');
+  W.view = cut ? +on : clamp(W.view + (on ? dt / V0.in : -dt / V0.out), 0, 1);
+  if (!W.view){ W.side = 0; return false; }
   const gx = q.x - pp.x, gz = q.z - pp.z, gap = Math.hypot(gx, gz), yaw = Math.atan2(gx, gz);
   _c.set(pp.x + gx * V0.mid, pp.y + V0.look, pp.z + gz * V0.mid);
   // the lens that shows him `a` rad to the left of the way it looks; how much of the way out to it, and on to each of the two, is clear
-  const lens = (a, up, own = 0) => { const h = yaw - a + own, d = V0.dist + gap * 0.35; return _r.set(_c.x - Math.sin(h) * d, pp.y + up, _c.z - Math.cos(h) * d); };
+  const lens = (a, up, own = 0) => { const h = yaw - a + own, d = V0.dist * (W.closer || 1) + gap * 0.35; return _r.set(_c.x - Math.sin(h) * d, pp.y + up, _c.z - Math.cos(h) * d); };
   const clear = (a, up) => seesBoth(lens(a, up), pp, q, 0.9, 0.5);
-  if (!L.side || (L.pickT = (L.pickT || 0) - dt) <= 0){   // (looked at again now and then: he may have been pushed along, or you walked round him)
-    L.pickT = 0.6;
-    const now = L.side ? clear(L.side, L.up) : -1;
+  if (!W.side || (W.pickT = (W.pickT || 0) - dt) <= 0){   // (looked at again now and then: he may have been pushed along, or you walked round him)
+    W.pickT = 0.6;
+    const now = W.side ? clear(W.side, W.up) : -1;
     if (now < 0.9){
-      const s = L.side ? Math.sign(L.side) : -sign || 1;
-      let best = now + 0.1, side = L.side, up = L.up;   // (one that shows them no better isn't worth moving for)
+      const s = W.side ? Math.sign(W.side) : -sign || 1;
+      let best = now + 0.1, side = W.side, up = W.up;   // (one that shows them no better isn't worth moving for)
       for (const u of V0.ups) for (const a of V0.angs) for (const k of [s, -s]) if (best < 0.97){ const c = clear(a * k, u); if (c > best + 0.02){ best = c; side = a * k; up = u; } }
-      if (!L.side){ L.a = side || s * V0.angs[0]; L.h = up || V0.ups[0]; }
-      L.side = side || L.a; L.up = up || L.h;
+      if (!W.side){ W.a = side || s * V0.angs[0]; W.h = up || V0.ups[0]; }
+      W.side = side || W.a; W.up = up || W.h;
     }
   }
-  const e1 = 1 - Math.exp(-3 * dt); L.a += (L.side - L.a) * e1; L.h += (L.up - L.h) * e1;
-  lens(L.a, L.h, look * V0.own);
+  const e1 = 1 - Math.exp(-3 * dt); W.a += (W.side - W.a) * e1; W.h += (W.up - W.h) * e1;
+  lens(W.a, W.h, look * V0.own);
   const c = cameraClearance(_c.x, _c.y, _c.z, _r.x, _r.y, _r.z);
   _r.sub(_c).multiplyScalar(c).add(_c);
   _q.setFromRotationMatrix(_m.lookAt(_r, _c, UP));
-  if (L.view < 1){   // on the way there: round the hero, not through him
-    const k = ss(0, 1, L.view), ax = cam.position.x - pp.x, az = cam.position.z - pp.z, bx = _r.x - pp.x, bz = _r.z - pp.z;
+  if (W.view < 1){   // on the way there: round the hero, not through him
+    const k = ss(0, 1, W.view), ax = cam.position.x - pp.x, az = cam.position.z - pp.z, bx = _r.x - pp.x, bz = _r.z - pp.z;
     const a0 = Math.atan2(ax, az), at = a0 + wrap(Math.atan2(bx, bz) - a0) * k, d = Math.hypot(ax, az) * (1 - k) + Math.hypot(bx, bz) * k;
     cam.position.set(pp.x + Math.sin(at) * d, cam.position.y + (_r.y - cam.position.y) * k, pp.z + Math.cos(at) * d);
     cam.quaternion.slerp(_q, k);

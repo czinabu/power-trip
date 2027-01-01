@@ -34,7 +34,7 @@ const ngMutsHtml = () => !G.ngMuts.length ? '' : (G.chapter >= 0 && G.ngPlus > 0
   G.ngMuts.map(id => { const m = mutatorById(id); return m ? '<span class="wi-mut" style="color:' + m.col + '">' + m.name + '</span>' : ''; }).join(' ');
 const ngTag = () => G.ngMuts.length ? '<span class="wi-h">' + ngMutsHtml() + '</span>' : '';
 import { nextStoreGoal } from '../game/progression.js';
-import { storyRun, xpTowardPoint, XP_PER_POINT } from '../game/upgrades.js';
+import { storyRun, xpTowardPoint, nextPointCost } from '../game/upgrades.js';
 import { updateBoonStrip } from '../game/boons.js';
 import { renderThreats } from './threats.js';
 import { readoutLiveHtml } from './readout-ui.js';
@@ -284,10 +284,10 @@ export function updateHud(){
     const showX = G.mode === 'play';
     xm.style.display = showX ? 'block' : 'none';
     if (showX && storyRun()){
-      const have = xpTowardPoint();
-      $('xpmeterfill').style.width = (clamp(have / XP_PER_POINT, 0, 1) * 100) + '%';
+      const have = xpTowardPoint(), need = nextPointCost();
+      $('xpmeterfill').style.width = (clamp(have / need, 0, 1) * 100) + '%';
       xm.classList.remove('ready');
-      setHtml($('xpmetertxt'), '<span class="nx">NEXT</span> TRAINING POINT <span class="nx">· ' + have + ' / ' + XP_PER_POINT + ' XP</span>');
+      setHtml($('xpmetertxt'), '<span class="nx">NEXT</span> TRAINING POINT <span class="nx">· ' + have + ' / ' + need + ' XP</span>');
     } else if (showX){
       if (goal){ const frac = clamp((G.xp || 0) / goal.cost, 0, 1);
         $('xpmeterfill').style.width = (frac*100) + '%';

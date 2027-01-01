@@ -22,7 +22,7 @@ import { ALIGN, ALIGN_WORDS, ALIGN_RANK, PATH_TREE, PATH_WORDS } from '../data/a
 import { TRIALS, RANK_SKILLS, TREES, branchOf } from '../data/profile.js';
 import { SKILLS, MANDO_SKILLS, TIER_NAME, TIER_REQ, TIER_CHAPTER } from '../data/skills.js';
 import { packKnown, veil } from '../game/not-yet.js';
-import { skillRank, tierStoryOpen } from '../game/progression.js';
+import { skillRank, tierStoryOpen, capstoneWait } from '../game/progression.js';
 import { TROOPER_SKILLS } from '../data/trooper-progression.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
 import { icon } from './icons.js';
@@ -197,6 +197,8 @@ function nodeOf(h, s){
   if (s.shut && s.shut()) return { st: 'out', r, tag: 'CLOSED' };
   const gate = tierGate(s.tier);
   if (gate) return { st: 'gate', r, tag: 'LATER', why: gate };
+  const caps = s.tier === 3 && capstoneWait();   // (one capstone, then a second: data/skills.js CAPSTONES)
+  if (caps) return { st: 'gate', r, tag: caps === 'full' ? 'NOT THIS RUN' : 'LATER', why: caps === 'full' ? 'You carry two capstones, the most a story run can' : 'You carry one capstone. A second opens later in the story' };
   if (s.avail && !s.avail()) return { st: 'gate', r, tag: s.availTag || 'LATER', why: s.waits || 'It opens later' };   // (e.g. no jetpack yet)
   return runMode.points() > 0 ? { st: 'open', r, tag: r ? 'RANK ' + (r + 1) : 'TRAIN' } : { st: 'nopts', r, tag: r ? 'RANK ' + r : 'NO POINTS' };
 }

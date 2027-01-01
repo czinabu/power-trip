@@ -130,6 +130,11 @@ ceiling (`src/data/force-foes.js`, `footing` and `judge.heavy`): a squad can't b
 a Jedi to 7; The Rise, in Spearhead's last stand (`src/game/twists/getup.js`), takes them to 10 at once and for good, and ten is
 the top. `npm run smoke:force-climb` prints who falls at every level and holds it to that.
 
+**How fast a run gets powerful.** In the story a training point costs more XP each time (`POINT_COST` in
+`src/game/upgrades.js`), so a run ends on about 13 to 16: 3 or 4 when Act I closes, about 10 by Mustafar. Foes gain 5% health a
+stage, and skill damage should stay near that (about 0.9 to 1.4 times it). A flat 500 XP a point paid 43 to 61 and reached 2 to
+2.5 times it. Anything that pays XP, or a new damage card, moves this. Survival pays a point a wave. Test: `npm run smoke:pace`.
+
 **One save, every mode.** Which powers, forms and Force Level a hero has comes from their own story (`src/game/zone-gate.js`),
 with the side they took of each pair and the Form VII they kept (`profile.js` `forks`, handed over by `progression.js`
 `carryPowers`). What they have practised is one record per save file (`src/game/practice.js`): every run starts with it and

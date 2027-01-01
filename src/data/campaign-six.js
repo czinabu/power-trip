@@ -198,5 +198,6 @@ export const SIX_CHOICES = [
    which of Six's stands for each, so one list of powers serves both. One with no chapter yet waits for it. */
 const CLOSES = {
   siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road', 'trial-knight': 'seven', jakku: 'wardens-clerk', mustafar: 'quiet-house', chase: 'keeper', 'return': 'empires-count',
+  'thirtieth-night': 'thirtieth-night',   // (the second capstone: data/skills.js CAPSTONES)
 };
 export const closesFor = (id) => CLOSES[id] || 'later';

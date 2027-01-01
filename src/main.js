@@ -843,3 +843,9 @@ Object.assign(window.GAME, { lastFerry: { ...LAST_FERRY, D: LAST_FERRY_DATA, boa
 import * as AFTER_YOU from './data/after-you.js';
 import { STAGGER } from './data/heavy-stagger.js';
 Object.assign(window.GAME, { battalionGrows: { profile: profileOf, state: growsState, line: missionLine, B: BLOCK, C: CRATE, camp: CAMP, kit: kitNow, roll: rollOf, choose: chooseKit }, lamp: lampApi, lampPage: { open: () => mpOpen('the-lamp'), shelf: (h) => missionShelves(h).some(s => s.id === 'crossed' && s.groups[0].missions.some(m => m.id === 'the-lamp')), elsewhere: (h) => missionForHero(MISSIONS['the-lamp'], h) || remixable(MISSIONS['the-lamp']) }, afterYou: { state: afterYouState, D: AFTER_YOU } });   // the Jedi's chapter with the clones, for tests (tools/smoke/after-you.mjs)
+
+// how fast a story run gets powerful (tools/smoke/pace.mjs)
+import { gainXp, skillSet as treeCards, skillEligible, capstoneWait } from './game/progression.js';
+import { nextPointCost, xpTowardPoint } from './game/upgrades.js';
+import { restoreRun } from './game/saves.js';
+Object.assign(window.GAME, { pace: { gainXp, treeCards, skillEligible, capstoneWait, nextPointCost, xpTowardPoint, restoreRun } });

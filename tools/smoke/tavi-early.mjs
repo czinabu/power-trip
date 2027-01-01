@@ -2,6 +2,8 @@
 // MEETING TAVI EARLY (data/tavi-meet.js, game/tavi-meet.js), on the BUILT game with the frames stepped by hand and the drawing off:
 //   ramp     Act I as the Jedi: the refuge doesn't lift off until Tavi has asked, every line is read, F answers, and it goes on after
 //   cell     A NAME IN THE LEDGER: the cell opened, Tavi in it, a hand given, and then the way out with Tavi in the line
+//   fight    foes still up as the line is in: Tavi waits until they are down, nobody else is sent, and a fall meanwhile comes back to Tavi
+//   alarm    the cell, with the alarm up: the same
 //   skip     HOLD F goes past it, and nothing it did is left half done
 //   others   the same refuge as another hero, or off the missions page: no scene
 // The one between the two is a quiet scene (tools/smoke/quiet.mjs `pipe`); when the mission opens is story-gates.mjs. `alone`: the three missions Tavi sits out. ONLY=ramp,… runs just those. Two players: coop-tavi.mjs.
@@ -15,7 +17,9 @@ const install = () => {
   window.__frame = () => { frame(); const e = document.querySelector('#comms.on .cm-say'), l = e && e.textContent; if (l && heard.at(-1) !== l) heard.push(l); };
   const F = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', bubbles: true }));
   const page = () => { for (const p of ['#chapcard.open [data-go]', '#abilitycard.open [data-next]', '#armory.open [data-go]', '.mx.pre [data-go]']){ const e = document.querySelector(p); if (e) e.click(); } };
-  const refuge = () => { G.mode = 'play'; G.storyHero = null; G.story = {}; GAME.startChapter(GAME.chapters().findIndex(c => c.id === 'refuge')); need(until(() => { page(); return !G.cardUp && T.M().o; }, 1500), 'the refuge never began'); step(20); GAME.skipObjective(); };
+  const crowd = (n) => { for (let i = 0; i < n; i++){ GAME.spawnEnemy('grunt', T.P().clone().set(T.P().x + 5 + i * 1.5, 0, T.P().z + 3)); const e = enemies[enemies.length - 1]; e.hp = e.maxHp = 1e6; } }, hud = () => { const c = GAME.missionHud.list(), it = c && c.items.find(i => i.now); return it ? it.text + ' ' + (it.sub || []).join(' ') : ''; };
+  { const was = T.clear; T.clear = (k) => { for (const e of T.live()) e.hp = Math.min(e.hp, 50); was(k); }; }   // (the crowd's are more than a squad gets through)
+  const refuge = (done = true) => { G.mode = 'play'; G.storyHero = null; G.story = {}; GAME.startChapter(GAME.chapters().findIndex(c => c.id === 'refuge')); need(until(() => { page(); return !G.cardUp && T.M().o; }, 1500), 'the refuge never began'); step(20); if (done) GAME.skipObjective(); };
   const cell = () => { need(T.start('side:ledger-child', 0), 'the ledger never began'); step(20); need(until(() => { const m = T.M(); if (m.s && m.s.marks) for (const k of m.s.marks) if (!k.done){ k.prog = 99; T.put(k.x, k.z + 1); } return !!H().id; }, 1500), 'the cells are open and nobody is in one'); };
   const free = (what) => { need(!H().id && !player.kneel && !player.touch && !document.body.classList.contains('handsfull'), what + ': their hands are still full'); };
   const whole = (id) => {
@@ -28,6 +32,18 @@ const install = () => {
   const PLAYS = {
     ramp(){ refuge(); return whole('ramp'); },
     cell(){ cell(); const r = whole('cell'); need(until(() => { const s = T.M().s; return s && s.kids && s.kids.length === 1; }, 900), 'nobody to walk out: ' + JSON.stringify([T.M().o && T.M().o.kind, Object.keys(T.M().s || {})])); return r; },
+    fight(){
+      const over = () => { refuge(false); need(until(() => T.M().s && T.M().s.kids, 300), 'no line'); T.clear(); const s = T.M().s; s.prog = T.M().o.time; for (const k of s.kids) k.d = s.len; crowd(3); step(300);
+        need(!H().id, 'the scene starts with three still up'); need(T.live().length === 3, 'more were sent, or some went: ' + T.live().length); need(T.M().i === 0 && T.M().o, 'the mission went on without Tavi'); need(/3 LEFT/.test(hud()), 'the count: ' + hud()); };
+      over(); GAME.missionHud.retry(); need(until(() => H().id === 'tavimeet', 900), 'fell while clearing, and Tavi never asks'); need(T.M().i === 0, 'the retry is at ' + T.M().i);
+      over(); T.clear(); return whole('ramp');
+    },
+    alarm(){
+      need(T.start('side:ledger-child', 0), 'the ledger never began'); step(20); T.clear(); crowd(2); const m = T.M(); for (const k of m.s.marks) k.prog = 99;
+      for (const k of m.s.marks){ T.put(k.x, k.z + 1); step(30); } step(200); need(!H().id, 'the scene starts with the guard still up'); need(/LEFT/.test(hud()), 'not clearing: ' + hud());
+      GAME.missionHud.retry(); need(until(() => H().id === 'tavimeet', 900), 'fell while clearing, and Tavi never asks'); need(T.M().i === 0, 'the retry is at ' + T.M().i);
+      need(until(() => T.M().i === 1, 60 * 90, () => { const s = H(), b = s.id && s.P.beats[s.i]; if (b && b.ask && GAME.work().at) T.key('f', 'KeyF'); }), 'and the mission stays where it was');
+    },
     skip(){ refuge(); need(until(() => H().id === 'tavimeet' && H().t > 2.5, 600), 'Tavi never asks'); const i0 = T.M().i; F('keydown'); need(until(() => !H().id, 300), 'HOLD F, and it goes on'); F('keyup'); step(5); free('skipped'); need(until(() => T.M().i === i0 + 1, 600), 'skipped, and the mission stays where it was'); },
     others(){
       const quiet = (what) => { let came = false; until(() => { came = came || H().id === 'tavimeet'; return came || T.M().i > 0 || T.M().won; }, 900); need(!came, what + ': the scene plays'); need(T.M().i > 0 || T.M().won, what + ': it never ends'); };

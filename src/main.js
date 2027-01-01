@@ -235,6 +235,7 @@ import { updateHomecoming, homeApi } from './game/homecoming.js';
 import { updateDawn, dawnApi } from './game/dawn.js';
 import { updateDocks, docksApi } from './game/docks.js';
 import { updateSteps, stepsState } from './game/steps.js';
+import { updateFirstBlade, firstBlade, stageArm } from './game/first-blade.js';
 import { updateAura, auraState, clearAura, dread, awed } from './game/aura.js';
 import { AURA } from './data/aura.js';
 import { riseApi } from './game/rise.js';
@@ -416,6 +417,7 @@ function tick(ts){
   updateRollCall(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the names in the Ledger, called (game/roll-call.js)
   updateKit(rawDt);   // what the Doorkeepers wear, told to the party (allies/kit.js)
   updateGrows(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the clones in the pens, and the crate on Jakku (game/battalion-grows.js)
+  updateFirstBlade(G.paused || G.skillSelect ? 0 : dt);   // what a Jedi holds before they have built a lightsaber (game/first-blade.js)
   updateSteps(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the temple steps: Ilsa beside you, and the gate (game/steps.js)
   updateOnSet(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the story's voice, staying on the field after a chapter's opening (game/onset.js)
   findingInScene();   // ...and Rook, who steps off it while a scene has him (game/finding.js)
@@ -497,7 +499,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
   duel: { DUEL, BINDS, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, netGuardHit, chainNext, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
-  wood: { woodOn, woodWanted, setWood, woodInfo, sounds: WOOD_S },
+  firstBlade, stageArm, wood: { woodOn, woodWanted, setWood, woodInfo, sounds: WOOD_S },
   fallen: { RAG, list: FALLEN_NOW, clear: clearFallen, most: mostFallen, floor: p => groundAt(p.x, p.z, p.y + 0.3) },
   scars: { scarBody, severLimbs, applyCuts, placeAt, clear: clearSevered }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades, throwGrenade },

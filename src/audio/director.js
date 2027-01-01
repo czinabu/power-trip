@@ -29,7 +29,7 @@ import { HUM_PITCH, BLADE_AUDIO, SABER_PITCH } from './saber.js';
 import { FORM_FAMILY } from '../data/foe-forms.js';
 import { updateForce, innerHz } from './force.js';
 import { helmOn } from '../ui/helm-view.js';
-import { woodOn } from '../game/wood.js';
+import { woodOn, vibroOn } from '../game/wood.js';
 
 const L = { hum: null, buzz: null, riser: null, riserHiss: null, hum2: null, hiss: null, dark: null, near: [], grind: null, grindLow: null, jet: null, flame: null, motor: null, aim: null };
 let heartT = 0, lastMuffle = 0, prevMode = 'menu';
@@ -141,7 +141,7 @@ export function updateAudio(dt){
   // brightens and fizzes through a cut, and settles back to a low idle hum when the blade is held still
   const BA = BLADE_AUDIO;
   const wood = woodOn(); if (wood){ warmWood(); if (inWorld) readyWoodRoom(); }   // (practice blades don't hum: game/wood.js)
-  const jedi = !wood && G.hero === 'jedi' && ((!player.holstered && !player.unlit) || shared.saberProj), darkOn = isGunner() && player.weapon === 'darksaber' && !player.unlit;   // (unlit: the blade put out with 5)
+  const jedi = !wood && !vibroOn() && G.hero === 'jedi' && ((!player.holstered && !player.unlit) || shared.saberProj), darkOn = isGunner() && player.weapon === 'darksaber' && !player.unlit;   // (unlit: the blade put out with 5)
   const swinging = player.atkT > 0 || player.darkT > 0;
   const walk = clamp(Math.hypot(player.moveVel.x, player.moveVel.z) / 12, 0, 1);
   const thrown = jedi && shared.saberProj;

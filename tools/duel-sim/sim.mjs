@@ -7,6 +7,7 @@
 //   adapt    masters that switch form, against a hero who answers back (3-form loadout) or stays put
 //   crowd    every form against a pack of acolytes and a pack of troopers
 //   pairs    two duellists at once
+//   vibro    the Jedi's first chapters with a lightsaber and with the vibrosword (game/first-blade.js)
 //   mix      a mission's fight before the lean toward blades and after it (data/lineups.js LEAN), the same weight of foes
 //   solo     magnaguards and acolytes met one on one
 //   intent   the forms that press, circle and wait, by rank, one on one
@@ -100,6 +101,13 @@ function jobs(){
     const mixes = { written: { grunt: 4, blaster: 3 }, leaned: { duelist: 1, grunt: 3, blaster: 2 }, 'leaned most': { duelist: 1, acolyte: 1, grunt: 1, blaster: 1 } };
     for (const depth of [2, 6, 12]) for (const [mix, g] of Object.entries(mixes)) for (const form of opt('forms', 'niman,ataru,soresu').split(',')) for (let r = 0; r < REPS; r++)
       J.push({ tag: 'mix', form, foe: mix, rank: 'depth ' + depth, cfg: { form, loadout: loadoutFor(form), foes: of(g).map(f => ({ ...f, hpMul: HPM(depth) })), depth, seed: s++ * 6151 + r, tmax: 150, spread: 6 } });
+  } else if (PLAN === 'vibro'){
+    // the Jedi before the lightsaber (game/first-blade.js): a squad of the siege's and the Inquisitor in the vault, with a lightsaber, with the
+    // vibrosword against the same, and with it against what really comes then (data/lineups.js LEAN.blades.steel)
+    const of = (g) => Object.entries(g).flatMap(([type, n]) => Array.from({ length: n }, () => ({ type }))), squad = { duelist: 1, grunt: 3, blaster: 2 }, steel = { duelist: 1, grunt: 4, blaster: 1 };
+    const fights = [['squad, saber', '', of(squad), 1], ['squad, sword', 'vibro', of(squad), 1], ['as sent, sword', 'vibro', of(steel), 1], ['vault, saber', '', bossFoes(HPM).vault.foes, 3], ['vault, sword', 'vibro', bossFoes(HPM).vault.foes, 3]];
+    for (const [foe, arm, foes, depth] of fights) for (const form of opt('forms', 'niman').split(',')) for (let r = 0; r < REPS; r++)
+      J.push({ tag: 'vibro', form, foe, rank: '-', cfg: { form, loadout: loadoutFor(form), arm, foes: foes.map(f => ({ hpMul: HPM(depth), ...f })), depth, seed: s++ * 6151 + r, tmax: 150, spread: 6 } });
   } else if (PLAN === 'climb'){
     // the same crowds the Jedi meets as his Force Level climbs (data/force-level.js), with the saber alone and with Push and Repulse too
     const of = (g) => Object.entries(g).flatMap(([type, n]) => Array.from({ length: n }, () => type === 'acolyte' ? { type, rank: 'knight', form: 'djemso' } : { type }));

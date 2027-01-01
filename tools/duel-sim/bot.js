@@ -149,7 +149,7 @@
       foes.push(e);
     });
     G.sbFoeForm = null; G.sbFoeRank = null;
-    G.waveTotal = cfg.depth || 0;
+    G.waveTotal = cfg.depth || 0; if (GAME.stageArm) GAME.stageArm(cfg.arm != null ? cfg.arm : null);
     const R = { strikes: [], both: 0, swaps: 0, swapGap: 0, frames: 0, dmg: 0, hits: 0, stam: 0, parries: 0, parryTry: 0, blocks: 0, swings: 0, heavies: 0, switches: 0, foeSwitch: 0, locks: 0, kills: 0, firstKill: null,
                 dodgeTells: 0, dodges: 0, src: {}, dealt: { open: 0, closed: 0 }, states: {}, breaks: 0, late: 0, tired: 0, deflects: 0, clashes: 0, phaseAt: {}, reflects: 0, novaJumps: 0, idle: 0, maxIdle: 0, lastDealt: 0 };
     const st = { rmb: false, plan: null, nextAtk: 0, lockAt: 0, badT: 0, lastStam: player.stam, wasLock: false, lastForm: foes.map(e => e.ff), lmbUp: 0, light: null, ringJ: new Set(), tells: [], rollAt: -9 };

@@ -416,7 +416,7 @@ setOwnChoice((id) => {
      settleFate  made alone, with a blade or without one: this player's own light and dark, the story, the save
      askFate     in co-op the group picks on its cards first (then done(answer)) */
 export const runEnds = () => G.chapter >= 0 && storyHero() !== 'six' && !!chapterAt(G.chapter) && !chapterAt(G.chapter + 1);
-export const fateChoice = (id) => (LAST_BLOW.fates[id] && runEnds() && storyChoices(storyHero()).find(ch => ch.after === 'end' && ch.id === id)) || null;
+export const fateChoice = (id) => (LAST_BLOW.fates[id] && ((runEnds() && storyChoices(storyHero()).find(ch => ch.after === 'end' && ch.id === id)) || (storyHero() === 'six' && sceneChoice(id)))) || null;   // (Six's story goes on past him: asked in the chapter he falls in)
 export function settleFate(ch, key){ alignChoice(ch.id, key); choose(ch.id, key); autosave('choice', { finished: ch.after === 'end' }); }
 /* and one that a chapter ends on can be answered in a scene of it, before its close comes to ask (game/dock.js): the choice, if
    it is this chapter's and still open; settled alone (settleFate's way); or put to the party over the scene (shared.sceneAsk) */

@@ -64,7 +64,14 @@ const duellistsUp = () => enemies.filter(e => !e.dead && !e.converted && (e.ff |
 // room for that many more duellists on the field
 const duelRoom = () => (LEAN.blades.duel.most[G.diff] ?? LEAN.blades.duel.most.knight) - duellistsUp();
 /* Q: the guest list · duels: false keeps new duellists out of it (an early wave, a quiet district) */
-function lean(g, Q, duels = true){
+function lean(g, Q, duels = true){ return steel(leaned(g, Q, duels)); }
+/* THE JEDI WITH A VIBROSWORD (game/first-blade.js) can't send a bolt home, so most of the guns still left come with a blade instead (data/lineups.js
+   LEAN.blades.steel) */
+function steel(g){
+  const k = G.arm === 'vibro' && g.blaster ? due('steel', g.blaster, LEAN.blades.steel) : 0; if (!k) return g;
+  const out = { ...g, blaster: g.blaster - k, grunt: (g.grunt || 0) + k }; if (!out.blaster) delete out.blaster; return out;
+}
+function leaned(g, Q, duels){
   const side = leanSide();
   if (!side || championUp()) return g;
   const S = LEAN[side], out = { ...g }, give = (t, n) => { out[t] = (out[t] || 0) + n; };
@@ -109,6 +116,7 @@ function draw(base, Q, duels){
 export function dealGroup(g, o){
   const Q = guestList(o.objective);
   let out = o.nth && plainGroup(g) && !(LINEUP.plainFirst && o.nth === 1) && !(o.duel || championUp()) ? draw(costOf(g), Q, o.duels) : null;
+  if (out) out = steel(out);
   if (!out) out = o.duel ? g : lean(Q ? meet(g, Q) : g, Q, o.duels);
   if (!Q) return out;
   const sure = meet(out, Q);

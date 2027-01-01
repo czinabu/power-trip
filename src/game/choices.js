@@ -22,8 +22,11 @@ const CHOICE = {};
 for (const s in CHOICES) for (const c of CHOICES[s]) CHOICE[c.id] = c;
 // the side each answer is on, from what it is worth (data/alignment.js): what the option says before you pick it (ui/side-mark.js sideTag)
 for (const id in CHOICE) for (const o of CHOICE[id].options){ const w = (CHOICE_WEIGHT[id] || {})[o.key]; if (w) o.side = w > 0 ? 'light' : 'dark'; }
+let swordSaid = () => 'own';
+export const onSword = (fn) => { swordSaid = fn; };
 export const answered = (id) => !!(G.story && G.story[id]);
 export function answer(id){
+  if (id === 'sword') return swordSaid();   // (not a choice: 'lent' while the Jedi has no lightsaber of their own yet, else 'own': game/first-blade.js)
   if (id === 'actTwo') return G.actTwo || 'lothal';   // (Lothal first until the pick is made, as the chapters run)
   return (G.story && G.story[id]) || (CHOICE[id] && CHOICE[id].default) || null;
 }

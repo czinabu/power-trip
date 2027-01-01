@@ -88,7 +88,10 @@ export const JEDI_CHAPTERS = {
     talk: { where: 'THE TEMPLE STEPS, BEFORE DAWN',
       lines: [[HERO, 'You said you had somewhere to be.'],
            [ILSA, 'I am here, am I not? Guard up, this time.'],
-           [VAEL, 'The gate is barred. They will come over the walls until they think of something better.']] },
+           [VAEL, 'The gate is barred. They will come over the walls until they think of something better.'],
+           { by: 'sword', lent: [HERO, 'And I have nothing in my hands.'] },
+           { by: 'sword', lent: [VAEL, 'You have this. A vibrosword. It will stop a lightsaber. It will not send a bolt back, so do not wait for one.'] },
+           { by: 'sword', lent: [ILSA, 'So get close. You are better up close.'] }] },
     opening: { lines: [[VAEL, 'Listen. That is the sound of a thousand years ending, unless somebody stands in its way.'],
               [ILSA, 'Three somebodies. I will take your left. You always leave it open.']] },
     lines: {
@@ -116,7 +119,7 @@ export const JEDI_CHAPTERS = {
     lines: {
       chapter: ['Get to the doors. The archivists are behind them.'],
       duel: [rival('THE INQUISITOR', 'You should not have followed me down here.')],
-      escape: ['Let her go. Listen to me. Let her go. The Ledger is still there. Take it, and get out.'],
+      escape: [{ by: 'sword', lent: say(HERO, 'She has broken my sword.') }, 'Let her go. Listen to me. Let her go. The Ledger is still there. Take it, and get out.'],
       clear: ['The archivists are out. The archive is not, and the Ledger is in your hands.',
               say(HERO, 'It was Ilsa.'),
               'I know. She knows every parry you have, so learn one she has never seen: Makashi, the duellist\'s form.',

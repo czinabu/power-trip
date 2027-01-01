@@ -66,6 +66,7 @@
     "smoke:middle-road": "node tools/smoke/middle-road.mjs",
     "smoke:door-six": "node tools/smoke/door-six.mjs",
     "smoke:jedha-six": "node tools/smoke/jedha-six.mjs",
+    "smoke:crossed-ends": "node tools/smoke/crossed-ends.mjs",
     "smoke:throne-six": "node tools/smoke/throne-six.mjs",
     "smoke:chains-six": "node tools/smoke/chains-six.mjs",
     "smoke:spearhead-six": "node tools/smoke/spearhead-six.mjs",

@@ -27,6 +27,8 @@ import { splitStand, splitAt, splitNear } from './split-guard.js';
 import { guardTired } from '../jedi/guard-tire.js';
 import { TIRE_YOURS } from '../../data/duel-tire.js';
 import { BACK_GUARD, SPLIT_GUARD } from '../../data/two-blades.js';
+import { STAGGER } from '../../data/heavy-stagger.js';
+import { staggerK } from '../jedi/stagger.js';
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const PIVOT = new THREE.Vector3(0, 0.12, 0.04);   // the arc centre of a cut: between the shoulders, a touch forward
@@ -1096,6 +1098,12 @@ export function deflectPose(dt, R, held, grip, form, d){
   if (tired > 0){
     const low = tired * easeOut(k / 0.3);
     saberPose.hand.y -= TIRE_YOURS.sag.hand * low; saberPose.blade.y -= TIRE_YOURS.sag.tip * low; saberPose.blade.normalize();
+  }
+  const jar = staggerK();   // a heavy blow on it: the blade is knocked over the way it was going, and comes back (jedi/stagger.js)
+  if (jar > 0){
+    const J = STAGGER.look, side = Math.sign(saberPose.blade.x) || 1;
+    saberPose.hand.x += J.hand[0] * side * jar; saberPose.hand.y += J.hand[1] * jar;
+    saberPose.blade.x += J.tip * side * jar; saberPose.blade.normalize();
   }
   // a catch turned into a twirl (data/poses.js DEFLECT_SPINS): the blade wheels once about the hand and is on the
   // catch's line again by the flick. Anticipated, the half turn to the bottom of the wheel is done at the landing (the

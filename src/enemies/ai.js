@@ -88,6 +88,8 @@ import { beastFor, beastAim, foeStrikes } from '../beasts/wilds.js';
 import { footwork, lightFeet, slideBack, flankDefenseStep, flankDefenseActive, clearFlankDefense, readFlankDefense } from './duel-ground.js';
 import { FEET } from '../data/duel-ground.js';
 import { updatePlans, drawPlans, planSide, ringMul } from './plans.js';
+import { STAGGER, TIER } from '../data/heavy-stagger.js';
+import { blowTier } from './stagger.js';
 
 const NAV_EVERY = 0.1;      // seconds between a foe's route checks (the field itself refreshes in nav.js)
 const STUCK_AFTER = 0.5;    // window (s) over which a chasing foe must make headway, or it sidesteps to work itself free
@@ -652,7 +654,7 @@ export function updateEnemies(dtAll){
         walkOn(e, W, tx, tz, dist, dt);   // (a gunner of a side that never stops coming: ways.js)
         if (freeSteps) aimSteps(e, dt, tx, tz, tgtPos === hp ? hero : null, false, e.st, suppSlow(e));   // it keeps moving as it aims, if its kind does (strafe.js)
         const heavy = !!t.heavy;
-        g.userData.bodyMat.emissive.setHex(e.converted ? 0x33cc55 : (e.plan && e.plan.side === 'T') ? 0xfff0e0 : (e.plan && e.plan.fin) ? 0xffa020 : 0xff2a18);   // a thrust white, a string's finisher amber
+        g.userData.bodyMat.emissive.setHex(e.converted ? 0x33cc55 : (e.plan && e.plan.side === 'T') ? 0xfff0e0 : blowTier(e) ? 0xffa020 : 0xff2a18);   // a thrust white, a heavy cut and a string's finisher amber
         // (a held strike's extra beat sits at the apex: the coil completes over the base wind-up, then waits)
         const wk = (e.plan || e.troop) ? clamp((e.wu - Math.max(e.st,0)) / (e.wuBase || e.wu), 0, 1) : 1 - Math.max(e.st,0)/(e.wu || t.windup);
         if (e.plan && maybeFeint(e, wk)) break;   // a FEINT: it snaps to the other side and comes in fast
@@ -754,7 +756,7 @@ export function updateEnemies(dtAll){
           if (L > 0){ g.position.x += sx*L; g.position.z += sz*L; e.lunged = (e.lunged || 0) + L; lunge = L; }
         }
         if (!e.struck && k >= (e.plan ? e.plan.hitK : 0.5)){
-          e.struck = true; e.missK = null;   // (missK: how this blow missed, if it did: duel.js missedYou)
+          e.struck = true; e.struckTier = blowTier(e); e.missK = null;   // (missK: how this blow missed, if it did: duel.js missedYou)
           const thrust = !!(e.plan && e.plan.side === 'T');
           if (e.plan) cutLands(e);
           const pressed = e.plan && e.plan.press ? 'gone' : null;   // (a press got away from leaves no opening: duel.js pressEnd)
@@ -789,7 +791,7 @@ export function updateEnemies(dtAll){
             } else {
               // a THRUST drives through a held guard: parry it or get out of the way
               const rip = e.riposteNext && e.dp && e.dp.riposte || 1; e.riposteNext = false;   // a Djem So master's answer to a block (data/foe-forms.js)
-              const res = hurtPlayer(t.dmg * enemyDmgScale() * (thrust ? DUEL.thrustDmg : 1) * (e.plan && e.plan.dmg || 1) * rip, g.position, false, true, false, { unblockable, line, by: e });   // melee — blocked by high ground
+              const res = hurtPlayer(t.dmg * enemyDmgScale() * (thrust ? DUEL.thrustDmg : 1) * (e.plan && e.plan.dmg || 1) * rip, g.position, false, true, false, { unblockable, line, by: e, tier: e.struckTier });   // melee — blocked by high ground
               if (res === 'none' && dashSafe()) e.missK = 'side';   // dashed through it
               if (e.dp && e.plan && (res === 'parried' || res === 'blocked')) catchCut(e, cutArc(e), res === 'parried');
               e.cutRes = res;   // (a twist that called this cut wants to know how you met it: game/twists/threecuts.js)
@@ -808,7 +810,7 @@ export function updateEnemies(dtAll){
                 if (!bound && sk){ parriedBlade(e, -tx, -tz); break; }
                 if (!bound && rallyOnParry(e)) break;
                 if (bound){ e.state = 'recover'; e.st = BIND.window; e.openUntil = G.gt + BIND.window; }
-                else if (!(e.dp && e.dp.brace && addPosture(e, DUEL.posture.parry, -tx, -tz))) staggerEnemy(e, -tx, -tz);
+                else if (!(e.dp && e.dp.brace && addPosture(e, DUEL.posture.parry, -tx, -tz))){ staggerEnemy(e, -tx, -tz); e.st *= STAGGER.parried[TIER[e.struckTier]] || 1; }
                 drainBreath(e, DUEL.breath.parried);
                 break;
               } else if (res === 'blocked'){

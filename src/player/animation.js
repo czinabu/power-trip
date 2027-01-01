@@ -80,6 +80,8 @@ import { glideCatch, glideCatchOff } from './anim/glide-catch.js';
 import { stepActing, actOff, actOn } from './anim/acting.js';
 import { headTravelOff, headTravelOn } from './anim/head-travel.js';
 import { litMeleeReset, stepLitMelee, litMeleeHips, litMeleeLegs, litMeleeOff, litMeleeOffReset, litMeleeTrunk } from './anim/lit-melee.js';
+import { STAGGER } from '../data/heavy-stagger.js';
+import { staggerK } from './jedi/stagger.js';
 
 const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
@@ -287,8 +289,8 @@ function poseBody(dt, dr, vis, planted, POSE, moving){
     const leanG = (stance().gait && stance().gait.lean) || 1;   // FAST leans eagerly into the run; STRONG runs upright & heavy
     // HIT REACTION — the body is driven the way the blow pushes it: reeling back from the front, pitched forward from
     // behind, knocked sideways from the flank; a heavy blow harder
-    const fk = player.flinchT > 0 ? (player.flinchT / (player.flinchMax || 0.3)) * (player.flinchHeavy ? 1.35 : 1) : 0;
-    const fdir = player.flinchDir;
+    const fk = player.flinchT > 0 ? (player.flinchT / (player.flinchMax || 0.3)) * (player.flinchHeavy ? 1.35 : 1) : staggerK() * STAGGER.look.body;   // (or a heavy blow taken on the guard: jedi/stagger.js)
+    const fdir = player.flinchT > 0 ? player.flinchDir : player.reelDir;
     const hf = fdir ? fdir.x*ffx + fdir.z*ffz : -1, hr = fdir ? fdir.x*(-ffz) + fdir.z*ffx : 0;
     const reel = 0.32 * hf * fk, reelSide = 0.28 * hr * fk;
     // WEIGHT — pitched into the run, further as he pushes off, sat back as he stops, banked into a turn (strideLean)

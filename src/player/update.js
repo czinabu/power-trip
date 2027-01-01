@@ -81,7 +81,7 @@ export function updatePlayer(dt){
 function flushBuffered(){
   if (G.mode !== 'play') return;
   const fresh = t => t != null && G.gt - t >= 0 && G.gt - t < MOVE.buffer;
-  if (player.atkBuf != null && !(player.swingLock > 0) && !(player.flinchT > 0)){
+  if (player.atkBuf != null && !(player.swingLock > 0) && !(player.flinchT > 0) && !(player.reelT > 0)){
     const go = fresh(player.atkBuf), input = player.atkBufCut;
     player.atkBuf = null; player.atkBufCut = null;
     if (go && (!isGunner() || player.weapon === 'darksaber') && !player.holstered) tryAttack(false, input);
@@ -124,6 +124,7 @@ function updatePlayerMeters(dt, pp, st){
   if (player.landStagT > 0) player.landStagT -= dt;   // HARD LANDING recovery
   if (player.gbT > 0) player.gbT -= dt;                // GUARD BREAK window (damage.js)
   if (player.flinchT > 0) player.flinchT -= dt;        // HIT REACTION recovery
+  if (player.reelT > 0) player.reelT -= dt;            // a heavy blow on the guard (jedi/stagger.js)
   if (player.blockHeld) player.blockT += dt;
   // how long you have done nothing but guard (enemies/duel.js besieging): dropping it for a moment and raising it again
   // doesn't start the count over; a swing or a clean parry (riposteT) does

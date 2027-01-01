@@ -219,6 +219,13 @@ frame per living duellist.
   circles in a press. One foe presses a hero at a time; a crowd of three or more, final bosses, training partners and
   initiates do none of it. In co-op the host decides, and a guest's opening travels with the snapshot. Test: `smoke:duel-intent`; balance:
   `node tools/duel-sim/sim.mjs intent`.
+- **Heavy blows on a guard** (`STAGGER`, `src/data/heavy-stagger.js`; `src/enemies/stagger.js` and `src/player/jedi/stagger.js`): a guard
+  that turns a heavy cut is jarred for a moment (the last cut of a string longer, a kick longest): no cut and no kick until it is over,
+  though the guard, a parry and a step are still there, and nothing jars it again for a second. It works both ways, and by form: Djem So
+  hits hardest, Makashi and Soresu shrug it off soonest. A parry costs nothing and leaves whoever struck a heavy open longer. An honest
+  turn may be one heavy cut instead of a string (Djem So and Shien most, never initiates, a crowd of three, final bosses or training
+  partners): its wind-up is half as long again, lit amber, with an amber wedge on the blade, and a cut you aim into it in good time
+  breaks it off. In co-op the host decides; a guest's own blows and guard are judged on the guest's screen. Test: `smoke:heavy-stagger`.
 - **The Force in its hand** (`src/enemies/foe-cast.js`, numbers in `FOE_POWERS`, `src/data/foe-powers.js`): an acolyte of Adept rank or
   over, or a named one, shoves you off when you have stood on it too long; from Knight rank up it also drags you in from range and
   cuts as you arrive. Its state is `cast`: the off hand up and open, the red DODGE tell, no guard. A dash or a step out of

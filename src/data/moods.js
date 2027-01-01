@@ -85,7 +85,7 @@ export const CHAPTER_MOOD = {
   // (Crossed Out, the Sith's story)
   'the-lamp': 'loss', 'chains-six': 'dread', 'quiet-ship': 'dread', 'other-door': 'dread', 'ash-road': 'tender', seven: 'noble', 'wardens-clerk': 'dread', tove: 'loss', 'quiet-house': 'wonder', keeper: 'noble', 'empires-count': 'dread',
   'night-vael-came': 'dread', 'thirtieth-night': 'loss', 'whoever-stays': 'noble', 'black-ships': 'resolve', 'twenty-seven-nights': 'loss', 'middle-road': 'dread', 'empty-chair': 'dread', 'open-door-six': 'noble',
-  'jedha-six': 'loss', 'spearhead-six': 'resolve', 'lamp-citadel': 'loss', 'lamp-road': 'tender',
+  'jedha-six': 'loss', 'spearhead-six': 'resolve', 'lamp-citadel': 'loss', 'lamp-road': 'tender', 'throne-six': 'dread', 'thirty-nights': 'loss', 'other-side': 'tender',
 };
 
 /* The melodies the scenes own (original). Same layout as a theme in data/score.js */

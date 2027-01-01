@@ -204,6 +204,7 @@ in order: where am I (the title and the place), why (one line, with who says it)
 - **The key is on the button** (Space, or the pad's A), not in a line under it. Anything else about the act stays off the card.
 - **There is always a way home.** Every chapter of every act, Act IV too, offers the hero's own hub beside BEGIN (not to a co-op
   guest). So does the pause screen partway through one, wherever the run was started; it says the chapter starts again.
+  The Jedi's missions end there by themselves (`docs/state-machines.md`, "Home between missions").
 - Check it with `node tools/shots/chapter-cards.mjs . <out dir> <tag>`, and the way home with `npm run smoke:way-home`.
 
 ![The briefing before and after](screenshots/chapter-brief.jpg)

@@ -44,6 +44,12 @@ export const LIFT = {
   cloud: [185, 330],                              // the cloud she goes through, m up
   from: 210, to: 1600, lean: 0.16,                // over the world: how high she comes out of the cloud, where the stick is yours, and how far round it she runs meanwhile
 };
+// landing (the take-off's own way, flown backwards): seconds for each part
+export const LAND = {
+  down: 2.3,                          // from open space to the cloud
+  come: 4.4, settle: 2.5, rest: 1.5,  // out of the cloud and down the way · onto the pad, legs out · the engines stop
+  dip: 15, flare: 7,                  // the nose: how far down it points on the way in, and how far up as she slows, degrees
+};
 /* WHERE SHE STANDS ON EACH WORLD: the layout whose sky, ground and horizon the shot is made of (data/worlds.js themeFor),
    and the way she goes (degrees, 0 is north): picked so nothing tall is in the way:
    GAME.flight.clear() measures it).   w: how wide a clearing she stands in, m (90)   bare: without the rocks and houses close round it.   city: she stands in Khel Dar's own streets, at that spot of them. A world not here (a wreck, deep space)

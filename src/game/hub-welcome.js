@@ -28,6 +28,7 @@ import { onFileSwitch } from '../engine/save-files.js';
 import { nextChapter } from './saved-runs.js';
 import { NEWS_TUNE } from '../data/hub-news.js';
 import { homeSpot, homeGone } from './home-folk.js';
+import { departStep, homeGreeting } from './go-home.js';
 
 const key = (hub) => 'sw_hubwelcome_' + hub;
 export function welcomeSeen(hub){ try { return localStorage.getItem(key(hub)) === '1'; } catch(e){ return true; } }   // (no storage: never nag)
@@ -37,7 +38,8 @@ const SIDE_NAME = { n: 'NORTH', s: 'SOUTH', e: 'EAST', w: 'WEST' };
 // Q: the list that is up, { kind: 'first' | 'news' | 'around' | 'way', rows: [{ wing, id, task, say, last, start, done, news }] }
 //   home: this visit has begun (in from a run or the title screen, not through a door) · wait: until the list comes up
 //   lineT: the guide's words, and the whole list, stay open this long · doneT: a finished list stays up this long
-const W = { standIn: false, home: false, hub: null, wait: 0, Q: null, now: null, there: false, greetT: 0, lineT: 0, doneT: 0, beacon: null, at: '' };
+//   hail: what the guide says as you land from a mission (data/way-home.js) · hailed: the last one said
+const W = { hail: '', hailed: '', standIn: false, home: false, hub: null, wait: 0, Q: null, now: null, there: false, greetT: 0, lineT: 0, doneT: 0, beacon: null, at: '' };
 const guest = () => net.role === 'guest' && connected();
 const hubNow = () => HUBS[G.hubId] || HUBS.temple;
 const dataNow = () => { const D = WELCOME[G.hubId] || null; if (!D || !D.standIn || !W.standIn) return D; const T = D.standIn.then; return { ...D, ...D.standIn, ...(T && homeGone(G.hubId, T.place) ? T : null) }; };
@@ -106,14 +108,17 @@ export function welcomeStation(s){
   const Q = W.Q;
   if (!Q || !s || s.act === 'welcome' || s.act === 'ready') return;
   const r = Q.rows.find(r => r.wing === G.hubWing && r.id === s.id);
-  if (r){ if (!r.done && !(r.start && Q.kind === 'first')) tick(r); }
+  if (r){ if (!r.done && !sets(r, Q)) tick(r); }
   else if (errand(Q)) put(kept());
 }
 
 /* ---------- the lists ---------- */
+const sets = (r, Q) => r.start && Q.kind !== 'around';   // (setting off is its own end: standing there isn't)
 const errand = (Q) => Q.kind === 'way' || Q.kind === 'around';
 // the starter questline's steps (`done`: the ones this file has behind it, or null for a walk round that keeps nothing)
-const tourRows = (done) => (dataNow() || { tour: [] }).tour.filter(t => stationOf(t.wing, t.station)).map(t => ({
+// (a story under way sets off from its own spot on the landing platform, not the table: game/go-home.js)
+const setOff = (t) => { const D = t.last && !guest() && hubOf(G.hero) === G.hubId && departStep(); return D ? { ...t, wing: D.wing, station: D.id, task: D.task, say: D.say, last: D.say } : t; };
+const tourRows = (done) => (dataNow() || { tour: [] }).tour.map(setOff).filter(t => stationOf(t.wing, t.station)).map(t => ({
   wing: t.wing, id: t.station, task: guest() && t.guestTask || t.task, say: t.say, last: guest() && t.guestLast || t.last, start: !!t.last,
   done: !!done && !t.last && done.includes(t.station) }));
 // what this save file still has to do here: the starter questline while it is open, then whatever is new, or null
@@ -121,10 +126,13 @@ function kept(){
   const hub = G.hubId, first = WELCOME[hub] && firstSteps(hub);
   if (first) return { kind: 'first', rows: tourRows(first) };
   const news = !guest() && hubOf(G.hero) === hub ? newsSteps(hub) : [];
-  return news.length ? { kind: 'news', rows: news.map(n => ({ wing: n.wing, id: n.station, task: n.task, say: n.say, news: n.id })) } : null;
+  const off = !guest() && hubOf(G.hero) === hub && departStep();   // (the last step: the next mission)
+  const rows = news.map(n => ({ wing: n.wing, id: n.station, task: n.task, say: n.say, news: n.id }));
+  if (off) rows.push({ ...off, last: off.say, start: true });
+  return rows.length ? { kind: 'news', rows } : null;
 }
 function put(Q){
-  W.Q = Q; W.now = null; W.there = false; W.greetT = 0; W.lineT = TUNE.lineHold; W.doneT = 0;
+  W.Q = Q; W.now = null; W.there = false; W.greetT = 0; W.hail = ''; W.lineT = TUNE.lineHold; W.doneT = 0;
   if (!Q) dropBeacon();
 }
 // a step done, in whatever order: remembered, and the next one is in hand (or the list is finished, and stays up a moment)
@@ -198,14 +206,15 @@ export function updateWelcome(dt){
     if (hello){ markSeen(G.hubId); if (WELCOME[G.hubId]) openFirst(G.hubId); }
     else if (!guest() && hubOf(G.hero) === G.hubId && !firstSteps(G.hubId)) gatherNews(G.hubId);
     put(kept());
-    if (W.Q){ if (hello) W.greetT = TUNE.greet; S.uiClick(); }
+    const hail = !hello && homeGreeting() || '';
+    if (W.Q){ if (hello || (hail && hail !== W.hailed)) W.greetT = TUNE.greet; if (W.greetT > 0) W.hail = W.hailed = hail; S.uiClick(); }
   }
   const D = dataNow();
   if (!W.Q || !D) return;
   if (W.lineT > 0) W.lineT -= dt;
   for (const r of W.Q.rows){
     if (r.done || r.wing !== G.hubWing || !reached(stationOf(r.wing, r.id))) continue;
-    if (!(r.start && W.Q.kind === 'first')) tick(r);   // (the first run is done by setting off on it, not by standing at the table)
+    if (!sets(r, W.Q)) tick(r);   // (the first run is done by setting off on it, not by standing at the table)
   }
   const Q = W.Q, now = Q.rows.find(r => !r.done) || null;
   if (now !== W.now){ W.now = now; W.there = false; }
@@ -232,7 +241,7 @@ export function updateWelcome(dt){
   const hello = W.greetT > 0, open = W.lineT > 0 || !now;
   shared.hubQuest = {
     title: TITLE[Q.kind](lower(hubNow().home)), rows: Q.rows.map(r => ({ task: r.task, done: !!r.done, now: r === now })),
-    who: nameOf(D.guide), say: !now ? '' : hello ? greeting(D) : W.there && now.last || now.say,
+    who: nameOf(D.guide), say: !now ? '' : hello ? W.hail || greeting(D) : W.there && now.last || now.say,
     way: hello ? 'Follow the light, or explore.' : way, keys: hello && !touch() ? 'W A S D' : '', open, target,
   };
 }

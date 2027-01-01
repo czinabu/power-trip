@@ -211,7 +211,7 @@ export function helmPanel(ctx){
   const list = [];
   const add = (b) => { list.push(b); return list.length - 1; };
   // a run on another world: the jump, the ship parked there, then the run (on the world it's at: just the run)
-  const fly = (w, run) => { if (!w || w.id === at.id){ run(); return; } arriveAt(w.id, hubId); hyperjump(w, run); };
+  const fly = (w, run) => { if (!w || w.id === at.id){ if (!ctx.landThen(run)) run(); return; } arriveAt(w.id, hubId); hyperjump(w, run); };
   const play = (label, run) => () => ctx.askParty(label, () => fly(course, run));
   const entries = worldEntries(T, ctx, play);
   // (the raid opens its own page first: BEGIN there makes the jump, ui/hub-ui.js)

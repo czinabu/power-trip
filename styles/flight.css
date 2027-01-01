@@ -29,11 +29,18 @@ body.flying :is(#hud,#boonstrip,#threats,#hitmark,#dmgind,#handp,#routep,#suppvi
 .fl-arrow i{position:absolute;left:-13px;top:-13px;width:26px;height:26px}
 .fl-arrow i::after{content:'';position:absolute;inset:0;background:var(--gc,#fff);clip-path:polygon(100% 50%,20% 8%,42% 50%,20% 92%)}
 .fl-say{position:absolute;left:50%;top:25%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;font:700 22px/1 var(--font-ui);letter-spacing:.02em;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.8);opacity:0;transition:opacity .15s}
+.fl-say span + kbd{margin-left:26px}
 .fl-say.on{opacity:1}
 #flight kbd{font:700 14px/1 var(--font-ui);min-width:26px;height:26px;padding:0 7px;border:0;border-radius:0;color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink);text-shadow:none}
 .fl-name{position:absolute;left:50%;top:15%;transform:translateX(-50%);white-space:nowrap;font:var(--hx-display-w) 52px/1 var(--hx-display);letter-spacing:var(--hx-display-ls);text-shadow:0 2px 14px rgba(0,0,0,.8);opacity:0}
 .fl-name.on{animation:flname 3.6s ease-out both}
 @keyframes flname{0%{opacity:0}16%,70%{opacity:1}100%{opacity:0}}
+.fl-talk{position:absolute;left:50%;bottom:5vh;transform:translateX(-50%);z-index:1;box-sizing:border-box;width:max-content;max-width:min(32em,calc(100vw - 32px));padding:.4em .9em .48em;border-radius:5px;text-align:center;
+  font:500 calc(clamp(17px,2.9vh,64px)*var(--sub))/1.35 var(--font-ui);color:#fff;background:rgba(4,8,14,var(--sub-bg));opacity:0;transition:opacity .2s}
+.fl-talk.on,#flight.quiet > .fl-talk.on{opacity:1}
+#flight.quiet > .fl-talk:not(.on){transition:opacity .2s}
+#flight:not(.quiet) > .fl-talk{bottom:auto;top:3vh}   /* (at the stick she sits low in the picture: nothing lies over her) */
+.fl-talk b{display:block;font-size:.72em;color:var(--hx-accent)}
 .fl-keys{position:absolute;left:22px;bottom:20px;display:flex;flex-direction:column;gap:8px;white-space:nowrap;font:600 15px/1 var(--font-ui);color:var(--hx-text);text-shadow:0 1px 3px #000,0 0 6px #000}
 .fl-keys span{display:flex;align-items:center;gap:7px}
 #flight .fl-keys kbd{font-size:12px;min-width:21px;height:21px;padding:0 5px;color:var(--hx-text);background:var(--hx-paper-solid);box-shadow:0 0 0 1px var(--hx-line)}

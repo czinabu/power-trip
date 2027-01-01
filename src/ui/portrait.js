@@ -56,7 +56,7 @@ async function take(hero){
   const sig = wanted(hero), of = file;
   try {
     if (!sig){ have[hero] = null; store(hero, null); await boot.figure(hero, null); return; }
-    if (hero === 'jedi' && onItsWay(wornLook())){   // (the new man, on trial: once he is here, and never in the middle of play)
+    if (hero === 'jedi' && onItsWay(wornLook())){   // (once the new man's files are here, and never in the middle of play)
       await hisFirst(wornLook());
       if (of !== file || !have || wanted(hero) !== sig || onItsWay(wornLook()) || (G.mode !== 'menu' && !loadingNow())) return;
     }

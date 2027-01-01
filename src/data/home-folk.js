@@ -81,6 +81,10 @@ export const PLACES = {
         { after: 'exegol', if: { ilsa: 'struck', vexis: 'ended' }, wing: 'training', at: [-14.6, -13.4], face: [-6, -20], props: [],
           say: [[[VAEL, '...'], [YOU, 'Say it.'], [VAEL, 'You teach them well.']], [[VAEL, 'She used to stand where you stand.'], [YOU, 'I know.']]],
           news: { task: 'Find Vael in the training wing', say: 'I have been watching the class. Come and find me in the training wing.' } },
+        // the night before Mustafar: he is packed, and by the ship already (stages are only ever added at the end: what has been told is kept by number)
+        { win: ['jakku', 'mustafar'], wing: 'landing', at: [-5.2, -13.2], face: [0, -9], props: [['crate', -6.9, -14.1, 0.5, { high: 0.56 }]],
+          say: ['I have not packed a bag in eight years. It took me four minutes.', 'I found him, and I trained him. So I am coming, and you may argue on the way.', [[YOU, 'You could stay. They need you here.'], [VAEL, 'They need you here. I am only old.']]],
+          news: { task: 'Speak to Vael by the ship', say: 'I am down by the ship already. I did not want to be talked out of it.' } },
         // and for a Knight who went to Vexis in her place (data/knight-road.js): he is home, and it isn't all right
         { after: 'knight-chair', if: { cross: 'went' }, say: ['Tarn cut me down and carried me out. I asked him to stop twice.', 'Somebody kept it lit. I have not asked who.'] },
         { after: 'knight-chair', if: { cross: 'went', tarn: 'struck' }, say: ['Kast cut me down and had me carried out. I asked them to stop twice.', 'Somebody kept it lit. I have not asked who.'] },
@@ -147,6 +151,19 @@ export const PLACES = {
           say: ['Pell makes the marks now, one for each of them who comes home.', 'Pell asked me who used to do this. I said nobody got the chance.'] },
         { after: 'exegol', if: { tarn: 'struck', ledger: 'burned' }, gone: true, look: 'TARN\'S STAND', props: [['lectern', ...STAND, Math.PI / 2, { book: 'new', n: 18 }]],
           say: ['The children write their own names in it. They left the first line empty.', 'I asked who the first line was for. Pell said I knew.'] },
+        // what the ashes had in them, on the way to Return to Jedha
+        { win: ['open-door', 'return'], if: { ledger: 'saved', tarn: 'spared' }, does: 'stand', props: [['lectern', ...STAND, Math.PI / 2, { book: 'ledger', marks: 3 }]],
+          say: ['I went back through what we pulled out of the archive\'s ashes. This was under the rest. Look at the floor plan.', 'He never came to Jedha for the Ledger. There is a gate under our dais. I grew up on top of it.'],
+          news: { task: 'See what Tarn found in the ashes', say: 'Tarn has been through the ashes from the old archive, and has gone very quiet. You should see it.' } },
+        { win: ['open-door', 'return'], if: { ledger: 'burned', tarn: 'spared' }, does: 'stand', props: [['lectern', ...STAND, Math.PI / 2, { book: 'new', n: 6 }]],
+          say: ['I went back through what was left of the archive, for names. I found a floor plan.', 'He never came to Jedha for the Ledger. There is a gate under our dais. I grew up on top of it.'],
+          news: { task: 'See what Tarn found in the ashes', say: 'Tarn has been through the ashes from the old archive, and has gone very quiet. You should see it.' } },
+        { win: ['open-door', 'return'], if: { tarn: 'struck', ledger: 'saved' }, gone: true, look: 'TARN\'S STAND', props: [['lectern', ...STAND, Math.PI / 2, { book: 'ledger', marks: 3 }]],
+          say: ['Sera left a floor plan on the stand. It was in the archive\'s ashes. There is a gate drawn under the dais.', 'Tarn grew up in that temple. He would have known what he was looking at.'],
+          news: { task: 'See what Sera found in the ashes', say: 'Sera has been through the ashes from the old archive. She left something on the stand. You should see it.' } },
+        { win: ['open-door', 'return'], if: { tarn: 'struck', ledger: 'burned' }, gone: true, look: 'TARN\'S STAND', props: [['lectern', ...STAND, Math.PI / 2, { book: 'new', n: 6 }]],
+          say: ['Sera left a floor plan on the stand. It was in the archive\'s ashes. There is a gate drawn under the dais.', 'Tarn grew up in that temple. He would have known what he was looking at.'],
+          news: { task: 'See what Sera found in the ashes', say: 'Sera has been through the ashes from the old archive. She left something on the stand. You should see it.' } },
       ] },
 
     { id: 'sera', who: SERA, wing: 'hall', at: [26.4, -8.6], face: [24.2, -7.2], does: 'sit', high: 0.5, props: [['bench', 26.4, -8.6, -1]],

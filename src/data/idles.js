@@ -166,7 +166,7 @@ export const STANDS = {
 };
 // how each of the story's cast stands (data/cast.js). Anyone not here: by what they are (STANDS_OF)
 export const CAST_STAND = {
-  'MASTER VAEL': 'sleeves', 'ILSA VENN': 'behind', 'TARN ODO': 'folded', 'SERA QUILL': 'clasped', 'GENERAL KAST': 'behind', 'CAPTAIN DACE': 'belt',
+  'MASTER VAEL': 'sleeves', 'THE KNIGHT': 'sleeves', 'ILSA VENN': 'behind', 'TARN ODO': 'folded', 'SERA QUILL': 'clasped', 'GENERAL KAST': 'behind', 'CAPTAIN DACE': 'belt',
   'THE MANDALORIAN': 'thumbs', 'THE ARMORER': 'clasped', 'KAEL VARR': 'folded', 'SKYE': 'hips', 'BRAKKA': 'folded', 'OSSIK VANE': 'belt',
 };
 export const STANDS_OF = {

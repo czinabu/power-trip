@@ -36,6 +36,7 @@ async function film(hero, list){
     const real = performance.now.bind(performance), raf = requestAnimationFrame.bind(window);
     let held = null, q = [];
     navigator.getGamepads = () => [];
+    Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });   // (the Jedi's clothes move as they do on a good computer: src/player/model/newman/clothes.js)
     performance.now = () => held == null ? real() : held;
     window.requestAnimationFrame = f => { if (held == null) return raf(f); q.push(f); return q.length; };
     window.__hold = () => { held = real(); };
@@ -103,7 +104,9 @@ function director(){
     G.paused = false;
     __step();
   };
-  window.__stage = (o) => {
+  // his clothes are worked out on a thread of their own, which keeps to no held clock: it gets the time it needs after every step
+  const clothed = async () => { const C = p.man && p.man.clothes; for (let i = 0; C && i < 400 && (C.busy || !C.ready); i++) await new Promise(r => setTimeout(r, 2)); };
+  window.__stage = async (o) => {
     S = null; turn = null; ups = [];
     for (const k of ['w', 'a', 's', 'd', 'space', 'shift', 'f', 'c', 'x', 'r', 'v', 'q', 'g', 'z', 'lmb', 'rmb']) press(k, false);
     GAME.startSandbox(); G.paused = false;   // (a fresh visit: nothing of the last clip's left lying about)
@@ -111,7 +114,7 @@ function director(){
     if (GAME.arena().layout !== o.map) GAME.buildArena(GAME.mapLevels()[o.map]);
     if (o.look){ const L = JSON.stringify({ [G.hero]: o.look }); localStorage.setItem('sw_look', L); localStorage.setItem('sw_look_kept', L); } else localStorage.removeItem('sw_look');
     GAME.restyle();
-    G.sandboxGod = true; G.camStyle = undefined;
+    G.sandboxGod = true; G.camStyle = undefined; G.sbForceLevel = o.level || null;
     GAME.sandboxKitAll(false); for (const k of o.kit || []) GAME.setSandboxKit(k, true);
     if (G.hero === 'jedi'){ const form = o.form || 'niman'; GAME.setLoadout([form, null, null]); GAME.switchStance(form, true); G.stanceCd = 0; }
     if (o.weapon) GAME.switchWeapon(o.weapon);
@@ -121,7 +124,7 @@ function director(){
     const stand = () => { p.group.position.x = x; p.group.position.z = z; p.vel.set(0, 0, 0); p.moveVel.set(0, 0, 0); G.yaw = p.faceYaw = yaw; G.pitch = o.pitch ?? 0.1; };
     stand();
     while (GAME.squad.allies.length < (o.squad || 0)) GAME.squad.addSquadmate();
-    for (let i = 0; i < 100; i++){ step(); stand(); }
+    for (let i = 0; i < 100; i++){ step(); stand(); await clothed(); }
     at = p.group.position.clone();
     for (const [type, side, ahead, how = {}] of o.foes || []){
       const q = place(at, side, 0, ahead);
@@ -133,9 +136,11 @@ function director(){
     const F = o.foes || [], mark = o.mark || (F.length ? [F.reduce((s, q) => s + q[1], 0) / F.length, 1.2, F.reduce((s, q) => s + q[2], 0) / F.length] : null), m = mark && place(at, ...mark);
     let yw = yaw, pt = o.pitch ?? 0.1;
     for (let i = 0; i < 90; i++){
-      step(); stand(); G.yaw = yw; G.pitch = pt;
+      step(); stand(); G.yaw = yw; G.pitch = pt; await clothed();
       if (!m) continue;
-      const to = m.clone().sub(camera.position).normalize(), is = new V(0, 0, -1).applyQuaternion(camera.quaternion);
+      // (the Jedi's crosshair is cast from himself, along the way the view looks; the others' from the lens: player/aim.js)
+      const from = G.hero === 'jedi' ? place(p.group.position, 0, GAME.CFG.camera.ja.aimHeight, 0) : camera.position;
+      const to = m.clone().sub(from).normalize(), is = new V(0, 0, -1).applyQuaternion(camera.quaternion);
       const dy = Math.atan2(to.x, to.z) - Math.atan2(is.x, is.z);
       yw += Math.atan2(Math.sin(dy), Math.cos(dy)) * 0.15; pt -= (Math.asin(to.y) - Math.asin(is.y)) * 0.15;
     }
@@ -150,13 +155,13 @@ function director(){
     const mix = (a, b) => b ? a.map((v, i) => v + (b[i] - v) * e) : a, o = at.clone().add(cam);
     return { eye: place(o, ...mix(S.cam, S.camTo)), to: place(o, ...mix(S.aim, S.aimTo)) };
   };
-  window.__take = (n, shoot) => {
+  window.__take = async (n, shoot) => {
     let v;
     for (let i = 0; i < n; i++){
       for (const [t, w] of S.do || []) if (t === f) act(w);
       for (const u of ups) if (u[0] === f) press(u[1], false);
       if (turn){ const u = Math.min(1, (f - turn.t0) / turn.n); G.yaw = turn.from + turn.by * u * u * (3 - 2 * u); if (u === 1) turn = null; }
-      step(); f++; v = frame();
+      step(); f++; v = frame(); await clothed();
     }
     if (!shoot) return null;
     const was = [camera.position.clone(), camera.quaternion.clone(), camera.fov], shut = [];

@@ -37,8 +37,8 @@ export const KNIGHT_LOOK = { of: () => ({ jedi: {} }) };
 export const SIX_LOOK = { of: () => ({ jedi: {} }) };   // (and Six, for the Knight who went to them: game/knight-road.js)
 
 export const CAST = {
-  'SIX': { kind: 'hero', as: 'jedi', saber: true, get look(){ return SIX_LOOK.of(); } },
-  'THE KNIGHT': { kind: 'hero', as: 'jedi', saber: true, get look(){ return KNIGHT_LOOK.of(); } },
+  'SIX': { kind: 'hero', as: 'jedi', yours: true, saber: true, get look(){ return SIX_LOOK.of(); } },
+  'THE KNIGHT': { kind: 'hero', as: 'jedi', yours: true, saber: true, get look(){ return KNIGHT_LOOK.of(); } },
   // ---------------- the Jedi's story ----------------
   'MASTER VAEL': jedi({ parts: { hair: 'long', beard: 'full' }, palette: { skin: 0xc58c64, hair: 0xd8d4cc, robe: 0x3b2a1e, tabard: 0x6b4f37, tunic: 0xd2c4a2 }, build: { bulk: 0.95 } }, { stays: true }),
   // CROSSED OUT (data/the-lamp.js): a Jedi with his hood up, and somebody who saw a light. Nobody says who either of them is, so nothing else may

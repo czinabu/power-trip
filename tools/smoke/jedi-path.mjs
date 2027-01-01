@@ -114,7 +114,7 @@ try {
   check(plain > 0 && less < plain && less > plain * 0.9, 'a push really costs a Consular less (' + plain + ' → ' + less + ')');
 
   // ---- seen ----
-  const rim = () => page.evaluate(() => { const m = (GAME.player.cloth || []).filter(C => C.mesh.userData.thread && C.mesh.userData.threadSlot === 'robetrim').map(C => C.mesh.userData.thread.value.toArray()); return { n: m.length, w: m.length ? m[0][3] : 0, c: m.length ? m[0].slice(0, 3) : null }; });
+  const rim = () => page.evaluate(() => { const { cloth, man } = GAME.player, worn = [...(cloth || []).map(C => C.mesh), ...(man ? man.clothes.meshes : [])], m = worn.filter(c => c.userData.thread && c.userData.threadSlot === 'robetrim').map(c => c.userData.thread.value.toArray()); return { n: m.length, w: m.length ? m[0][3] : 0, c: m.length ? m[0].slice(0, 3) : null }; });
   await setPath(null); await page.waitForTimeout(900); const r0 = await rim();
   await setPath('sentinel', 0); await page.waitForTimeout(900); const r1 = await rim();
   await setPath('guardian', 1); await page.waitForTimeout(900); const r2 = await rim();

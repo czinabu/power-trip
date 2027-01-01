@@ -68,6 +68,8 @@ import { HUBS } from '../data/hub.js';
 import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { net } from '../net/session.js';
 import { runLabel } from '../game/hub.js';
+import { BY_SHIP, landing } from '../game/go-home.js';
+import { flyIn } from '../game/ship-trips.js';
 import { nextMission, winPays } from '../game/next-up.js';
 import { missionById } from '../data/arcade.js';
 import { showBanner } from './banners.js';
@@ -397,7 +399,7 @@ document.addEventListener('campaignmark', () => refreshContinue());   // (the he
    A pick with no row starts the campaign. (docs/state-machines.md) */
 let byDoor = false;   // (walked into the dojo from the training wing: setAnnexDoor)
 const LAUNCH = {
-  temple:   { start: () => { const from = G.hubArrive; G.hubArrive = null; startHub(G.hubWing, from); } },   // the hub: the hero's own (game/hub.js)
+  temple:   { start: () => { const from = G.hubArrive; G.hubArrive = null; startHub(G.hubWing, from); if (from === BY_SHIP) flyIn(); } },   // the hub: the hero's own (game/hub.js); home from a mission, she lands first
   zone:     { start: () => startZone(G.zoneSel, { guest: G.coopJoin }) },   // an open zone (game/zone.js), alone or after the host
   campaign: { start: () => { if (canResume() && G.ngNext == null) resumeRun(); else startCampaign(); },   // (NEW GAME+ armed: a fresh run at its tier, game/campaign.js)
               join: () => { if (coopRun.ch >= 0){ G.storyHero = coopRun.sh || null; G.ngPlus = coopRun.ng | 0; joinCampaign(coopRun.ch, coopRun.a2, coopRun.w, coopRun.wt); } else startCoopCampaign(coopRun.lv, coopRun.w, coopRun.wt); } },
@@ -1184,6 +1186,14 @@ window.addEventListener('chapcard-hub', () => {
   if (storyHero() !== 'gate' && !sixRun()) G.resumeRun = captureRun();
   goTemple();
 });
+// a chapter that ends at home (game/go-home.js): the same, with nothing to click, onto the landing platform
+window.addEventListener('story-home', () => {
+  if (G.mode !== 'play' || !ownChapter()) return;
+  saveLeaving(true);
+  G.resumeRun = captureRun();
+  const W = landing(hubIdFor()); if (W) G.hubWing = W.wing;
+  G.hubArrive = BY_SHIP; goTemple(true);
+});
 setTrainHook((formId) => {
   G.resumeRun = captureRun();   // (saved at the chapter's close: the trial stays won, game/saves.js resumeRun)
   trainOnForm(formId);
@@ -1304,6 +1314,13 @@ export function hubLaunch(mode, mid){
   if (mode === 'campaign') pickUpSavedRun();
   beginFromMenu();
   return true;
+}
+// the marked spot at home (game/go-home.js): the story goes on, straight to its next briefing
+export function hubSetOff(){
+  leaveHub();
+  if (!setModeSel('campaign')){ showMenuStep('mode'); return; }
+  showMenuStep('hero'); pickUpSavedRun(); G.missionKit = null;
+  launchNow();
 }
 // a master's lesson (PROFILE > MASTERS: ui/teachings-ui.js): the training grounds, opening on it, from the hub or the menu
 export function trainWith(id){

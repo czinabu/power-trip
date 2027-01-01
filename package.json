@@ -98,6 +98,7 @@
     "smoke:collision": "node tools/smoke/collision.mjs",
     "smoke:bodies": "node tools/smoke/bodies.mjs",
     "smoke:evacuees": "node tools/smoke/evacuees.mjs",
+    "smoke:heel": "node tools/smoke/heel.mjs",
     "smoke:holds": "node tools/smoke/holds.mjs",
     "smoke:handwork": "node tools/smoke/handwork.mjs",
     "smoke:journey": "node tools/smoke/journey.mjs",

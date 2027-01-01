@@ -14,7 +14,7 @@ const L = arc(74, 160, 232), R = arc(74, 20, -52);   // (nothing under the cross
 el.innerHTML = '<div class="fl-course"><i></i><b></b></div><div class="fl-arrow"><i></i><b></b></div>' +
   '<div class="fl-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="bk" d="' + L + '"/><path class="bk" d="' + R + '"/><path class="fl-sp" pathLength="100" d="' + L + '"/><path class="fl-bo" pathLength="100" d="' + R + '"/>' +
     '<path class="fl-x" d="M100 86v8M100 106v8M86 100h8M106 100h8"/><circle class="fl-st" cx="100" cy="100" r="3.2"/></svg><span class="fl-v"></span></div>' +
-  '<div class="fl-say" aria-live="polite"></div><div class="fl-name" aria-live="polite"></div><div class="fl-keys"></div><div class="fl-flash"></div>';
+  '<div class="fl-say" aria-live="polite"></div><div class="fl-name" aria-live="polite"></div><div class="fl-talk" aria-live="polite"><b></b><span></span></div><div class="fl-keys"></div><div class="fl-flash"></div>';
 document.body.appendChild(el);
 const veil = document.createElement('div'); veil.id = 'flightveil'; document.body.appendChild(veil);
 const $ = (c) => el.querySelector('.' + c), E = { course: $('fl-course'), arrow: $('fl-arrow'), ring: $('fl-ring'), sp: $('fl-sp'), bo: $('fl-bo'), st: $('fl-st'), v: $('fl-v'), say: $('fl-say'), name: $('fl-name'), keys: $('fl-keys'), flash: $('fl-flash') };
@@ -26,6 +26,7 @@ const put = (k, v, f) => { if (was[k] !== v){ was[k] = v; f(v); } };   // (the p
 const one = (t) => '<kbd>' + t + '</kbd>';
 const cap = (k, p) => pad.active ? p.split(' ').map(q => one((PAD_GLYPHS[pad.family] || PAD_GLYPHS.xbox)[q] || q)).join('') : k.split(' ').map(q => one(keyText(q))).join('');
 const KEYS = [['W S', 'LS', 'Throttle'], ['A D', 'LS', 'Slide'], ['SHIFT', 'RT', 'Boost'], ['X', 'X', 'Brake'], ['RMB', 'LT', 'Drift'], ['Q E', 'LB RB', 'Roll'], ['M', 'Y', 'Map'], ['G', 'B', 'Leave the helm']];
+const TRIP_KEYS = [...KEYS.slice(0, 6), ['G', 'B', 'Skip to the landing']];   // (a flight the story asks for: its course is set)
 const FIGHT_KEYS = [['LMB', 'RT', 'Fire'], ['W S', 'LS', 'Throttle'], ['SHIFT', 'A', 'Boost'], ['RMB', 'LT', 'Drift'], ['Q E', 'LB RB', 'Roll'], ['X', 'X', 'Brake'], ['R', 'Y', 'Pick a target'], ['G', 'B', 'Leave the helm']];
 
 export const hudUp = (on) => { el.hidden = !on; document.body.classList.toggle('flying', on); for (const k in was) delete was[k]; E.name.className = 'fl-name'; if (on) E.keys.innerHTML = ''; };
@@ -35,9 +36,13 @@ export const flash = (k, col = '') => { put('flashc', col, v => { E.flash.style.
 /* a world's name, on arriving over it */
 export function showName(name){ E.name.textContent = nice(name); E.name.classList.remove('on'); void E.name.offsetWidth; E.name.classList.add('on'); }
 
+/* somebody talking on the way: { who, say }, or null */
+export function drawTalk(l){ const e = $('fl-talk'); if (l){ e.firstChild.textContent = nice(l.who); e.lastChild.textContent = l.say; } e.classList.toggle('on', !!l); }
+
+/* s: { key, pad, t, or: a second of the same beside it } */
 function sayLine(s){
   const dev = pad.active ? pad.family : 'keys';
-  put('say', s ? (s.key || '') + s.t + dev : '', () => { E.say.innerHTML = s ? (s.key ? cap(s.key, s.pad) : '') + '<span></span>' : ''; if (s) E.say.lastChild.textContent = s.t; E.say.classList.toggle('on', !!s); });
+  put('say', s ? (s.key || '') + s.t + (s.or ? s.or.t : '') + dev : '', () => { const all = s ? (s.or ? [s, s.or] : [s]) : []; E.say.innerHTML = all.map(o => (o.key ? cap(o.key, o.pad) : '') + '<span></span>').join(''); E.say.querySelectorAll('span').forEach((e, i) => { e.textContent = all[i].t; }); E.say.classList.toggle('on', !!s); });
 }
 /* H: { nose: {x, y} (px), stick, speed 0..1.8, ms, boost 0..1, spent, course: null | { x, y, on (in view), ang, name, col, ready, near 0..1 }, say: null | { key, pad, t }, quiet (nothing but the flash, and `say` if there is one), keys (show them all), corner (her wing is where the keys are: put them away), fight (the keys a fight needs, flight/fight.js) } */
 export function drawHud(H){
@@ -58,5 +63,5 @@ export function drawHud(H){
   } else put('ready', false, () => { E.course.classList.remove('set'); E.ring.classList.remove('set'); });
   put('clear', !!H.corner, v => { E.keys.style.visibility = v ? 'hidden' : ''; });
   sayLine(H.say); const dev = pad.active ? pad.family : 'keys';
-  put('keys', (H.keys ? 'all' : 'few') + dev + !!H.fight, () => { E.keys.innerHTML = (H.fight ? FIGHT_KEYS : KEYS).slice(H.keys ? 0 : 6).map(([k, p, t]) => '<span>' + cap(k, p) + t + '</span>').join(''); });
+  put('keys', (H.keys ? 'all' : 'few') + dev + !!H.fight + !!H.trip, () => { E.keys.innerHTML = (H.fight ? FIGHT_KEYS : H.trip ? TRIP_KEYS : KEYS).slice(H.keys ? 0 : 6).map(([k, p, t]) => '<span>' + cap(k, p) + t + '</span>').join(''); });
 }

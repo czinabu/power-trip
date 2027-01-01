@@ -69,6 +69,7 @@ import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { net } from '../net/session.js';
 import { runLabel } from '../game/hub.js';
 import { BY_SHIP, landing } from '../game/go-home.js';
+import { flyIn } from '../game/ship-trips.js';
 import { nextMission, winPays } from '../game/next-up.js';
 import { missionById } from '../data/arcade.js';
 import { showBanner } from './banners.js';
@@ -398,7 +399,7 @@ document.addEventListener('campaignmark', () => refreshContinue());   // (the he
    A pick with no row starts the campaign. (docs/state-machines.md) */
 let byDoor = false;   // (walked into the dojo from the training wing: setAnnexDoor)
 const LAUNCH = {
-  temple:   { start: () => { const from = G.hubArrive; G.hubArrive = null; startHub(G.hubWing, from); } },   // the hub: the hero's own (game/hub.js)
+  temple:   { start: () => { const from = G.hubArrive; G.hubArrive = null; startHub(G.hubWing, from); if (from === BY_SHIP) flyIn(); } },   // the hub: the hero's own (game/hub.js); home from a mission, she lands first
   zone:     { start: () => startZone(G.zoneSel, { guest: G.coopJoin }) },   // an open zone (game/zone.js), alone or after the host
   campaign: { start: () => { if (canResume() && G.ngNext == null) resumeRun(); else startCampaign(); },   // (NEW GAME+ armed: a fresh run at its tier, game/campaign.js)
               join: () => { if (coopRun.ch >= 0){ G.storyHero = coopRun.sh || null; G.ngPlus = coopRun.ng | 0; joinCampaign(coopRun.ch, coopRun.a2, coopRun.w, coopRun.wt); } else startCoopCampaign(coopRun.lv, coopRun.w, coopRun.wt); } },

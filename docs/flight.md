@@ -11,7 +11,8 @@ the world the ship is at is drawn in its place. Leaving (`G`) puts you back in t
 | `src/flight/fight.js`, `fight-foes.js`, `fight-fx.js` | the fight, the enemy's pilots, the shots and the fire |
 | `src/flight/flight.js` | the phases, the jump, the camera, what stops her, the frame |
 | `src/flight/space.js` | the scene: stars, dust, tunnel, ship, and the place round a world (`buildPlace`) |
-| `src/flight/ground.js` | taking off: the world under her, the pad, the dust, the cloud |
+| `src/game/ship-trips.js`, `src/data/ship-trips.js` | the ship in the story: when she is flown, and who says what on the way |
+| `src/flight/ground.js` | taking off and landing: the world under her, the pad, the dust, the cloud |
 | `src/flight/worlds.js` | the planets and the nebula, baked once on the graphics card into pictures |
 | `src/flight/keys.js`, `pad.js` | mouse and keys, and a controller |
 | `src/ui/flight-hud.js`, `styles/flight.css` | the crosshair, the course, the one line that says what the next key does |
@@ -35,6 +36,24 @@ deep space) starts in space.
 (`wayTo`, worked out from the map): it must be held within `JUMP.aim` degrees for `JUMP.hold` seconds with no world in the
 way, then `F` jumps. The next world is built under the flash. Near a world `F` opens the helm's page for landing, and
 launching from there is the helm's ordinary launch. The quick jump at the helm (`ui/hyperspace.js`) is still there.
+
+## Landing, and a trip
+
+![Coming down on Mustafar](flight/landing.jpg)
+
+`land` is the take-off's own clear way flown backwards (`stepLanding` in `ground.js`, `LAND` in the data), with her nose the other
+way round: a world that takes off well lands well, and needs nothing more. In a trip `down` comes before it, from open space into
+the cloud. At the stick on your own, launching something from the page to land sets her down first (`landHer`).
+
+A **trip** (`flyTrip`) is a flight the story asks for. `game/ship-trips.js` decides them and `data/ship-trips.js` has the words:
+`leaveBy` as a mission ends (she climbs away from that world, and you say where to: home, or straight to the next one), `flyIn`
+home, which opens in hyperspace with the hub already built behind it, `setOff` from the marked spot at home to the next mission's
+world, and `hopBy` for the one stretch before there is a home, Jedha to the refuge, where nothing is asked. The first way home isn't
+asked about either. (From Jedha to Exegol you walk through the gate: no ship.) The first time out (`sw_flew_<hero>`) the ship is given to you and `F` skips only the take-off, so you fly
+the jump; after that one press goes straight to the landing and one more ends that. Flying it all yourself is always open. The
+jump lasts as long as what is said in it. Before Act II's pick there is no telling where to, so she only leaves. A party doesn't
+fly: it goes straight on. Another hero's story gets this with an entry in `SHIP_TRIPS` (and one in `data/way-home.js`), and every
+mission it goes to needs its world to list it (`GALAXY` `missions`).
 
 ## A fight
 
@@ -77,6 +96,6 @@ change should leave all three heroes at about a minute, and a slower hand (`LAG=
 
 ## Tests
 
-`npm run smoke:flight` (`HEROES=`, `SHOTS=dir`), `npm run smoke:dogfight` (`HEROES=`),
+`npm run smoke:flight` (`HEROES=`, `SHOTS=dir`), `npm run smoke:ship-trips` (`ONLY=first,later,free`), `npm run smoke:dogfight` (`HEROES=`),
 `npm run smoke:flight-clear` (`HEROES=`, `SIZES=`) and `npm run smoke:coop-flight`. They run the clock by hand with
 `GAME.flight.run(seconds, picture)`.

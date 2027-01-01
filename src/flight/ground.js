@@ -1,11 +1,11 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-/* TAKING OFF (flight/flight.js `lift`): the world under her, a scene of its own. It is the place you know from walking there:
+/* TAKING OFF AND LANDING (flight/flight.js `lift`, `land`): the world under her, a scene of its own. It is the place you know from walking there:
    the same painted sky, ground and horizon (data/worlds.js), with her on a pad in the middle of it. The engines wake, she
    comes off the pad in her own dust, draws her legs up, puts her nose to the sky and goes into the cloud; what comes after
    the cloud is flight/space.js. Which place it is for each world, and every time and height: data/flight.js STANDS, LIFT. */
 
 import * as THREE from 'three';
-import { STANDS, LIFT, FROM_SPACE } from '../data/flight.js';
+import { STANDS, LIFT, LAND, FROM_SPACE } from '../data/flight.js';
 import { LIGHT } from '../data/render-look.js';
 import { themeFor } from '../data/worlds.js';
 import { paintsOf, outskirtsStyle } from '../world/arena.js';
@@ -40,7 +40,7 @@ export function buildGround(id, ship){
   const [layout, deg, o = {}] = STANDS[id], W = o.w || 90, T = themeFor({ layout, arena: W }), F = FROM_SPACE[id], tx = paintsOf(T), lt = T.light, low = qualityLevel() === 'low';
   const G = new THREE.Group(), junk = []; ground.add(G);
   const own = (geo, mat) => { const m = new THREE.Mesh(geo, mat); junk.push(geo); G.add(m); return m; };
-  P = { id, G, T, ship, junk, yaw: -deg * Math.PI / 180, t: 0, pos: V(0, REST + 1, 0), q: new THREE.Quaternion(), nose: 0, legs: 1, power: 0, speed: 0, burst: 0 };
+  P = { id, G, T, ship, junk, yaw: -deg * Math.PI / 180, t: 0, pos: V(0, REST + 1, 0), q: new THREE.Quaternion(), nose: 0, legs: 1, power: 0, speed: 0, burst: 0, puff: 1 };
 
   // the light, the air and the look of it, as the arena would set them (world/atmosphere.js)
   const b = brightness(T), d = lt.dir || [30, 50, 20], fog = new THREE.Color(T.fog); if (T.sky.horizon != null && T.aerial !== false) fog.lerp(new THREE.Color(T.sky.horizon), 0.35);
@@ -81,7 +81,7 @@ export function buildGround(id, ship){
   const puffs = (n, col, k) => { const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: puff, color: col, transparent: true, opacity: k, depthWrite: false, fog: false }), n); m.frustumCulled = false; m.renderOrder = 4; junk.push(m.geometry, m.material, m); G.add(m); return m; };
   P.dust = puffs(low ? 40 : 72, dustC, 0.5); P.cloud = puffs(low ? 50 : 90, cloudC, 0.85); P.cloudC = cloudC;
   // (she will go into it here: the way is worked out once, ahead of time)
-  const at = { pos: V(0, P.rest, 0), nose: 0, speed: 0 }; let hit = null; for (let t = 0; t < LIFT.climb; t += 1 / 60){ climb(at, t / LIFT.climb, 1 / 60); if (!hit && at.pos.y > LIFT.cloud[0]) hit = at.pos.clone(); }
+  const at = { pos: V(0, P.rest + LIFT.hover, 0), nose: 0, speed: 0 }; let hit = null; P.track = [at.pos.clone()]; for (let t = 0; t < LIFT.climb; t += 1 / 60){ climb(at, t / LIFT.climb, 1 / 60); P.track.push(at.pos.clone()); if (!hit && at.pos.y > LIFT.cloud[0]) hit = at.pos.clone(); }
   P.end = at.pos.clone(); const mid = (hit || P.end).clone().lerp(P.end, 0.6); let s = 11; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
   P.heaps = Array.from({ length: P.cloud.count }, (_, i) => { const a = R() * 6.28, r = i < 18 ? 20 + R() * 60 : 90 + Math.sqrt(R()) * 900; return { p: V(mid.x + Math.cos(a) * r, mix(...LIFT.cloud, 0.35 + R() * 0.6), mid.z + Math.sin(a) * r), s: 90 + R() * 130 + r * 0.12, a: R() * 6.28 }; });
   return P;
@@ -109,12 +109,24 @@ export function stepGround(t, dt){
   P.power = wake * 0.35 + smooth(u * 2.5) * 0.35 + w * 0.6; P.wake = wake; P.u = u; P.w = w;
   return P;
 }
+/* and coming in: out of the cloud, down the same clear way with her nose the other way round, and onto the pad. The same numbers as
+   stepGround, so the dust, the cloud and the camera (flight.js lookOn) are the same too: w runs 1..0, then u, then she rests */
+export const LANDED = LAND.come + LAND.settle + LAND.rest;
+export function stepLanding(t, dt){
+  const w = 1 - Math.max(0, Math.min(1, t / LAND.come)), u = 1 - smooth((t - LAND.come) / LAND.settle), rest = Math.max(0, Math.min(1, (t - LAND.come - LAND.settle) / LAND.rest)), last = P.track.length - 1, at = w * last, i = Math.floor(at);
+  _p.copy(P.pos); P.pos.copy(P.track[i]).lerp(P.track[Math.min(last, i + 1)], at - i); P.pos.y -= LIFT.hover * (1 - u); P.speed = dt > 0 ? _p.distanceTo(P.pos) / dt : 0;
+  P.t = 10 + t; P.u = u; P.w = w; P.wake = 1 - smooth(rest); P.puff = 1 - smooth(rest * 1.3); P.power = (0.35 + 0.35 * Math.min(1, u * 2.5) + 0.3 * w) * P.wake;
+  P.nose = (-LAND.dip * smooth((w - 0.25) / 0.5) + LAND.flare * smooth((0.35 - w) / 0.25) * smooth(u / 0.7)) * Math.PI / 180;
+  P.q.setFromAxisAngle(UP, P.yaw + Math.PI).multiply(_q.setFromAxisAngle(RIGHT, P.nose)).multiply(_q.setFromAxisAngle(V(0, 0, 1), Math.sin(t * 2.3) * 0.016 * u * (1 - w)));
+  const legs = smooth((0.34 - w) / 0.26); for (const g of P.gear){ g.scale.y = Math.max(0.02, legs); g.visible = legs > 0.02; }
+  return P;
+}
 /* all that faces the lens, and what moves with it */
 export function dressGround(lens){
   P.sky.position.set(lens.position.x, lens.position.y * 0.9, lens.position.z);
   sun.target.position.set(P.pos.x, 0, P.pos.z); sun.position.copy(sun.target.position).add(_p.set(...(P.T.light.dir || [30, 50, 20])).setLength(80));
   // the dust: rings of it rolling out across the ground, thickest as she lifts, gone once she is well up
-  const n = P.dust.count, on = smooth((P.t - LIFT.start * 0.45) / 0.8) * (1 - smooth((P.w - 0.05) / 0.5)); P.dust.visible = on > 0.01; P.dust.material.opacity = 0.42 * on;
+  const n = P.dust.count, on = smooth((P.t - LIFT.start * 0.45) / 0.8) * (1 - smooth((P.w - 0.05) / 0.5)) * P.puff; P.dust.visible = on > 0.01; P.dust.material.opacity = 0.42 * on;
   if (P.dust.visible) for (let i = 0; i < n; i++){
     const life = 1.7, k = ((P.t / life + i * 0.618) % 1), a = i * 2.399 + Math.floor(P.t / life + i * 0.618) * 1.3, r = 7 + 40 * Math.sqrt(k) * (0.75 + (i % 5) * 0.12), s = (3 + 15 * k) * Math.sin(Math.PI * Math.min(1, k * 1.02 + 0.03)) + 0.01;
     P.dust.setMatrixAt(i, _m.compose(_p.set(Math.cos(a) * r, 0.8 + s * 0.22 + k * 1.5, Math.sin(a) * r), _q.copy(lens.quaternion), _s.set(s * 1.4, s * 0.85, 1)));

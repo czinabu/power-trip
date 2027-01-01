@@ -48,7 +48,8 @@ import { welcomeCard, answerWelcome, guideTo, replayWelcome, replayTour, welcome
 import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { galaxyPanel, helmPanel, galaxyPick } from './galaxy-ui.js';
 import { warLine } from './war-file.js';
-import { flightOn, startFlight, setFlightPanels } from '../flight/flight.js';
+import { flightOn, startFlight, setFlightPanels, landHer } from '../flight/flight.js';
+import { setOff } from '../game/ship-trips.js';
 import { takeRaidJump, arriveAt } from '../game/ship-nav.js';
 import { hyperjump } from './hyperspace.js';
 import { apprenticeDef, apprenticeName, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold, dayDue, trialState, homeState } from '../allies/apprentice.js';
@@ -326,7 +327,7 @@ function open(s){
     if (document.pointerLockElement) document.exitPointerLock();
     options(s)[0].go(); return true;
   }
-  if (s.act === 'depart'){ welcomeStation(s); askParty('THE CAMPAIGN', hubSetOff); return true; }   // (off again: game/go-home.js)
+  if (s.act === 'depart'){ welcomeStation(s); if (!setOff(hubSetOff)) askParty('THE CAMPAIGN', hubSetOff); return true; }   // (off again: game/go-home.js)
   station = s; appWear = null;
   if (s.act !== 'raid' && s.act !== 'ready') takeRaidJump();   // (a raid picked at the helm jumps only from its own page)
   welcomeStation(s);   // (the welcome tour's stop reached, or the hero off on their own: game/hub-welcome.js)
@@ -383,7 +384,8 @@ new MutationObserver((ms) => {
    is aboard, CALL THE PARTY ABOARD for the host, and the usual ready check on whatever the host launches; a guest sees
    the host's course on both, and JOIN. */
 function shipCtx(act, again){
-  return { B, again, flying: flightOn(), takeOff: () => startFlight(), dogfight: () => startFlight(true), guest: guest(), party: party(), askParty, gateOn, gateButton, raidButton, ngButton, zoneButtons, foldLater,
+  const landThen = (run) => { if (!flightOn() || party()) return false; closeHubPanel(); return landHer(run); };   // (at the stick: she sets down first)
+  return { B, again, flying: flightOn(), landThen, takeOff: () => startFlight(), dogfight: () => startFlight(true), guest: guest(), party: party(), askParty, gateOn, gateButton, raidButton, ngButton, zoneButtons, foldLater,
     rerender: () => { if (isOpen() && station && station.act === act) renderShip(act, true); },
     openMap: () => open({ id: 'galaxy', name: 'GALAXY MAP', act: 'galaxy' }),
     openHelm: () => { const h = shipOf(G.hubId).wing.stations.find(x => x.id === 'helm'); open({ id: 'helm', name: h ? h.name : 'THE HELM', act: 'helm' }); },

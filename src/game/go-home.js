@@ -2,10 +2,11 @@
 // HOME BETWEEN MISSIONS (data/way-home.js): a chapter that ends a stretch of the story takes the hero home, and the next one
 // starts from the marked spot where they landed. game/campaign.js nextChapter asks here as it is about to go on:
 //   homeDue()       does the chapter just closed end at home? (not for a party, which goes straight on: its host can still pick
-//                   the way home on the next card) · homeAsks(): a story already finished once is asked instead
+//                   the way home on the next card). If it does, the ship climbs away from that world and you say where to: home, or
+//                   straight to the next mission (game/ship-trips.js leaveBy)
 //   flyHome()       the run is kept as it stands and the hub comes up (ui/menus.js 'story-home'). G.homeDone says this chapter's
 //                   trip has been made; it is saved with the run, so picking it up goes on to the next chapter, never back to the close
-// THE SPOT is a station of the hub's own (act 'depart'), there while a story is waiting: one press and you are off.
+// THE SPOT is a station of the hub's own (act 'depart'), there while a story is waiting: one press and you are off, by ship (game/ship-trips.js).
 
 import { G, asSix } from '../state.js';
 import { WAY_HOME } from '../data/way-home.js';
@@ -16,16 +17,12 @@ import { net, connected } from '../net/session.js';
 
 export const BY_SHIP = 'home';   // (G.hubArrive: in from a mission, not through a door. game/hub.js startHub)
 const party = () => connected() || net.role === 'guest';
-const beaten = (hero) => { try { return localStorage.getItem('sw_camp_' + hero) === '1'; } catch(e){ return false; } };
 const wayOf = (story) => Object.hasOwn(WAY_HOME, story) ? WAY_HOME[story] : null;
 
 export function homeDue(chapter){
   const W = chapter && wayOf(storyHero());
   return !!W && Object.hasOwn(W.after, chapter.id) && G.homeDone !== G.chapter && !G.coopGuest && !party();
 }
-export const homeAsks = () => G.ngPlus > 0 || beaten(G.hero);
-export const homeQuestion = () => ({ kicker: 'BETWEEN MISSIONS', title: 'GO HOME?', who: 'THE STORY', lines: ['You have finished this story before. Home can wait, if you would rather keep going.'],
-  options: [{ key: 'home', label: 'GO HOME', line: 'Land at ' + HUBS[wayOf(storyHero()).hub].home.toLowerCase() + '. The next mission starts from there' }, { key: 'on', label: 'GO STRAIGHT ON', line: 'The next mission, now' }], hint: 'You can also go home from any briefing' });
 export function flyHome(){ G.homeDone = G.chapter; window.dispatchEvent(new Event('story-home')); }
 // where the hub puts a hero who has just flown in: { wing, at }, or null
 export const landing = (hub = G.hubId) => Object.values(WAY_HOME).find(W => W.hub === hub) || null;
@@ -47,6 +44,10 @@ export function departStep(){
   const world = titleOf(w) && placeName(w.next.c.world);
   return { wing: w.W.wing, id: SPOT.id, task: world ? w.W.task + world : w.W.anywhere, say: w.W.late.includes(w.from) ? w.W.missionLate : w.W.mission };
 }
+// for the ship (game/ship-trips.js): the chapter the spot goes on to, { c, pick (Act II's pick comes first), late }, or null · and the
+// one you are home from, or null
+export function departTo(){ const w = waiting(); return w && { c: w.next.c, pick: !titleOf(w), late: w.W.late.includes(w.from) }; }
+export function lastTrip(){ const w = waiting(); return w && w.from; }
 // 'SALLOW REACH, A FERRY LANDING ON THE MUD' → Sallow Reach
 const placeName = (world) => String(world).split(',')[0].toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(/^The /, 'the ').replace(/'S\b/g, "'s");
 

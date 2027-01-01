@@ -63,7 +63,8 @@ import { staysHome } from '../allies/apprentice.js';
 import { track } from './profile.js';
 import { toBeContinuedCard } from './six-run.js';
 import { lastKeepsakes } from './keepsakes.js';
-import { homeDue, homeAsks, homeQuestion, flyHome } from './go-home.js';
+import { homeDue, flyHome } from './go-home.js';
+import { leaveBy, hopBy } from './ship-trips.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV'];   // (IV: the Sith gate, game/gate.js)
 export const chapters = () => chapterOrder(G.actTwo);
@@ -243,11 +244,10 @@ export function nextChapter(){
   // a story's choice that follows the chapter just cleared, if its close never got to ask it (askAtClose above)
   const done = chapterAt(G.chapter), choice = !G.coopGuest && done && choiceAfter(done.story, done.id, true);
   if (choice) return void showChoice(choice, nextChapter);
-  // home first, where the story has one to go to (game/go-home.js). Somebody who has finished it once is asked
-  if (homeDue(done)){
-    if (!homeAsks()) return void flyHome();
-    return void askChoice(homeQuestion(), (k) => { if (k === 'home') flyHome(); else { G.homeDone = G.chapter; nextChapter(); } });
-  }
+  // home, or straight on: asked aboard the ship, where the story has a home to go to (game/go-home.js, game/ship-trips.js)
+  const next = pos === actTwoAt() && !G.actTwo ? null : chapterAt(pos);
+  if (homeDue(done)) return void leaveBy(done, next, flyHome, () => { G.homeDone = G.chapter; nextChapter(); });
+  if (hopBy(done, next, () => startChapter(pos))) return;
   if (pos === actTwoAt() && !G.actTwo) return void showPick(pos, recordChapters(pos));
   startChapter(pos);
 }

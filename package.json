@@ -181,6 +181,7 @@
     "smoke:boarding": "node tools/smoke/boarding.mjs",
     "smoke:way-home": "node tools/smoke/way-home.mjs",
     "smoke:go-home": "node tools/smoke/go-home.mjs",
+    "smoke:ship-trips": "node tools/smoke/ship-trips.mjs",
     "smoke:warship": "node tools/smoke/warship.mjs",
     "smoke:coop-warship": "node tools/smoke/coop-warship.mjs",
     "smoke:walker": "node tools/smoke/walker.mjs",

@@ -86,7 +86,7 @@ questline leading to the marked spot (the station `depart`). One press there goe
 made; it is saved as the run's `home`, so picking the run up goes on (`resumeFromHome`) and never back to the close.
 
 - **Straight on, no trip:** a mission into its trial, cliffhangers, everything before there is a temple to go to, any chapter not in the table.
-- **Asked:** somebody who has finished the story once, or plays NEW GAME+. **A party** goes straight on; the host can go home from the card.
+- **Asked aboard the ship:** a mission that could end at home ends with her climbing away, and you say where to: home, or straight on (`game/ship-trips.js`, `docs/flight.md`). The first way home is not asked about. **A party** goes straight on; the host can go home from the card.
 - **Every trip shows something new:** people in `src/data/home-folk.js` (add stages at the end of a list, never in the middle) and news. The
   newest step comes first. A new trip for another hero is a new entry in the table.
 

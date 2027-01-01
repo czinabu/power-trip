@@ -5,7 +5,7 @@
 //   closed   the game closed at home and opened again: CONTINUE goes on to the next chapter, not back to the close
 //   pick     the same where Act II's pick comes next
 //   trips    every chapter in the table goes home, each to something that wasn't there the time before, and the rest run straight on
-//   again    somebody who has finished the story is asked: home, or straight on
+//   again    aboard the ship you may also say straight on
 //   others   another hero's story goes straight on, as it did
 // co-op: a party goes straight on to the next briefing, where the host can still pick the way home.
 // ONLY=first,trips,again,coop · SHOTS=dir saves what each trip looks like · PEER_PORT=…
@@ -34,10 +34,12 @@ async function game(browser, seed = {}){
     await page.waitForFunction(() => window.GAME && GAME.G && document.getElementById('boot').hidden, null, { timeout: 120000 });
     await page.evaluate((draw) => { if (!draw){ GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {}; } }, !!SHOTS); };
   g.click = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);
+  g.way = 'f';   // (asked aboard where to: f home, g straight on)
   g.pages = 0;   // the pages that came up between the press and the briefing
   g.past = async () => { const n = await page.evaluate(() => { let n = 0; for (const s of ['#forms.open [data-go]', '#abilitycard.open [data-pick="0"]', '#abilitycard.open [data-next]', '#meditate.open [data-fork]', '#meditate.open .go']){ const e = document.querySelector(s); if (e && e.offsetParent){ e.click(); n++; } }
     const t = document.getElementById('skilltree'); if (t.style.display === 'flex'){ document.getElementById('continueBtn').click(); n++; } return n; }); g.pages += n; };
-  g.come = async (fn, arg, s = 75) => { for (const t = Date.now(); Date.now() - t < s * 1000;){ if (await page.evaluate(fn, arg)) return true; await g.past(); await page.waitForTimeout(120); }
+  // (the ship between a mission and home is flown in tools/smoke/ship-trips.mjs: here she is skipped, all the way)
+  g.come = async (fn, arg, s = 75) => { for (const t = Date.now(); Date.now() - t < s * 1000;){ if (await page.evaluate(fn, arg)) return true; await g.past(); const key = await page.evaluate((to) => { const T = GAME.flight.on() && GAME.flight.trip(); return T && (T.pick && !T.chosen ? to : 'g'); }, g.way); if (key) await page.keyboard.press(key); await page.waitForTimeout(120); }
     console.log('    ' + JSON.stringify(await page.evaluate(() => ({ mode: GAME.G.mode, hub: !!GAME.G.hub, wing: GAME.G.hubWing, ch: GAME.G.chapter, card: document.querySelector('#chapcard.open') ? document.querySelector('#chapcard').textContent.slice(0, 90) : '', skill: GAME.G.skillSelect, paused: GAME.G.paused })))); return false; };
   g.ids = () => page.evaluate(() => GAME.chapters().map(c => c.id));
   g.card = (id) => g.come((id) => LOADED() && GAME.G.mode === 'play' && !!document.querySelector('#chapcard.open .cc-brief') && GAME.chapters()[GAME.G.chapter].id === id, id);
@@ -47,7 +49,7 @@ async function game(browser, seed = {}){
     document.getElementById('chapcard').classList.remove('open'); document.body.classList.remove('chapcard-up'); G.cardUp = G.skillSelect = false;
     if (G.hero === 'jedi') p.tales = { jedi: { did: Object.fromEntries(all.slice(0, at + 1).map(c => [c.id, 1])), picks: { ilsa: 'spared', ledger: 'saved' }, got: {} } };
     G.story = { ...G.story, ilsa: 'spared', ledger: 'saved', chips: 'stand', hilt: 'his' }; G.chapter = at; G.chapterClosed = at; G.quietDone = at; G.homeDone = null; GAME.nextChapter(); }, id);
-  g.home = () => g.come(() => { const G = GAME.G; return LOADED() && G.mode === 'play' && G.hub && G.hubWing === 'landing' && !G.paused && !G.skillSelect && !G.cardUp; });
+  g.home = () => g.come(() => { const G = GAME.G; return LOADED() && G.mode === 'play' && G.hub && G.hubWing === 'landing' && !GAME.flight.on() && !G.paused && !G.skillSelect && !G.cardUp; });
   g.quest = async () => { await g.come(() => !!GAME.shared.hubQuest, null, 60); return page.evaluate(() => { const Q = GAME.shared.hubQuest; return Q && { say: Q.say, who: Q.who, rows: Q.rows.map(r => r.task) }; }); };
   g.shot = async (n) => { if (SHOTS){ await page.waitForTimeout(2500); await page.screenshot({ path: path.join(SHOTS, n + '.png') }); } };
   // from where you land to the marked spot, and off
@@ -94,10 +96,9 @@ const parts = {
   },
   async again(browser){
     const g = await game(browser, { sw_hubwelcome_temple: '1', sw_camp_jedi: '1', sw_camp_mando: '1' }), { page } = g; await g.begin();
-    const asked = () => g.come(() => !!document.querySelector('#chapcard.open [data-go="home"]'));
-    await g.close('trial-first'); step(await asked(), 'again: somebody who has finished it is asked'); await g.shot('asked'); await g.click('#chapcard [data-go="on"]'); step(await g.card('after-you'), 'again: straight on goes straight on');
-    await g.close('trial-first'); await asked(); await g.click('#chapcard [data-go="home"]'); step(await g.home(), 'again: and home goes home');
-    await g.setOff(); step(await g.card('after-you'), 'again: and on from there'); await g.done('again');
+    await g.close('jakku'); g.way = 'g'; step(await g.card('mustafar'), 'again: asked aboard, straight on goes straight on'); g.way = 'f';
+    await g.close('jakku'); step(await g.home(), 'again: and home goes home');
+    await g.setOff(); step(await g.card('mustafar'), 'again: and on from there'); await g.done('again');
     const m = await game(browser); await m.begin('mando'); const ids = await m.ids(); await m.close(ids[1]); check(await m.card(ids[2]), 'others: the Mandalorian\'s story goes straight on'); await m.done('others');
   },
 };

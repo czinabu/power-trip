@@ -35,6 +35,10 @@ export const FS = {
     play({ src: 'noise', color: 'brown', a: 0.5, d: 3.2, g: 0.4, filt: { f: 240, f2: 1100 }, verb: 0.3, pri: 2 });
     play({ f: 34, f2: 58, d: 2.6, a: 0.3, g: 0.3, pri: 2 });
   },
+  touch(){   // her feet on the pad, and the weight coming onto them
+    play({ src: 'noise', color: 'brown', d: 0.5, g: 0.34, filt: { f: 700, f2: 90 }, verb: 0.25, pri: 2 }); play({ f: 62, f2: 34, d: 0.45, g: 0.3, pri: 2 });
+    play({ src: 'noise', color: 'pink', a: 0.08, d: 1.3, g: 0.12, at: 0.35, filt: { f: 2600, f2: 500 }, verb: 0.3 });   // (the steam let go)
+  },
   cloud(){ play({ src: 'noise', color: 'pink', a: 0.25, d: 1.5, g: 0.26, filt: { f: 700, f2: 3200 }, verb: 0.35, pri: 2 }); },
   bump(){ play({ src: 'noise', color: 'brown', d: 0.35, g: 0.34, filt: { f: 900, f2: 120 }, pri: 2 }); play({ f: 82, f2: 40, d: 0.3, g: 0.26, pri: 2 }); },
 };

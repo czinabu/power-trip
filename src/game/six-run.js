@@ -12,6 +12,7 @@ import { resetStory, answer } from './choices.js';
 import { startChapter } from './campaign.js';
 import { sixSaved, letSixGo } from './saved-runs.js';
 import { resumeRun } from './saves.js';
+import { LAST_PAGE } from '../data/last-lamp.js';
 
 export function startSix(){
   pickWho('six');
@@ -24,6 +25,8 @@ export function playSix(){
   const run = sixSaved(); if (!run) return startSix();
   pickWho('six'); letSixGo(); G.resumeRun = { ...run, hero: 'jedi' }; resumeRun();
 }
-export const toBeContinuedCard = () => '<div class="cc-inner hero-jedi"><div class="cc-act">CROSSED OUT</div><h1 class="cc-title">To be continued</h1>' +
-  '<div class="cc-scene"><p class="nar">' + (answer('wall') === 'away' ? 'You walked away, and that is as far as this road goes for now. Your place is saved, and it goes on from here when the next chapter comes. If you had gone back, there would be more to play.' : 'That is as far as Six\'s story goes for now. Your place is saved, and it goes on from here when the next chapter comes.') + '</p></div>' +
+// THE LAST PAGE. Gone back to the academy, the story has its end (data/last-lamp.js); walked away from it, there is more to come
+export const toBeContinuedCard = () => answer('wall') === 'away' ? page('To be continued', 'You walked away, and that is as far as this road goes for now. Your place is saved, and it goes on from here when the next chapter comes. If you had gone back, there would be more to play.') : page(...LAST_PAGE[answer('chair') === 'sat' ? 'sat' : 'broke']);
+const page = (title, words) => '<div class="cc-inner hero-jedi"><div class="cc-act">CROSSED OUT</div><h1 class="cc-title">' + title + '</h1>' +
+  '<div class="cc-scene"><p class="nar">' + words + '</p></div>' +
   '<div class="cc-btns"><div class="btn primary go" data-go="home">BACK TO THE ACADEMY</div><div class="btn" data-go="1">MAIN MENU</div><div class="btn" data-go="again">PLAY IT AGAIN FROM THE START</div></div></div>';

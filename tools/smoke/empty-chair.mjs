@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // CROSSED OUT, chapter 16: THE EMPTY CHAIR (src/game/empty-chair.js, src/data/empty-chair.js, src/game/twists/chair.js), on the BUILT game
 // stepped by hand with the drawing off:
-//   hall   gone on with from a save of it: the floor, the sleepers, One, the duel, the chair broken, and the last page there is
+//   hall   gone on with from a save of it: the floor, the sleepers, One, the duel, the chair broken, and on to how it ends
 //   sat    the other answer, F held: Six in the chair, everybody down on one knee, and Sefa on the comm
 //   rings  a sleeper who gets there: rings go out, they hurt who stands in them and miss who jumps · pulled off, that ends
 //   duel   One caught on the way · One sat and pulled off · One left sitting there
@@ -10,7 +10,7 @@
 import { runPlays } from '../six-page.mjs';
 
 runPlays('THE EMPTY CHAIR', ['hall', 'sat', 'rings', 'duel', 'past'], () => {
-  const { G, player, shared } = GAME, { step, until, need, note } = T, { f, W, heard, hear, at, seen, work, well, said, sceneOn, resume, lastPage } = K, Q = GAME.chair, D = Q.D, N = () => Q.state(), P = D.MEET.at, S = () => T.S(), full = D.WAKE.waves.flat().length;
+  const { G, player, shared } = GAME, { step, until, need, note } = T, { f, W, heard, hear, at, seen, work, well, said, sceneOn, resume, onward } = K, Q = GAME.chair, D = Q.D, N = () => Q.state(), P = D.MEET.at, S = () => T.S(), full = D.WAKE.waves.flat().length;
   const floor = () => {
     at(0); for (const k of [0, 1]) work('look ' + k + ' is never done', () => N().k > k, 60 * 40, () => { if (N().k === k && N().markAt) T.put(N().markAt[0], N().markAt[1], 0); });
     need(until(() => K.i() === 1, 60 * 40, hear), 'the hall never ends'); said(D.WORDS.chains, 'the chains'); said(D.WORDS.floor, 'the floor'); said(D.WORDS.hush, 'the voice');
@@ -27,8 +27,8 @@ runPlays('THE EMPTY CHAIR', ['hall', 'sat', 'rings', 'duel', 'past'], () => {
     need(G.story.chair === key, 'the answer: ' + G.story.chair); need(!player.sit && !player.touch, 'still posed'); if (key === 'sat') need(sat > 300 && knelt > 200, 'nobody sits, or nobody kneels ' + [sat, knelt]); else need(!sat && !knelt && N().apart === 1 && N().mask, 'the chair is not broken');
   };
   window.PLAYS = {
-    hall(){ resume('empty-chair', 16); floor(); wake(); One(); beaten(); asked('broke'); lastPage(); },
-    sat(){ resume('empty-chair', 16); for (const k of [0, 1]){ at(k); step(60); GAME.skipObjective(); step(5); } at(2); One(); beaten(); asked('sat'); lastPage(); },
+    hall(){ resume('empty-chair', 16); floor(); wake(); One(); beaten(); asked('broke'); onward(17, 'lamp-road'); },
+    sat(){ resume('empty-chair', 16); for (const k of [0, 1]){ at(k); step(60); GAME.skipObjective(); step(5); } at(2); One(); beaten(); asked('sat'); onward(17, 'lamp-citadel'); },
     rings(){
       need(T.start('empty-chair', 1), 'it never begins'); at(1); need(until(() => N().folk.some(q => q.mode === 'held'), 60 * 60, () => { well(); T.put(0, 0, 0); }), 'nobody ever gets there'); const q = N().folk.find(q => q.mode === 'held');
       T.put(0, -14, 0); let hurt = 0; need(until(() => { if (player.hp < 100) hurt++; return hurt; }, 60 * 8, hear), 'the rings hurt nobody');

@@ -159,7 +159,7 @@ export function openCustomizer(){
   overlay.classList.add('customizing');
   document.getElementById('ovsub').textContent = 'CUSTOMIZE YOUR LEGEND';
   past = []; shutOpen.clear();
-  focusShowcase(true); frameShowcase(); showcaseBlade(bladeOn); bringRest();   // (all the new man could put on)
+  focusShowcase(true); frameShowcase(); showcaseBlade(bladeOn); bringRest(wornLook());   // (all the new man could put on)
   openTab(tab);
 }
 

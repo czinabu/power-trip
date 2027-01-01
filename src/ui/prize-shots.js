@@ -14,7 +14,7 @@ import { standPicks } from '../game/pack.js';
 import * as THREE from 'three';
 import { photograph } from './showcase.js';
 import { buildSaberModel, buildRifleModel, buildBlasterModel } from '../player/model/index.js';
-import { loadPicks, lookOf } from '../player/mesh.js';
+import { loadPicks, heroLook } from '../player/mesh.js';
 import { wornPicks } from '../data/customize.js';
 import { STANCES } from '../data/stances.js';
 import { G } from '../state.js';
@@ -132,7 +132,7 @@ export function together(hero, list, views = VIEWS[hero]){
 export function prizeShots(hero, items, looks = [], { size = SIZE, views = VIEWS[hero] || {} } = {}){
   const out = new Map(), worn = wornPicks(loadPicks());
   // (on over what is worn, earned yet or not: the closest prize is shown too)
-  const wear = (list, parts) => { const look = lookOf(standPicks({ ...worn, [hero]: { ...worn[hero], ...Object.fromEntries(list.map(x => [x.row, x.id])) } }));
+  const wear = (list, parts) => { const look = heroLook(standPicks({ ...worn, [hero]: { ...worn[hero], ...Object.fromEntries(list.map(x => [x.row, x.id])) } }));
     return parts ? { ...look, [hero]: { ...look[hero], parts: { ...(look[hero] || {}).parts, ...parts } } } : look; };
   const take = (list, opts, cams = list.map(x => viewOf(views, x)), keys = list.map(x => x.row + ':' + x.id)) => {
     const shots = photograph({ hero, paper: paperOf(hero), size, views: cams, ...opts });

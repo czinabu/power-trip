@@ -58,7 +58,7 @@ export function makePose(rig, bones, R, target, thick = 1){
       finger: FINGERS.map(n => J(n + '.' + s)), hold: Object.fromEntries(Object.entries(rig.hold).map(([k, h]) => [k, FINGERS.map(n => quat(h[n + '.' + s]))])) };
   });
   // (he was modelled with his chin up a little: he looks where the hero looks)
-  const level = Q(), m = rig.face.laid; new THREE.Matrix4().set(m[0], m[1], m[2], 0, m[4], m[5], m[6], 0, m[8], m[9], m[10], 0, 0, 0, 0, 1).decompose(V(), level, V()); level.invert();
+  const level = Q(), m = rig.face.laid; if (m) new THREE.Matrix4().set(m[0], m[1], m[2], 0, m[4], m[5], m[6], 0, m[8], m[9], m[10], 0, 0, 0, 0, 1).decompose(V(), level, V()); level.invert();
   const [Lt, Rt] = sides, G = { hips: { q: Q(), p: V() }, waist: { q: Q(), p: V() }, torso: { q: Q(), p: V() }, chest: { q: Q(), p: V() }, head: { q: Q(), p: V() } };
   const START = { q: Q(), p: V() }, down = (o, from, to) => { to.q.multiplyQuaternions(from.q, o.quaternion); to.p.copy(o.position).applyQuaternion(from.q).add(from.p); };
   const straight = o => { const { q, p } = o; q.set(q.x, -q.y, -q.z, q.w); p.x = -p.x; };       // (out of the mirror)

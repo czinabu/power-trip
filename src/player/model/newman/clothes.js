@@ -29,41 +29,43 @@ export const CLOTH = {
   over: 0.021,                      // a robe is drawn as if it were so much nearer (its inside: further off; world units), so that a crease beneath it never shows through
   strapped: 0.032,                  // and what lies on a robe or a hood (the battlemaster's shoulder guard, a scarf's loose ends) so much, or it would sink into that
   pressed: { up: [0.014, 0.014], down: [0.014, 0.014], hood: [0.034, 0.054] },      // the two of them (the robe or hood, and what lies on it) so much nearer still where a strap holds it down on plates, whose corners stand up beside it
-  skirt: [0.02, 0.008, 1.225, 1.195],    // and so is his tunic's skirt before his legs: so much, or this much beneath a robe; from its waist down (none of it at the first height as it was cut, all of it at the second; his own units)
+  skirt: [0.02, 0.008],             // and so is his tunic's skirt before his legs: so much, or this much beneath a robe; from its waist down (closet)
   strips: [0.012, 0.005],           // and the strips that hang on the skirt before the skirt: so much more than it, or this much beneath a robe
   woven: { tunic: 1, tabard: 0.8, robe: 1 },      // the patterns along his hems (../trim.js), beside the size they were drawn in: smaller on a strip
 };
 
-/* the cloth he can put on: what he wears (`tunic` with its strips, `plain`, or `armour`, the shirt beneath plates), what goes over it (a robe with its hood `up` or `down`, or a `hood` by itself), and for each thing worn beneath one of those what keeps it in (tools/newman).
-   PLATES: for each kind of armour (`parts.plate`), with nothing over it (`open`) and with each of those: how the plates and straps hold the shirt, what of it may still be seen, and how much further out a robe or a hood lies over them
-   STRAPPED: the same for each set of clothes (a kind of armour by its own name) with the battlemaster's shoulder guard on, which goes over all of it: it holds what goes over his clothes as well */
-const SUITS = {}, ROBE = {}, BENEATH = {}, PLATES = {}, STRAPPED = {};
+/* the cloth he can put on: what he wears (suits: `tunic` with its strips, `plain`, or `armour`, the shirt beneath plates), what goes over it (robe: one with its hood `up` or `down`, or a `hood` by itself), and for each thing worn beneath one of those what keeps it in (tools/newman).
+   plates: for each kind of armour (`parts.plate`), with nothing over it (`open`) and with each of those: how the plates and straps hold the shirt, what of it may still be seen, and how much further out a robe or a hood lies over them
+   strapped: the same for each set of clothes (a kind of armour by its own name) with the battlemaster's shoulder guard on, which goes over all of it: it holds what goes over his clothes as well
+   skirt: where the waist is that his skirt hangs from: none of it is drawn nearer (CLOTH.skirt) at the first height as it was cut, all of it at the second (his own units) */
+export const closet = skirt => ({ suits: {}, robe: {}, beneath: {}, plates: {}, strapped: {}, skirt });
 let program = null, code = null;      // (the cloth program: compiled here only for what is worked out here)
 
 /* one of his files is here, opened (files.js): what is in it can be put on from now on. cloth: what is in cloth.bin */
-export function addClothes(name, f, cloth){
-  code = cloth.code; if (f.clothes) SUITS[name === 'jedi' ? 'tunic' : name] = f.clothes; if (f.plates) PLATES[name] = f.plates;
-  if (f.robe){ Object.assign(ROBE, f.robe); Object.assign(BENEATH, f.beneath); } else if (f.beneath) BENEATH[name] = f.beneath; Object.assign(STRAPPED, f.holds);
+export function addClothes({ suits, robe, beneath, plates, strapped }, name, f, cloth){
+  code = cloth.code; if (f.clothes) suits[name === 'jedi' ? 'tunic' : name] = f.clothes; if (f.plates) plates[name] = f.plates;
+  if (f.robe){ Object.assign(robe, f.robe); Object.assign(beneath, f.beneath); } else if (f.beneath) beneath[name] = f.beneath; Object.assign(strapped, f.holds);
 }
 const compiled = () => program ??= WebAssembly.compile(code);
 
 /* what the picks of his look (data/customize.js) put on him: his clothes, and what goes over them, if anything. over: which that is, as robe.bin names it */
 export const overOf = parts => parts.head === 'hood' ? parts.robe === 'outer' ? 'up' : 'hood' : parts.robe === 'outer' ? 'down' : null;
-const plateOf = parts => PLATES[parts.torso] && (PLATES[parts.torso][parts.plate] ? parts.plate : 'general');
+const plateOf = (C, parts) => C.plates[parts.torso] && (C.plates[parts.torso][parts.plate] ? parts.plate : 'general');
 /* a robe or a hood over plates as it hangs on him in the modelling pose, for the first pictures of the two together: made when they are first worn together (without it he is first seen in the robe as it hangs without plates) */
-const overThem = parts => { const plate = plateOf(parts), over = overOf(parts); return plate && over ? PLATES[parts.torso][plate][over] : null; };
-export const unmade = parts => { const q = overThem(parts); return !!q && q.first === undefined; };
-export async function overPlates(parts){
-  if (!unmade(parts)) return; const q = overThem(parts), over = overOf(parts); q.first = null;
-  try { q.first = await atRest(laidOver(ROBE[over], BENEATH[parts.torso][over], q), await compiled()); } catch (e){ console.warn('no first drawing of a robe over plates: ' + e.message); }
+const overThem = (C, parts) => { const plate = plateOf(C, parts), over = overOf(parts); return plate && over ? C.plates[parts.torso][plate][over] : null; };
+export const unmade = (C, parts) => { const q = overThem(C, parts); return !!q && q.first === undefined; };
+export async function overPlates(C, parts){
+  if (!unmade(C, parts)) return; const q = overThem(C, parts), over = overOf(parts); q.first = null;
+  try { q.first = await atRest(laidOver(C.robe[over], C.beneath[parts.torso][over], q), await compiled()); } catch (e){ console.warn('no first drawing of a robe over plates: ' + e.message); }
 }
 
-export function outfitOf(parts){
-  const name = SUITS[parts.torso] ? parts.torso : 'tunic', over = overOf(parts), robe = ROBE[over], plate = plateOf(parts), kind = plate && PLATES[name][plate], strapped = parts.guard === 'battle' && STRAPPED[plate || name], plates = strapped ? strapped[over || 'open'] : kind && kind[over || 'open'];
-  const suit = plates ? anew(SUITS[name], plates.held) : SUITS[name], b = robe && BENEATH[name][over], now = plates || b || suit; now.drawn ??= { ...suit.drawn, ...kind && { first: kind.first }, ...corners(suit, both(b && b.seen, plates && plates.seen)) };
-  if (!robe) return { parts, kits: [suit], draws: [now.drawn], pressed: [0, 0] };
+/* C: whose clothes (files.js) */
+export function outfitOf(C, parts){
+  const { suits, skirt } = C, name = suits[parts.torso] ? parts.torso : 'tunic', over = overOf(parts), robe = C.robe[over], plate = plateOf(C, parts), kind = plate && C.plates[name][plate], strapped = parts.guard === 'battle' && C.strapped[plate || name], plates = strapped ? strapped[over || 'open'] : kind && kind[over || 'open'];
+  const suit = plates ? anew(suits[name], plates.held) : suits[name], b = robe && C.beneath[name][over], now = plates || b || suit; now.drawn ??= { ...suit.drawn, ...kind && { first: kind.first }, ...corners(suit, both(b && b.seen, plates && plates.seen)) };
+  if (!robe) return { parts, skirt, kits: [suit], draws: [now.drawn], pressed: [0, 0] };
   const first = plates && (plates.first || kind && kind[over].first), robed = plates && plates.robe_seen ? plates.robed ??= { ...robe.drawn, ...corners(robe, plates.robe_seen) } : robe.drawn;
-  return { parts, kits: [with_(suit, b), laidOver(robe, b, plates)], draws: [now.drawn, first ? { ...robed, first } : robed], pressed: strapped && kind ? CLOTH.pressed[over] : [0, 0] };
+  return { parts, skirt, kits: [with_(suit, b), laidOver(robe, b, plates)], draws: [now.drawn, first ? { ...robed, first } : robed], pressed: strapped && kind ? CLOTH.pressed[over] : [0, 0] };
 }
 
 /* a surface drawn as if it were so much nearer than it is (`by`: world units, in the shader's own words) */
@@ -101,19 +103,19 @@ function lined(m){
   out.customProgramCacheKey = () => key + '-lined'; return out;
 }
 /* and the depth and normals the game draws once more on HIGH, for the shade in corners and the shine on floors, are of front faces only: seen through a robe's inside was the floor, and its shine lay on the cloth */
-function twoSided(mesh){
+export function twoSided(mesh){
   const to = side => (r, scene, lens, g, m) => { if (m.isMeshNormalMaterial){ m.side = side; m.needsUpdate = true; } };
   mesh.onBeforeRender = to(THREE.DoubleSide); mesh.onAfterRender = to(THREE.FrontSide);
 }
 
-/* one of them to look at: a skinned mesh with its ink, and for a robe its inside. S: the look's style (styles.js); hung(geometry, material, on): on his joints; beneath: something goes over it; parts: his look's picks; pressed: how much nearer than most a robe is drawn (CLOTH.pressed) */
-function drape(kit, drawn, S, hung, root, beneath, parts, pressed){
+/* one of them to look at: a skinned mesh with its ink, and for a robe its inside. S: the look's style (styles.js); hung(geometry, material, on): on his joints; beneath: something goes over it; and of his outfit (outfitOf) parts: his look's picks; skirt: where that begins; pressed: how much nearer than most a robe is drawn (CLOTH.pressed) */
+function drape(kit, drawn, S, hung, root, beneath, { parts, skirt, pressed: [pressed] }){
   const { nv, first, still, joint, part, index, ink } = drawn, vk = kit.at.Lvk, vt = kit.at.Lvt, col = new Float32Array(nv * 3), surf = new Float32Array(nv * 4), sheet = drawn.sheet;
   for (const q of kit.mesh){ const m = S.mat(q.mat), s = m.userData.inkSurf, c = m.color.clone().multiplyScalar(sheet ? CLOTH.wool.light : 1); for (let i = q.first; i < q.first + q.count; i++){ col[i*3] = c.r * vk[i]; col[i*3+1] = c.g * vk[i]; col[i*3+2] = c.b * vk[i]; surf[i*4] = s.metal; surf[i*4+1] = s.rough; surf[i*4+2] = s.rimK * (sheet ? CLOTH.wool.rim : 1); surf[i*4+3] = s.kind; } }
   const at = new THREE.BufferAttribute(new Float32Array(first.slice(0, nv * 12)), 3).setUsage(THREE.DynamicDrawUsage), faces = new THREE.InterleavedBuffer(new Int16Array(first.slice(nv * 12)), 4).setUsage(THREE.DynamicDrawUsage), all = new THREE.BufferAttribute(index, 1);
   const same = { position: at, normal: new THREE.InterleavedBufferAttribute(faces, 3, 0, true), skinIndex: new THREE.BufferAttribute(new Float32Array(joint), 4), skinWeight: new THREE.BufferAttribute(part, 4, true) };
   const cloth = { fold: new THREE.InterleavedBufferAttribute(faces, 1, 3, true), still: new THREE.BufferAttribute(still, 3), inkCol: new THREE.BufferAttribute(col, 3), inkSurf: new THREE.BufferAttribute(surf, 4), inkSel: new THREE.BufferAttribute(new Float32Array(nv), 1), inkBias: new THREE.BufferAttribute(new Float32Array(nv).fill(0.5), 1) };
-  if (!sheet){ const [open, robed, y0, y1] = CLOTH.skirt, a = new Float32Array(nv); for (const q of kit.mesh){ const by = (beneath ? robed : open) + (q.mat === 'tabard' ? CLOTH.strips[beneath ? 1 : 0] : 0); for (let i = q.first; i < q.first + q.count; i++) a[i] = Math.min(1, Math.max(0, (y0 - still[i * 3 + 1]) / (y0 - y1))) * (vt[i] > 0 ? 0 : by); } cloth.nearer = new THREE.BufferAttribute(a, 1); }
+  if (!sheet){ const [open, robed] = CLOTH.skirt, [y0, y1] = skirt, a = new Float32Array(nv); for (const q of kit.mesh){ const by = (beneath ? robed : open) + (q.mat === 'tabard' ? CLOTH.strips[beneath ? 1 : 0] : 0); for (let i = q.first; i < q.first + q.count; i++) a[i] = Math.min(1, Math.max(0, (y0 - still[i * 3 + 1]) / (y0 - y1))) * (vt[i] > 0 ? 0 : by); } cloth.nearer = new THREE.BufferAttribute(a, 1); }
   const shape = (more, k) => { const g = new THREE.BufferGeometry(); for (const [n, a] of Object.entries({ ...same, ...more })) g.setAttribute(n, a); g.setIndex(all); g.setDrawRange(0, k); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 1.6); return g; };
   const surface = robe => { const m = inkMergedMaterial({ hero: true }); if (robe) m.userData.robe = robe; if (robe < 0) m.side = THREE.BackSide; return m; };
   const mesh = hung(shape(cloth, index.length), surface(sheet ? 1 + pressed / CLOTH.over : 0), root), line = S.outline(), meshes = [mesh]; mesh.castShadow = true;
@@ -128,7 +130,7 @@ const light = () => qualityLevel() === 'low' || (navigator.hardwareConcurrency |
 /* outfit: outfitOf(his look's parts); S: the look's style (styles.js); bones: his joints, unturned, on `root` */
 export function makeClothes(outfit, S, bones, root){
   const skeleton = new THREE.Skeleton(bones), hung = (g, m, on) => { const o = new THREE.SkinnedMesh(g, m); o.frustumCulled = false; o.boundingSphere = g.boundingSphere.clone(); on.add(o); o.updateMatrixWorld(true); o.bind(skeleton, o.matrixWorld); return o; };
-  const { kits } = outfit, drapes = kits.map((kit, i) => drape(kit, outfit.draws[i], S, hung, root, i < kits.length - 1, outfit.parts, outfit.pressed[0])), meshes = drapes.flatMap(d => d.meshes), size = drapes.reduce((s, d) => s + d.nv * 20, 0);
+  const { kits } = outfit, drapes = kits.map((kit, i) => drape(kit, outfit.draws[i], S, hung, root, i < kits.length - 1, outfit)), meshes = drapes.flatMap(d => d.meshes), size = drapes.reduce((s, d) => s + d.nv * 20, 0);
   drapes[0].mesh.geometry.addEventListener('dispose', () => { over = true; giveBack(); });
 
   /* the thread */

@@ -27,7 +27,7 @@ import { mergeSlowly, namedByTarget, MERGE } from './merge.js';
 import { through } from '../../engine/slowly.js';
 import { heroFinish } from './finish.js';
 import { newMan } from './newman/man.js';
-import { HIS, isHere, onItsWay } from './newman/files.js';
+import { HIS, whose, isHere, onItsWay } from './newman/files.js';
 
 const HUNG = /belt|buckle|pouch|capsule|strap|holster|hipbox|^fine|film$|sash|knot/;   // what hangs from the belt is no part of how wide he is (bodyshape.js)
 
@@ -106,7 +106,7 @@ export function* modelSlowly(target, lookIn = {}, only = null, { own = false } =
   if (look.mando.build.small){ R.head.scale.setScalar(SMALL_HEAD); for (const A of [R.armL, R.armR]) A.sh.position.x *= CHILD_SHOULDERS; }
   // (the new man. target.lacks: he can't be built in this look yet, for a file of his is still to come: whoever has this hero builds him anew at 'new-man')
   const his = own && HIS.on && jedi.parts.length > 0; target.lacks = his && !isHere(look); if (target.lacks) onItsWay(look);
-  target.man = his && !target.lacks ? newMan(target, R, S, jedi) : null;
+  target.man = his && !target.lacks ? newMan(target, R, S, jedi, whose(look)) : null;
   // dust, scuffs and the fight's soot (model/wear.js): each hero worn as much as its look says
   target.wearU = [heroWear(jedi.parts, look.jedi.wear ?? 0.4), heroWear(mando.parts, look.mando.wear ?? 0.4), heroWear(trooper.parts, look.trooper.wear ?? 0.4)];
   if (target.man) target.man.dressed();

@@ -70,8 +70,8 @@ export const PLANS = {
   weight: { hero: 4, mate: 1.5, over: by(2, 1.4, 1.25), hurt: by(0, 1 / 3, 1 / 3) },
   push: { ring: 0.62, guns: 0.78, gap: 0.6 },
   /* FALLING BACK, once a group: the foe the plan hung on is beaten, or a third of them is left. fresh: this many new ones
-     make it another group */
-  back: { left: 1 / 3, from: 5, dist: 6, time: 3, pace: 1.05, fresh: 3 },
+     make it another group. apart: m they keep between them as they go */
+  back: { left: 1 / 3, from: 5, dist: 6, time: 3, pace: 1.05, fresh: 3, apart: 2.2 },
 };
 
 /* WHAT IS SHOUTED, by the letter the caller carries (a co-op guest is sent the letter, and says it on their own screen).

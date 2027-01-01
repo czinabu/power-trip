@@ -30,6 +30,7 @@ import { assistFace } from './jedi/saberassist.js';
 import { inCombat } from './mobility.js';
 import { mandoAimPoint, mandoWeapon, mandoGuarding } from './mando/weapons.js';
 import { saberIsDual } from './model/weapons.js';
+import { jointOf } from './model/newman/gunner.js';
 import { DARK_DUR } from './mando/darksaber.js';
 import { FORM_OF, FOOTWORK, FOOTWORK_GRIP, SWING_STYLE, strikeAt } from '../data/poses.js';
 import { isDual, offGrip } from '../data/forms.js';
@@ -940,7 +941,9 @@ function blowCurve(age, c, dur){
 function wristBlade(dt, R, out){
   let b = player.wristBlade;
   if (!b && !out) return;
-  if (!b || b.parent !== R.armR.el){
+  const arm = jointOf(player, 'foreR', G.hero);
+  if (b && b.parent !== arm) arm.add(b);   // (another body: a new outfit, or the other hero's)
+  if (!b){
     const g = new THREE.Group();
     // flat side-on to the sweep, so both its edges cut; the violet sliver behind the steel is the humming edge
     const steel = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.014), new THREE.MeshStandardMaterial({ color: 0xaab4bc, metalness: 0.85, roughness: 0.3 }));
@@ -949,7 +952,7 @@ function wristBlade(dt, R, out){
     steel.position.y = edge.position.y = -0.25;   // grows down the forearm from the mount
     g.add(steel, edge);
     g.position.set(0.055, -0.12, 0);   // outer side of the forearm, a hand's width below the elbow
-    R.armR.el.add(g);
+    arm.add(g);
     player.wristBlade = b = g; g.userData.k = 0;
   }
   const k = b.userData.k += ((out ? 1 : 0) - b.userData.k) * Math.min(1, dt * (out ? 40 : 10));
@@ -1430,7 +1433,7 @@ function secondaryMotion(dt, vis, R){
     F.R.rotation.x = spring(F.R, 'sp', -clamp(vr * 0.05, -0.6, 0.6) - flare - lift, dt);
   }
   // CAPE — trails behind with speed and climb, flutters when moving fast, swings out on a turn
-  if (R.cape && R.cape.children.length){
+  if (R.cape && (R.cape.children.length || R.cape.userData.hem)){
     const base = R.cape.userData.base || (R.cape.userData.base = R.cape.rotation.clone());
     const climb = player.grounded ? 0 : Math.max(0, player.vy) * 0.03;
     const sp = Math.hypot(vf, vr);

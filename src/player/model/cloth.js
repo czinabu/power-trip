@@ -443,6 +443,7 @@ export function stepCloth(target, dt, floor = -Infinity, view = null, lean = fal
   let updated = false;
   const iters = target.vis ? viewDetail(target, view, lean) : ITER;
   if (target.man && iters) target.man.tick(dt, floor, target);   // (the new man's clothes have a program of their own: newman/clothes.js)
+  for (const g of target.gunners || []) if (iters) g.tick(dt, target);   // (the new man as the Mandalorian or the trooper: newman/gunner.js)
   if (target.hair && target.hair.length){ if (iters){ target.vis.updateWorldMatrix(true, true); updated = true; } stepHair(target, dt, floor, iters > 0); }   // (his loose hair, in the same air)
   for (const C of target.cloth){
     if (!shown(C) || !iters){ C.live = false; continue; }

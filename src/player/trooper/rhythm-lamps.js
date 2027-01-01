@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { G, player, isTrooper } from '../../state.js';
+import { jointOf } from '../model/newman/gunner.js';
 import { flowTier } from '../gunner-flow.js';
 
 const OFF = new THREE.Color(0x16222c), ON = new THREE.Color(0.08, 0.85, 1.9), FULL = new THREE.Color(0.7, 1.7, 2.6), PLATE = 0x0b1016;
@@ -24,7 +25,7 @@ function mount(chest){
   chest.add(lamps); on = chest;
 }
 export function updateRhythmLamps(){
-  const chest = isTrooper() && player.rig && player.rig.chest;
+  const chest = isTrooper() && player.rig && jointOf(player, 'chest', 'trooper');
   if (!chest){ if (lamps) lamps.visible = false; return; }
   if (on !== chest || lamps.parent !== chest) mount(chest);
   lamps.visible = true;

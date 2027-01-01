@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // CO-OP SMOKE TEST — runs a local PeerServer, opens two browsers on the BUILT game (dist/index.html), hosts in one,
 // joins from the other with the room code, has the guest join the host's campaign run from the co-op panel and checks
-// each sees the other's hero, posed from the network, and that enemies go after both heroes.
+// each sees the other's hero, posed from the network and raising dust as they dash, and that enemies go after both heroes.
 //   npm run build && npm run smoke:coop
 
 import { chromium } from 'playwright';
@@ -84,6 +84,13 @@ try {
   const arm0 = await guest.evaluate(() => GAME.partnerInfo().armR);
   await host.evaluate(() => { try { GAME.tryAttack(); } catch(e){} });   // the host (Jedi) swings
   await guest.waitForFunction((a) => JSON.stringify(GAME.partnerInfo().armR) !== JSON.stringify(a), arm0, { timeout: 15000, polling: 250 });
+  // a dash of theirs throws the floor's dust up on this screen too (net/partner-moves.js): the push, then a boot down, each heard of once
+  const moved = await guest.evaluate(() => GAME.partnerInfo().moved);
+  const keys = (type) => host.evaluate(t => { const p = GAME.player; p.force = 100; p.stam = 130; for (const key of ['d', 'Shift']) document.dispatchEvent(new KeyboardEvent(t, { key, bubbles: true })); }, type);
+  await host.waitForFunction(() => GAME.G.mode === 'play' && GAME.player.grounded && !GAME.player.flip && !(GAME.player.atkT > 0), null, { timeout: 15000, polling: 100 });
+  await keys('keydown');
+  await guest.waitForFunction((n) => GAME.partnerInfo().moved >= n + 2 && GAME.partnerInfo().dust > 0, moved, { timeout: 15000, polling: 50 }).catch(async () => { throw new Error('the partner\'s dash raised no dust here: ' + JSON.stringify(await guest.evaluate(() => GAME.partnerInfo())) + ' was ' + moved); });
+  await keys('keyup');
   if (await guest.evaluate(() => document.querySelector('.partnertag').textContent) !== 'KIT FISTO · PADAWAN') throw new Error('the partner tag should carry their name and rank');
   // The siege's first foes only drop in a few GAME seconds into the chapter, and on a slow software-GL runner two
   // browsers can run the game at a tenth of real time (the frame step is capped), so a wall-clock wait here was a coin

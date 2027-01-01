@@ -222,6 +222,22 @@ in order: where am I (the title and the place), why (one line, with who says it)
 ![A win that reached a rank and earned a part](screenshots/results-screen.jpg)
 ![The campaign's end, a defeat, a co-op guest and the mission cards](screenshots/results-more.jpg)
 
+## What you earned
+
+A rank, a part, a power or a keepsake takes the whole screen at a chapter's close: the words on the left, the thing itself large on
+the right (`ui/ability-card.js`, `styles/heroes/rewards.css`).
+
+![A rank for each hero, and a saber part](screenshots/reward-cards.jpg)
+
+- **A rank shows your hero**, live, outside their home, wearing what the rank brings (`raiseStand` in `ui/showcase.js`). A look that hangs
+  behind starts with their back to you. Dragging turns them.
+- **The title comes first**, with no label over it. Under it: where you are on the climb and what comes next, one or two lines of story,
+  then each gift as a picture, a name and a line.
+- **WEAR IT NOW / FIT IT NOW** puts it on there and then, in every mode. A part that changes the fight says where to choose it instead.
+- New words for a card go in its data (`rankCard` and `partCard` in `game/profile.js`, `data/ability-cards.js`). Leave out anything true of
+  every card, such as "it stays yours in every mode".
+- Look at a change with `npm run build && node tools/shots/reward-cards.mjs <out> jedi:knight mando:rally trooper:part.<row>.<id>`.
+
 ## Your team
 
 A shared run's end tells each player what the others did best in it, with a THANK button on every friend's line

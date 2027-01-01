@@ -12,6 +12,7 @@ import { furyMul } from './fury.js';
 import { sfx, S } from '../../audio/sfx.js';
 import { V3, clamp, TMP } from '../../utils.js';
 import { burst } from '../../fx/particles.js';
+import { downFx } from '../../fx/dash-fx.js';
 import { shared, G, enemies, keys, player, isGunner } from '../../state.js';
 import { fwd, playerPos, stance } from '../helpers.js';
 import { damageEnemy, flinchEnemy } from '../../enemies/damage.js';
@@ -169,7 +170,7 @@ export function updateAirCut(dt){
     player.slamLandT = SLAM_LAND_T;
     player.swingLock = Math.max(player.swingLock || 0, AIR_CUT.recover);   // RECOVERY — up off the knee before the next cut
     player.moveVel.multiplyScalar(0.15); player.vel.multiplyScalar(0.15);   // plant: no skating on out of it
-    if (!c.dive) burst(V3(pp.x, pp.y + 0.2, pp.z), 0xb9c2cc, 8, 4, 2, 0.8);   // (a dive has raised the floor's own: jedi/leap.js)
+    if (!c.dive) downFx(pp, 0.45, player.moveVel);   // (a dive has raised its own: jedi/leap.js)
     G.shake = Math.max(G.shake, 0.25); player.landDip = Math.max(player.landDip || 0, 0.16);
     S.land(0.7);
     return;

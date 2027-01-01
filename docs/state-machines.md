@@ -115,6 +115,7 @@ question ("is this a run a guest can follow?"). Keep the two apart.
 `src/flight/flight.js PHASES`: `lift` to `rise` to `fly` when she takes off from a world (or `lift` straight to `fly`,
 skipped), then `fly` to `spool` to `tunnel` to `out` and back to `fly`. Only its `go(to)` moves it, and a
 move the table doesn't list throws. `G.mode` stays `play` and `G.hub` stays set the whole time: `G.flying` is the hold.
+A fight in space (`src/flight/fight.js NEXT`) is one more, inside `fly`: `wait` to `on`, then `wait`, `won` or `lost`.
 
 ### Launch: what BEGIN starts (`ui/menus.js LAUNCH`)
 

@@ -76,6 +76,7 @@ export function noteKeepsakes(chapter){
   saveProfile();
   return cards;
 }
+export const firstCard = (story) => cardOf(story, story, KEEPSAKES[story][0], null);   // (for pictures: tools/shots/reward-cards.mjs)
 // had: the object that stood there before (null: nothing did). A story told the same way twice says nothing the second time
 function cardOf(hero, story, K, had){
   const now = () => { const T = write(hero, story); syncPicks(T); return readKeepsake(story, K, T); };

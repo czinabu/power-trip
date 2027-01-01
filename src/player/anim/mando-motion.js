@@ -43,7 +43,12 @@ export function stepMandoMotion(dt, R, f, r){
   M.jetT = p.jetActive || p.boosting ? M.jetT + dt : 0;
   // (a tap of the jump lights the pack for a frame or two: that is still a jump)
   const lit = p.hovering || p.boosting || M.jetT > A.tap;
-  if (p.grounded){ M.jetted = false; M.fallT = 0; } else { M.fallT += dt; if (lit) M.jetted = true; }
+  // AN AIR DODGE is the pack too: one hard kick of it, whatever he was doing in the air
+  const kicked = !p.grounded && p.dashT > 0 && p.dodgeKind === 'airdodge';
+  if (kicked && M.kickAt !== p.dashStartT){ const v = Math.hypot(p.vel.x, p.vel.z) || 1; M.kickAt = p.dashStartT; M.kickT = 0; M.kx = p.vel.x / v; M.kz = p.vel.z / v; }
+  else M.kickT = (M.kickT ?? 9) + dt;
+  M.kick = 1 - smooth(A.thrown.hold, A.thrown.gone, M.kickT); if (p.grounded) M.kick = 0;
+  if (p.grounded){ M.jetted = false; M.fallT = 0; } else { M.fallT += dt; if (lit || kicked) M.jetted = true; }
   M.coast = jets || p.grounded ? 0 : M.coast + dt;
   const vx = p.moveVel.x + p.vel.x, vz = p.moveVel.z + p.vel.z, vF = vx * f.x + vz * f.z, vR = vx * r.x + vz * r.z, k = 1 - Math.exp(-dt * 10);
   // (measured along the way he faces; a view swung round is not him speeding up, so the world's change is what counts)
@@ -51,6 +56,7 @@ export function stepMandoMotion(dt, R, f, r){
   M.aF += (dx * f.x + dz * f.z - M.aF) * k; M.aR += (dx * r.x + dz * r.z - M.aR) * k;
   M.aY += (clamp((p.vy - M.vy) / dt, -80, 80) - M.aY) * k; M.vy = p.vy;
   M.vF = vF; M.vR = vR; M.sp = Math.hypot(vF, vR);
+  M.kF = (M.kx || 0) * f.x + (M.kz || 0) * f.z; M.kR = (M.kx || 0) * r.x + (M.kz || 0) * r.z;
   const held = p.flip || p.slamming || p.hang || p.mantle || p.ride || p.boots || p.leash || p.airCut || (p._wall && p._wall.w > 0.02);
   const was = M.air;
   M.air = !p.grounded && !held && (lit || M.jetted || M.fallT > A.fallFrom);
@@ -76,7 +82,7 @@ export function mandoAirLegs(dt, R){
   if (p.dashT > 0 && p.dodgeKind === 'airdodge') P = mix(P, L.gather, A.kick);
   P = mix(P, mix(L.land, L.step, smooth(2.5, 6, M.sp)), reach);
   if (p._air) p._air.lead = 0;   // (the left leg hangs ahead all the way, so it is the one that lands)
-  const swing = clamp(M.aF * A.swing, -A.swingMost, A.swingMost) * (1 - M.laid), side = -clamp(M.aR * A.side, -A.sideMost, A.sideMost);
+  const swing = clamp(M.aF * A.swing, -A.swingMost, A.swingMost) * (1 - M.laid) + M.kick * A.thrown.legs * M.kF, side = -clamp(M.aR * A.side, -A.sideMost, A.sideMost) - M.kick * A.thrown.legs * M.kR;
   // the feet are never quite still: a slow tread, the knees a beat behind the hips (a scissor when he is laid out on the boost)
   const amp = (falling > 0 ? lerp(A.tread.fly, A.tread.fall, falling) : lerp(A.tread.hover, A.tread.fly, fast)) * (1 - reach), a = t * (A.tread.rate + 1.6 * falling);
   const sc = Math.sin(t * MM.boost.rate) * MM.boost.scissor * M.laid, tL = Math.sin(a) * amp * (1 - M.laid) + sc, kL = Math.sin(a - 0.9) * amp * 1.2 * (1 - M.laid);
@@ -135,12 +141,14 @@ export function mandoAirBody(dt, vis, R, pp, layOut, aiming){
     how = B.spring;
   } else {
     // out ahead of the pack as it shoves him, sat back on it as he slows, over into a strafe
-    const own = clamp(M.aF * A.push, -A.most, A.most), over = clamp(M.aR * A.shove, -A.most, A.most);
+    // (after an air dodge the speed dies away by itself: that is no thrust to lean on)
+    const ebb = 1 - A.thrown.ebb * (1 - smooth(0.45, 0.8, M.kickT)), own = clamp(M.aF * A.push, -A.most, A.most) * ebb, over = clamp(M.aR * A.shove, -A.most, A.most) * ebb;
     pitch = (clamp(M.vF / ref, -1, 1) * A.pitch + own) * calm + (Math.sin(t * 2.1) + 0.5 * Math.sin(t * 3.37 + 1)) * w * calm;
     roll = (clamp(M.vR / ref, -1, 1) * A.roll + over) * calm + (Math.cos(t * 1.7) + 0.5 * Math.sin(t * 2.83)) * w * calm + (aiming ? 0.06 : 0);
     how = aiming ? A.steady : A.lean;
   }
   if (p.dashT > 0) how = [how[0] * 1.5, 0.75];   // (a kick of the pack throws him over at once)
+  if (M.kick > 0 && !laid){ pitch += M.kick * A.thrown.lean * M.kF * calm; roll += M.kick * A.thrown.lean * M.kR * calm; how = A.thrown.spring; }   // ...the way he dodges, the legs left behind; they swing through under him as it lets go
   vis.rotation.x = spring(M, 'pitch', pitch, dt, how); vis.rotation.z = spring(M, 'roll', roll, dt, how);
   // turned about the chest, where the pack has hold of him, so the legs swing and not the helmet; back over his feet as the ground comes up
   _v.set(0, PIVOT, 0).applyEuler(_e.set(vis.rotation.x, 0, vis.rotation.z));

@@ -9,7 +9,11 @@ export const FLY = {
   turn: 1.85, still: 0.85, best: 1.15,       // full stick, rad/s · how much of it is left at a stop, and at the hull's best speed
   hold: 1.15, curve: 1.6,                    // a full stick brings her down to this many times her best turning speed · how late in the stick's throw it bites
   tight: [1.4, 6, 0.2],                      // a turn held over longer than [0] s tightens, all the way by [1], down to [2] of her best speed
-  side: [0.42, 170],                         // side thrusters: share of top speed, push
+  tightF: [1.4, 3, 0.62],                    // ...and with enemies about: that slow is easy to hit
+  side: 0.42,                                // side thrusters: share of top speed (their push is each hull's own)
+  weight: { small: 18, stop: 1.7, drift: 1.35, shove: [1.1, 0.4, 0.08] },   // a small correction is answered this briskly whatever she weighs · a turn is stopped this much harder than it is started · in a drift the nose is pushed this much harder · the kick as the boost lights: share on top, seconds it fades over, how soon the drive is at full push then
+  match: { range: 480, cone: 0.55, gap: 170, gain: 0.35, least: 0.65 },     // hands off behind an enemy she keeps up with it, this far off, and never slower than this share of its speed
+  close: { gap: 140, gain: 0.6, cone: [0.8, 0.93] },                        // the throttle held: full speed until she is near one, then no faster than it takes to close in
   snap: [0.55, 7],                           // the push out of a drift: how long, how fast the path swings onto the nose
   thr: 1.1, ease: 0.2,                       // how fast the throttle moves by itself · hands off with the stick hard over: this share slower still
   clear: { look: 420, gap: 40, brake: 0.55 },// hands off, she stops short of what she is flying at: how far ahead she looks, how far off she stops
@@ -17,11 +21,12 @@ export const FLY = {
   cell: { drain: 30, fill: 16, again: 25 },  // boost: spent and won back a second, and how full it must be before it lights again once run dry
   mouse: 560, dead: 0.05,                    // pixels of mouse for a full stick · the stick's still middle
 };
-// each hero's ship: how she handles, how far behind her the camera sits, and how wide she is to a rock
+// each hero's ship: how she handles, how far behind her the camera sits, and how wide she is to a rock.
+// Her weight: nose (how hard it can be pushed round, deg/s²), roll (deg/s, deg/s²), spool (s until the drive gives its full push), retro (the brakes, as a share of the drive), side (the side thrusters' push)
 export const HULLS = {
-  jedi:    { spd: 1.02, acc: 1.12, turn: 1.32, best: 0.45, loss: 0.3,  grip: [5, 1.8],    keep: 0.88, ease: 12,  roll: 3,   cell: 1.15, cam: [0, 7.5, 27], r: 9 },
-  mando:   { spd: 1.08, acc: 1.0,  turn: 0.95, best: 0.5,  loss: 0.32, grip: [2.0, 0.5],  keep: 0.92, ease: 7.5, roll: 1.8, cell: 1.0,  cam: [0, 9.5, 36], r: 12 },
-  trooper: { spd: 1,    acc: 1,    turn: 1,    best: 0.5,  loss: 0.3,  grip: [2.5, 0.7],  keep: 0.9,  ease: 9,   roll: 2.1, cell: 1,    cam: [0, 8.5, 31], r: 11 },
+  jedi:    { spd: 1.02, acc: 1.12, turn: 1.32, best: 0.45, loss: 0.3,  grip: [5, 1.8],    keep: 0.88, nose: 310, roll: [230, 1200], spool: 0.22, retro: 0.6, side: 110, cell: 1.15, cam: [0, 7.5, 27], r: 9 },
+  mando:   { spd: 1.08, acc: 1.0,  turn: 0.95, best: 0.5,  loss: 0.32, grip: [2.0, 0.5],  keep: 0.92, nose: 140, roll: [140, 450],  spool: 0.4,  retro: 0.6, side: 82,  cell: 1.0,  cam: [0, 9.5, 36], r: 12 },
+  trooper: { spd: 1,    acc: 1,    turn: 1,    best: 0.5,  loss: 0.3,  grip: [2.5, 0.7],  keep: 0.9,  nose: 180, roll: [180, 700],  spool: 0.3,  retro: 0.6, side: 95,  cell: 1,    cam: [0, 8.5, 31], r: 11 },
 };
 export const VIEW = { fov: 60, speed: [-3, 7, 7], reach: 34, sway: [0.14, 0.2], lean: [0.2, 0.3, 0.42] };   // field of view: at a stop, at top speed, on top of that in a boost
 

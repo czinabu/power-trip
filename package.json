@@ -189,6 +189,7 @@
     "smoke:temple": "node tools/smoke/temple.mjs",
     "smoke:ship": "node tools/smoke/ship.mjs",
     "smoke:flight": "node tools/smoke/flight.mjs",
+    "smoke:dogfight": "node tools/smoke/dogfight.mjs",
     "smoke:coop-flight": "node tools/smoke/coop-flight.mjs",
     "smoke:coop-temple": "node tools/smoke/coop-temple.mjs",
     "smoke:coop-temple-walk": "node tools/smoke/coop-temple-walk.mjs",

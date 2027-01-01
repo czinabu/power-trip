@@ -184,10 +184,53 @@ function seen(node, root, out, way = null){
   M.at.set(0, 1, 0).transformDirection(root.matrixWorld);
 }
 
+/* CARRIED THROUGH A STEP, A DASH OR A FLIP, and for a moment (`after`, s) out of one, the arms go from one hold to the next past the
+   body, and the way out of it is suddenly the other side: the staff turned 64 degrees in a frame, a blade let down off the shoulder 90.
+   Last of all, on the pose as it is shown, a lit blade is held to what it can pick up from one frame to the next (as above; against his
+   body, so a somersault doesn't count) and closes on the pose's own line over the few after it. `carryOff` hands the pose its own hilt
+   back, early in the next. A cut goes by the rule above, and a guard brought up is there at once. */
+const CARRY = { gain: 1.25, step: 9, after: 0.4 };
+const carried = () => [player.saberHand, player.offSaber && player.offSaber.node];
+export function carryOff(){
+  for (const n of carried()){ const C = n && n.userData._carry; if (C && C.on){ C.on = false; if (Math.abs(n.quaternion.dot(C.out)) > 0.999999) n.quaternion.copy(C.raw); } }
+}
+function carry(node, root, dt, own){
+  const C = node.userData._carry || (node.userData._carry = { at: new THREE.Vector3(), raw: new THREE.Quaternion(), out: new THREE.Quaternion(), step: 0, left: 0, seen: false, late: false, on: false });
+  C.left = player.flip ? CARRY.after : Math.max(0, C.left - dt);
+  if (!own && C.left <= 0 && !C.late){ C.seen = false; return; }
+  const V = player.vis.matrixWorld;
+  node.updateWorldMatrix(true, true);
+  _dir.set(0, 1, 0).transformDirection(root.matrixWorld);
+  if (C.seen && !own){
+    _wa.copy(C.at).transformDirection(V);
+    const n = dt * 60, gap = _dir.angleTo(_wa);
+    let most = (C.step * Math.pow(CARRY.gain, n) + CARRY.step * n) * dt;
+    if (C.late) most = Math.min(most, Math.max(gap * (1 - Math.pow(1 - EASE, n)), CARRY.step * dt));
+    C.late = false;
+    if (gap - most > 1e-3 && _to.crossVectors(_dir, _wa).lengthSq() > 1e-8){
+      C.raw.copy(node.quaternion); turnWorld(node, _to.normalize(), gap - most); C.out.copy(node.quaternion); C.on = C.late = true;
+      _dir.set(0, 1, 0).transformDirection(root.matrixWorld);
+    }
+    if (dt > 0) C.step = Math.min(gap, most) / dt;
+  } else { C.step = 0; C.late = false; }
+  C.at.copy(_dir).transformDirection(_inv.copy(V).invert()); C.seen = true;
+}
+function carryOn(dt){
+  if (isGunner() || player.holstered) return;
+  const own = player.atkT > 0 || player.blockHeld && !(player.flip && player.flip.evade), O = player.offSaber;   // (the flip out of a guard is made with the blade, the button held or not)
+  if (inHand(player.saberHand)) carry(player.saberHand, player.saberBladeRoot || player.saberHand, dt, own);
+  if (O && O.node.visible && !player.offAway && O.node.parent === player.rig.sockets.handL) carry(O.node, O.root || O.node, dt, own);
+}
+
 // after the whole pose (animatePlayer), every lit blade in a hand of the hero you play; and the second hand back on the hilt it turned
 export function clearHeldBlades(R){
   if (!R || !R.chest) return;
   inPose(() => { clearBlades(R); holdOn(R); }, false);   // (the same moment as the pose it follows)
+}
+// ...and once more when the whole figure stands as it will be drawn (player/update.js, stand-in.js): the last word on where a blade is
+export function lastBlades(R, dt){
+  clearHeldBlades(R);
+  if (R && R.chest) inPose(() => { carryOn(dt); holdOn(R); }, false);
 }
 export function holdOn(R){
   const held = isGunner() ? player.weapon === 'darksaber' && player.darksaberMesh && { node: player.darksaberMesh, root: null } : player.saberHand && !player.holstered && { node: player.saberHand, root: player.saberBladeRoot };

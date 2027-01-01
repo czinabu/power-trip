@@ -1,0 +1,38 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   A FIGHT IN SPACE (ui/fight-hud.js), over what flying shows (styles/flight.css). Red is the enemy and being hurt, nothing else */
+#flight{--foe:#ff5b4a}
+#flight:not(.fight) :is(.fi,.fi-all,.fi-to,.fi-from,.fi-tick){display:none}
+.fi-all{position:absolute;inset:0}
+.fl-ring .fi-sh{stroke:#6ac8ff}
+.fl-ring .fi-hu{stroke:#fff}
+.fl-ring .fi-hu.low{stroke:var(--foe)}
+.fl-ring .fi-he{stroke-width:2.6;stroke:#fff}
+.fl-ring .fi-he.hot{stroke:#ffb43a}
+.fl-ring .fi-he.lock{stroke:var(--foe)}
+.fl-ring.hot .fl-x{stroke:var(--foe);stroke-width:2.8}
+.fi-edge{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 130px 30px rgba(80,170,255,.5)}
+.fi-edge.hull{box-shadow:inset 0 0 150px 46px rgba(210,30,16,.62)}
+.fi-left{position:absolute;left:50%;top:26px;transform:translateX(-50%);font:700 18px/1 var(--font-ui);white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000}
+.fi-foe,.fi-lead,.fi-line,.fi-to,.fi-from,.fi-tick{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
+.fi-foe,.fi-to,.fi-lead{opacity:0}
+.fi-foe.on{opacity:.62}
+.fi-foe.on.main{opacity:1}
+.fi-foe i{position:absolute;left:calc(-1*var(--r));top:calc(-1*var(--r));width:calc(2*var(--r));height:calc(2*var(--r));--l:min(9px,45%);background:linear-gradient(var(--foe),var(--foe)) 0 0/var(--l) 2px,linear-gradient(var(--foe),var(--foe)) 0 0/2px var(--l),linear-gradient(var(--foe),var(--foe)) 100% 0/var(--l) 2px,linear-gradient(var(--foe),var(--foe)) 100% 0/2px var(--l),linear-gradient(var(--foe),var(--foe)) 0 100%/var(--l) 2px,linear-gradient(var(--foe),var(--foe)) 0 100%/2px var(--l),linear-gradient(var(--foe),var(--foe)) 100% 100%/var(--l) 2px,linear-gradient(var(--foe),var(--foe)) 100% 100%/2px var(--l);background-repeat:no-repeat;filter:drop-shadow(0 0 1px #000)}
+.fi-foe.ace{--foe:#ffb43a}
+.fi-foe u,.fi-foe b{display:none;position:absolute;text-decoration:none}
+.fi-foe.main u{display:block;left:-22px;top:calc(-1*var(--r) - 10px);width:44px;height:4px;background:rgba(5,6,12,.7)}
+.fi-foe s{display:block;height:100%;background:var(--foe);text-decoration:none}
+.fi-foe.main b{display:block;left:0;top:calc(var(--r) + 7px);transform:translateX(-50%);white-space:nowrap;font:700 14px/1 var(--font-ui);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 6px #000}
+.fi-lead.on{opacity:1}
+.fi-lead::after{content:'';position:absolute;left:-11px;top:-11px;width:18px;height:18px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(5,6,12,.7),inset 0 0 0 1px rgba(5,6,12,.5)}
+.fi-lead.hot::after{border-color:var(--foe);background:rgba(255,91,74,.35)}
+.fi-line::after{content:'';position:absolute;left:0;top:-.5px;width:1px;height:1.5px;background:rgba(255,255,255,.6)}
+.fi-line{transform-origin:0 0}
+.fi-to.on{opacity:.7}
+.fi-to.on.main{opacity:1}
+.fi-to i{position:absolute;left:106px;top:-8px;width:16px;height:16px;background:var(--foe);clip-path:polygon(100% 50%,10% 0,34% 50%,10% 100%);filter:drop-shadow(0 0 1px #000)}
+.fi-to.main i{left:104px;top:-12px;width:24px;height:24px}
+.fi-from i{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;border:9px solid var(--foe);clip-path:polygon(50% 50%,100% 32%,100% 68%)}
+.fi-tick i{position:absolute;width:11px;height:2.5px;background:#fff;left:8px;top:-1.25px;transform-origin:-8px 1.25px;box-shadow:0 0 2px #000}
+.fi-tick i:nth-child(1){transform:rotate(45deg)}.fi-tick i:nth-child(2){transform:rotate(135deg)}.fi-tick i:nth-child(3){transform:rotate(225deg)}.fi-tick i:nth-child(4){transform:rotate(315deg)}
+.fi-tick.kill i{background:var(--foe);width:17px;height:3.5px}

@@ -7,12 +7,13 @@
      airRound(at, dir, o)     streaks that split under a body and close again behind it. dir: the way the body is going
      trailHands(k, color)     this frame the hands leave trails, k how strong (0-1). Not called, what is left of them fades. A hand held
                               in front of the body leaves none: its trail would run through him
-     pressAir(at, o)          a front of pressed air running out from `at`, seen as the picture bent (engine/renderer.js AIR_BEND) */
+     pressAir(at, o)          a front of pressed air running out from `at`, seen as the picture bent (engine/renderer.js AIR_BEND)
+     smearPast(k, v)          this frame the world tears past him at v (m/s): smeared, as film would be (engine/renderer.js SMEAR), and he stays sharp */
 
 import * as THREE from 'three';
-import { scene, camera, beforeDraw, AIR_BEND } from '../engine/renderer.js';
+import { scene, camera, beforeDraw, AIR_BEND, SMEAR } from '../engine/renderer.js';
 import { rand } from '../utils.js';
-import { player } from '../state.js';
+import { G, player } from '../state.js';
 import { camStyle, stillEye } from '../data/camera-style.js';
 import { palmPoints } from './palms.js';
 import { SWEEP } from './particles.js';
@@ -179,7 +180,21 @@ beforeDraw.push(() => {
   }
 });
 
+/* ---------------- THE WORLD TEARING PAST ---------------- */
+const SHUTTER = 0.018, past = { k: 0, wish: 0, v: new THREE.Vector3() }, _back = new THREE.Quaternion();   // s it is open: a film camera's
+export function smearPast(k, v){ past.wish = k; past.v.copy(v); }
+beforeDraw.push(() => {
+  const V = SMEAR.v, k = past.k * (G.paused || stillEye() ? 0 : camStyle().leap); V.w = 0;
+  if (k < 0.02 || !player.group) return;
+  _back.copy(camera.quaternion).invert(); const at = player.group.position, up = Math.tan(camera.fov * Math.PI / 360), wide = up * camera.aspect;
+  _s.copy(at).setY(at.y + 1.05).applyMatrix4(camera.matrixWorldInverse); const deep = -_s.z; if (deep < 1) return;
+  SMEAR.eye.set(wide, up); SMEAR.at.set(_s.x / (deep * wide) * 0.5 + 0.5, _s.y / (deep * up) * 0.5 + 0.5, 2 * deep * wide / 0.95, 2 * deep * up / 1.35);
+  _s.set(0, 1, 0).applyQuaternion(_back); SMEAR.up.set(_s.x, _s.y, _s.z, 1 / Math.max(0.6, camera.position.y - Math.min(player.groundY || 0, at.y)));
+  _s.copy(past.v).multiplyScalar(SHUTTER).applyQuaternion(_back); V.set(_s.x, _s.y, _s.z, k);
+});
+
 export function updateAir(dt){
+  past.k += (past.wish - past.k) * Math.min(1, dt * (past.wish > past.k ? 22 : 9)); past.wish = dt > 0 ? 0 : past.wish;
   if (dt > 0 && SWEEP.v) for (const f of fronts) f.p.z -= SWEEP.v * dt;
   for (const f of fronts) if (f.on && (f.t += dt) >= f.life) f.on = false;
   stepLines(dt); stepTrails(dt);

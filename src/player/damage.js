@@ -202,6 +202,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   if (G.duel && G.duel.fighting && G.duel.phase !== 'fight') return 'none';   // a duel: nothing lands before the FIGHT or after a round is called (game/duel-mode.js)
   if (player.ride && player.ride.safe) return 'none';   // (you are watching something: game/vorran-launch.js)
   if (shared.riding) return 'none';   // aboard, and away (game/endings.js)
+  if (shared.heldStrike) return 'none';   // a test is over, and your blade is at their neck (game/held-strike.js)
   if (shared.lastBlow && !G.sandbox) return 'none';   // the last boss is on his knees: the fight is over (boss/last-blow.js)
   if (shared.teamupFly && shared.teamupFly()) return 'none';   // carried by a team-up (game/teamup.js)
   if (G.zoneFallT > 0) return 'none';   // fallen in an open zone: on the way back to a waystone (game/zone.js)

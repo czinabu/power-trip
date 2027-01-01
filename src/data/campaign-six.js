@@ -134,6 +134,11 @@ export const SIX_CHAPTERS = [
     brief: ['Everybody who ever came through Longwater is on this road tonight, and somebody has written all of them down.', 'There is a lamp in a window of the Citadel, high up on the right. It is lit every night, and it looks out this way.'],
     talk: { lines: [[YOU, 'It\'s Sefa\'s turn tonight.'], ['ILSA VENN', 'You can tell?'], [YOU, 'It\'s in the middle of the window. Ivo always puts it down crooked.'], ['ILSA VENN', 'I never noticed.'], [YOU, 'You never had to light it.']] },
     lines: { chapter: [], clear: [] } },
+  { id: 'chains-six', act: 2, when: { wall: 'away' }, kind: 'mission', mission: 'chains-six', world: 'EXEGOL, THE CITADEL',
+    title: 'VAEL\'S CHAINS', voice: 'ILSA VENN',
+    guests: [ILSA_FIGHTS, KNIGHT_FIGHTS],
+    brief: ['He has put Master Vael where nobody could miss him, on a chain in front of the throne.', 'The children are up in the stands. Nine of them went to sleep one night, and you were gone in the morning.'],
+    lines: { chapter: [], clear: [] } },
   // HOW IT ENDS, by the answer to the chair: no number on it, only EPILOGUE (data/last-lamp.js)
   { id: 'lamp-citadel', act: 2, epilogue: true, when: { wall: 'back', chair: 'sat' }, kind: 'mission', mission: 'lamp-citadel', world: 'THE CITADEL, EXEGOL',
     title: 'THE LAMP BY THE DOOR',

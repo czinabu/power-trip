@@ -31,8 +31,8 @@ let failed = false;
 
 // a mission run passes once its last objective (a duel) is up: the HUD line then names the opponent
 const DUEL_LINE = { refuge: /INQUISITOR/, pursuit: /VX-7|SEVENTH BLADE/, strike: /LAST STAND/, grassland: /BRING DOWN THE WALKER/ };   // (or how it ends instead: game/endings.js)
-// [hero, menu mode, story mission]
-for (const [hero, mode, mission] of [['jedi', 'campaign'], ['mando', 'campaign'], ['jedi', 'mission', 'refuge'], ['mando', 'mission', 'pursuit'], ['jedi', 'mission', 'strike'], ['mando', 'mission', 'grassland'], ['mando', 'sandbox']]){
+// [hero, menu mode, story mission]   (SMOKE_QUICK=1, smoke:quick: the two fights only, for a pull request's checks)
+for (const [hero, mode, mission] of process.env.SMOKE_QUICK ? [['jedi', 'campaign'], ['mando', 'campaign']] : [['jedi', 'campaign'], ['mando', 'campaign'], ['jedi', 'mission', 'refuge'], ['mando', 'mission', 'pursuit'], ['jedi', 'mission', 'strike'], ['mando', 'mission', 'grassland'], ['mando', 'sandbox']]){
   const label = hero + (mode === 'campaign' ? '' : ' ' + (mission || mode));
   const errors = [];
   // small window on the LOW preset: headless Chromium draws WebGL in software, and this keeps it at a usable frame rate

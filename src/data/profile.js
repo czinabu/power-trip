@@ -67,7 +67,7 @@ export const TRACKS = {
     name: 'THE ORDER', unit: 'RANK XP',
     ranks: [
       { id: 'padawan', nm: 'PADAWAN', line: 'Vael\'s student. Every Jedi starts here.' },
-      { id: 'knight', nm: 'KNIGHT', xp: 100, line: 'Vael\'s Knight. Clear your first chapter.' },
+      { id: 'knight', nm: 'KNIGHT', xp: 100, chapter: 'archive', line: 'Vael\'s Knight, made one on the terrace with the temple burning.' },
       { id: 'master', nm: 'MASTER', xp: 1500, trials: true, line: 'Pass the three masters\' trials: the Wall, the Acrobat and the Knight.' },
       { id: 'grandmaster', nm: 'GRAND MASTER', xp: 5000, won: true, line: 'Lead what is left of the Order. Beat the campaign, then keep going.',
         gives: [['LEGENDARY CRYSTAL', 'GRAND MASTER\'S'], ['LEGENDARY HILT', 'GRAND MASTER'], ['NEW LOOK', 'COUNCIL WHITE ROBES'], ['YOUR CREST', 'GROWS FROM HERE']] },

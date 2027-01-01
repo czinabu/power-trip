@@ -71,20 +71,21 @@ let live = false;
 const at = f => () => { live = true; G.mode = 'play'; shared.finale = null; f(); };
 for (const [k, p] of Object.entries(PLACES)) if (!seen.has(p)){ seen.add(p); btn(lv, p, at(() => { shared.placeLayout = k; })); }
 for (const k in MAP_MOODS) btn(lv, 'map: ' + k, at(() => { shared.placeLayout = k; }));
-const who = section('Hero'); for (const h of ['jedi', 'mando', 'trooper']) btn(who, h, () => { G.hero = h; }, true);
+const who = section('Hero'); for (const h of ['jedi', 'mando', 'trooper', 'six']) btn(who, h, () => { G.hero = h === 'six' ? 'jedi' : h; G.who = h === 'six' ? 'six' : ''; }, true);
 const sit = section('Situation');
 for (const [n, f] of [['nobody', () => foes(0)], ['far off', () => { foes(0); MUSIC.updateState(); foes(3, 60); }], ['fight', () => foes(4, 5)], ['big fight', () => foes(9, 5)], ['duel', () => foes(1, 4, true)],
   ['duel, foe worn down', () => { foes(1, 4, true); enemies[0].hp = 40; }], ['duel, nearly won', () => { foes(1, 4, true); enemies[0].hp = 15; }]]) btn(sit, n, at(f), true);
 // the kinds of moment with music of their own (data/score.js TUNES, SNEAK), as the game's own modes set them
 const kinds = section('Kinds of moment');
-const kind = f => at(() => { G.mission = G.endless = G.training = false; G.zone = null; MUSIC.setHunt(null); MUSIC.setCue(null); f(); });
+const kind = f => at(() => { G.mission = G.endless = G.training = G.flying = false; G.dogfight = ''; G.zone = null; MUSIC.setHunt(null); MUSIC.setCue(null); f(); });
 const cued = (c, d, n) => kind(() => { G.mission = true; foes(n, 5); MUSIC.setCue(c, d); });
 for (const [n, f] of [['none', kind(() => foes(0))], ['sneaking', cued('sneak', { urgency: 0, focus: true }, 3)], ['sneaking, half seen', cued('sneak', { urgency: 0.4, focus: true }, 3)],
   ['sneaking, nearly caught', cued('sneak', { urgency: 0.85, focus: true }, 3)], ['the alarm', cued('infiltrate', { urgency: 1, danger: true }, 5)], ['chase', cued('chase', { urgency: 0.5 }, 3)],
   ['walker', cued('walker', { urgency: 0.4 }, 5)], ['walker down', cued('walker', { urgency: 1 }, 5)], ['bounty clues', kind(() => { G.zone = 'jedha'; foes(0); MUSIC.setHunt('trail'); })],
   ['bounty found', kind(() => { G.zone = 'jedha'; foes(4, 5); MUSIC.setHunt('hunt'); })], ['beasts', kind(() => { foes(3, 5); for (const e of enemies){ e.t = { beast: true }; e.riled = true; } })],
+  ['dogfight', kind(() => { G.flying = true; G.dogfight = 'combat'; })], ['dogfight, last wave', kind(() => { G.flying = true; G.dogfight = 'heavy'; })],
   ['training', kind(() => { G.training = true; foes(0); })], ['training, sparring', kind(() => { G.training = true; foes(3, 5); })]]) btn(kinds, n, f, true);
-for (const w of [1, 5, 10, 20]) btn(kinds, 'survival, wave ' + w, kind(() => { G.endless = true; G.endlessWave = w; foes(4, 5); }), true);
+for (const w of [1, 3, 5, 10, 20]) btn(kinds, 'survival, wave ' + w, kind(() => { G.endless = true; G.endlessWave = w; foes(4, 5); }), true);
 btn(kinds, 'survival, between waves', kind(() => { G.endless = true; G.endlessWave = 5; foes(0); }), true);
 toggle(kinds, 'badly hurt', on => { player.hp = on ? 12 : 100; });
 btn(sit, 'finisher hit', () => MUSIC.hit(1)); btn(sit, 'light ending', at(() => MUSIC.ending('light'))); btn(sit, 'hard ending', at(() => MUSIC.ending('dark')));

@@ -426,7 +426,7 @@ on('e', (m) => {
 
 const CTL = { knockdown: 1, ragdoll: 1, stagger: 1, recover: 1, stasis: 1, grasped: 1, lock: 1 };   // the states a guest's powers (or a saber lock) put a foe in
 const HELD = { grasped: 1, lock: 1 };   // ...and the ones where the guest places the body itself
-const NO_FEET = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, grasped: 1, yield: 1, spared: 1 };   // the states the legs don't stand in (enemies/ai.js)
+const NO_FEET = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, grasped: 1, yield: 1, spared: 1, held: 1 };   // the states the legs don't stand in (enemies/ai.js)
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
@@ -541,7 +541,7 @@ function blowFeel(e, g, dt){
   if (e.flash > 0){ m.emissive.setHex(0x66aaff); m.emissiveIntensity = 2; }
   else if (e.netEm != null){ m.emissive.setHex(e.netEm); m.emissiveIntensity = e.netEi; }
 }
-const NO_REACT = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, lock: 1, lunge: 1, grasped: 1, yield: 1, spared: 1 };   // (as ai.js: states that own the whole body)
+const NO_REACT = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, lock: 1, lunge: 1, grasped: 1, yield: 1, spared: 1, held: 1 };   // (as ai.js: states that own the whole body)
 function reactSpring(e, g, dt){
   const r = e.hr;
   if (!r) return;

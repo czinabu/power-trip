@@ -22,7 +22,7 @@ export async function steppedPage(browser, hero, errors, before){   // (before: 
     let vt = 1000, bad = 0; const q = [];
     performance.now = () => vt;
     window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
-    window.__frame = () => { vt += 16.67; for (const cb of q.splice(0)){ try { cb(vt); } catch(e){ if (++bad < 4) console.error('frame: ' + (e.stack || e.message)); if (bad > 40) throw new Error('too many frame errors'); } } };
+    window.__frame = () => { vt += window.__ms || 16.67; for (const cb of q.splice(0)){ try { cb(vt); } catch(e){ if (++bad < 4) console.error('frame: ' + (e.stack || e.message)); if (bad > 40) throw new Error('too many frame errors'); } } };
     const pump = setInterval(() => window.__frame(), 30); window.__own = () => clearInterval(pump);
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
   });

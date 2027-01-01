@@ -162,7 +162,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (kept > 1) return;
   // (a shove counts here too, so this screen knows if the pulled foe's guard is open: duel.js netDefend)
   if (opts && opts.power && knockDir && !tick && digIn(e, opts.power, knockPow) < 1 && opts.power === 'pull') e.pullOpen = G.gt + FORCE_FOES.pull.open;
-  const p = e.group.position, kill = !tick && !kept && dmg > 0 && e.hp > 0 && dmg >= e.hp && !(e.netKillT > G.gt - NET_KILL_HOLD);
+  const p = e.group.position, kill = !tick && !kept && !e.test && !shared.heldStrike && dmg > 0 && e.hp > 0 && dmg >= e.hp && !(e.netKillT > G.gt - NET_KILL_HOLD);
   if (e.shieldUp && opts && (opts.blade || opts.gash) && dmg > 0 && !tick && shieldFaces(e, playerPos().x, playerPos().z)) gashShield(e, opts.at, opts.cut);
   let cut;
   if (opts && (opts.blade || opts.gash && opts.travel) && !tick && dmg > 0 && knockDir && !e.t.beast){
@@ -286,6 +286,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (blownUp) dmg = Math.max(dmg, e.hp);
   if (SIM_WATCH.hit && dmg > 0) SIM_WATCH.hit(e, Math.min(dmg, Math.max(0, e.hp)), opts);   // (the sims: who did the work, game/sim-watch.js)
   if (opts && opts.keep && e.hp - dmg < e.maxHp * opts.keep) dmg = Math.max(0, e.hp - e.maxHp * opts.keep);   // (the trooper's squad on a big foe: the last of it is the hero's)
+  const won = e.test && !e.converted && dmg >= e.hp; if (won) dmg = Math.max(0, e.hp - 1);   // a test, and this is the blow that wins it: it is never the end of them (game/held-strike.js)
   e.hp -= dmg;
   e.flash = Math.max(e.flash, tick ? 0.06 : 0.16);
   const p = e.group.position;
@@ -324,6 +325,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     }   // voiced by what landed it: saber burn, blaster pop, or a thump
   }
   if (e.sparring && e.hp < 1){ e.hp = 1; tutEvent('sparDown', e); }   // TRAINING: a sparring partner takes the blow but never falls (beating it down still counts)
+  if (won){ shared.beatHeld(e, byAlly || tick); return; }
   if (e.hpFloor && e.hp < e.hpFloor) e.hp = e.hpFloor;   // MISSIONS: a fleeing quarry breaks away at this, it doesn't fall
   if (e.hp > 0 && dmg > 0 && !tick) foeBeaten(e);   // LIGHT AND DARK: a beaten duellist yields, its blade thrown down (game/alignment.js)
   // DIGGING IN: a skilled blade shoved (or blown off its feet) again and again learns to stand it (enemies/brace.js)

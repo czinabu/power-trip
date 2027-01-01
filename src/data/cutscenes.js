@@ -43,7 +43,7 @@ export const OPENINGS = {
   archive: {
     jedi:  [[VOICE.jedi, 'Smoke in the archive. And there, above the stair. That is no soldier.']],
     mando: [[VOICE.mando, 'A hunter droid walks with them. It is counting our doors.']],
-    rival: { ...INQ, line: { jedi: ['THE INQUISITOR', 'Run, little Knight. I only need to see which way you run.'],
+    rival: { ...INQ, line: { jedi: ['THE INQUISITOR', 'Run, little Padawan. I only need to see which way you run.'],
                              mando: ['VX-7', 'Covert located. Counting foundlings.'] } } },
   refuge: {
     jedi:  [[VOICE.jedi, 'The last transport. Every youngling aboard it is a promise we made.']],

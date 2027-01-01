@@ -66,13 +66,15 @@ export const quietOn = () => Q.st > 0;
 
 /* ---------- which one ---------- */
 const here = () => G.chapter >= 0 ? chapterOrder(G.actTwo)[G.chapter] : null;
-// this chapter's, if it has one: [story, chapter, how the choice it turns on was answered]
+// this chapter's, if it has one: [story, chapter, how the choices it turns on were answered, outermost first, with dots between]
 function due(){
   const c = here(), story = storyHero(), q = c && QUIET[story] && QUIET[story][c.id]; if (!q || G.quietDone === G.chapter) return null;
-  const by = q.by || (q.beats.find(b => b.by) || {}).by; return [story, c.id, by ? answer(by) || '' : ''];
+  const said = []; let at = q; while (at.by){ const a = answer(at.by) || ''; said.push(a); at = take(at, a); }
+  const b = at.beats.find(b => b.by); if (b) said.push(answer(b.by) || ''); return [story, c.id, said.join('.')];
 }
-function read([story, id, way]){
-  let q = QUIET[story][id]; if (q.by) q = q[way] || q[Object.keys(q).find(k => k !== 'by')];
+const take = (q, way) => q[way] || q[Object.keys(q).find(k => k !== 'by')];
+function read([story, id, ways]){
+  const said = String(ways || '').split('.'); let q = QUIET[story][id]; while (q.by) q = take(q, said.shift()); const way = said[0];
   return { ...q, beats: q.beats.map(b => b.by ? b[way] || b.else : b).filter(Boolean) };
 }
 // game/flow.js: the close has nothing else left to show. True for as long as it has to wait

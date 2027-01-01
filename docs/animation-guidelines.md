@@ -443,6 +443,9 @@ troopers' body: foes, the squad, civilians).
 - A saber staff, a magnaguard and anyone behind a shield keep poses of their own (`hero: false`, `STAFF_STANCE`, `SHIELD_GUARD`).
 - **Before a duel** (`game/duel-draw.js`) the foe comes up into that same stance as they draw; one with no saber squares up in
   their ready stance (`standFoe`). In a form with a flourish it lights the blade that way (below). `stepIn` starts the real foe exactly as the scene left them.
+  Then the scene turns to the hero and waits for the ignite key (`yourShot`, `sceneIgnite` in `game/cutscene.js`): pressed, even while the foe was
+  still drawing, the form's longest flourish plays and the fight starts with the blade lit; left alone, it is theirs to light in the fight.
+  `npm run smoke:duel-light` checks it, in co-op too.
 - Nothing in a ready stance may read as a blow starting: no weapon above the chest, no quick moves.
 - `carry` is where the weapon arm rests between blows, and where a wind-up starts from (`carryOf`).
 - **Blocking** (`BLOCK_BODY`, by line): the weapon's own pose is the form's (above), or `BLOCK_POSE` in `data/duel.js` with no form. The body goes in behind

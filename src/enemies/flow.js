@@ -28,7 +28,7 @@ export const FLOW = {
   elbowRate: { windup: 13, strike: 38, other: 12 },
   jar: 0.55,         // the weapon arm's share of the body's rock
 };
-const FREE = { ragdoll: 1, fade: 1, spawn: 1, grasped: 1, stasis: 1, yield: 1, spared: 1 };   // the body is out of the AI's hands: nothing new to blend
+const FREE = { ragdoll: 1, fade: 1, spawn: 1, grasped: 1, stasis: 1, yield: 1, spared: 1, held: 1 };   // the body is out of the AI's hands: nothing new to blend
 const WOUND = { windup: 1, leapwind: 1, lungewind: 1 }, LOOSED = { strike: 1, leap: 1, lunge: 1 };
 
 const _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();

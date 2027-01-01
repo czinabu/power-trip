@@ -41,7 +41,7 @@ export function auraKill(){
   kills = kills.filter(t => G.gt - t < DR.within); kills.push(G.gt);
   if (kills.length >= DR.kills && G.gt - dreadAt > DR.cd){ if (!(openT > G.gt)) hint(); openT = G.gt + DR.open; }
 }
-const DOWN = { spawn: 1, ragdoll: 1, fade: 1, grasped: 1, lock: 1, yield: 1, spared: 1, stasis: 1, knockdown: 1, getup: 1 };
+const DOWN = { spawn: 1, ragdoll: 1, fade: 1, grasped: 1, lock: 1, yield: 1, spared: 1, held: 1, stasis: 1, knockdown: 1, getup: 1 };
 export const scared = (e) => !e.dead && !e.converted && !e.t.officer && !e.t.beast && panics(e) && !DOWN[e.state] && !routed(e) && !(e.patrol && !e.patrol.alert) && !(e.way && e.way !== 'turned');
 function hint(){
   if (told == null){ try { told = +localStorage.getItem('sw_auratold') || 0; } catch(err){ told = 0; } }

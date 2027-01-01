@@ -111,6 +111,7 @@ export function startZone(key = 'jedha', opts = {}){
   visitZone(opts.guest ? key : null, coopRun.zw);   // (a guest walks the host's war, not their own: game/profile.js)
   payoffBegin('z:' + key);   // what this visit pays (game/payoff.js)
   shared.atStone = false; ZN.key = key; ZN.Z = Z; ZN.district = null; ZN.named = null; ZN.distT = 0; ZN.near = null; ZN.shownKey = ''; ZN.pin = null; ZN.told = false;
+  MUSIC.setHunt(null); MUSIC.setDistrict(null);   // (a bounty taken in the last zone: a zone without a board never said it was over, and its music played on)
   G.missionKit = null;   // (not the guns last picked on the Missions page: the zone's kit is your story's)
   startLevel(0, { level: Z.level, mission: true, zone: key, foeLook: Z.foeLook });   // (a zone may dress its foes: the gate ruins' Hollow Choir)
   storyKit();

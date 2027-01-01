@@ -18,38 +18,36 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The suites run side by side in groups, each on its own machine: one that fails doesn't stop the others from running, and
-# the whole check takes as long as its slowest group. GitHub's slow machines need about twice the time of its fast ones: keep a
-# group under 15 minutes on a fast one (about 25 on a slow one), and give a new suite to the shortest group. `check` at the end passes only if every group did.
+# the whole check takes as long as its slowest group. That is main's: about ten hours of machine time, so a pull request plays only the
+# suites that have to do with what it changes (`few`, chosen by tools/smoke/pick.mjs) and has its answer in minutes.
+# `[full checks]` in a pull request's title plays the whole set on it, for a change that touches everything.
+# GitHub's slow machines need about twice the time of its fast ones: keep a group under 15 minutes on a fast one (about 25 on a slow one), and give a new suite to the shortest group. `check` at the end passes only if every group did.
 jobs:
-  suites:
-    if: github.event.action != 'closed'
-    runs-on: ubuntu-24.04   # Playwright 1.56 has no Chromium for ubuntu-latest (26.04)
-    timeout-minutes: 60   # (one machine takes up to 1.5 times as long as the next: a group that needs 40 minutes on one can need 55 on another. Keep each under 40)
+  pick:
+    if: github.event_name == 'pull_request' && github.event.action != 'closed' && !contains(github.event.pull_request.title, '[full checks]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # (which files changed together before: names only, so the old files themselves stay where they are)
+          filter: blob:none
+      - id: pick
+        run: node tools/smoke/pick.mjs
+        env:
+          BASE: origin/${{ github.base_ref }}
+
+  few:
+    needs: pick
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { name: heroes, suites: 'smoke smoke:factions smoke:teachings smoke:allies smoke:blade-meets smoke:thane smoke:thirtieth-night' }
-          - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow smoke:coop-warship smoke:vexis smoke:tessaril smoke:keeper' }
-          - { name: final bosses, suites: 'smoke:lastblow smoke:coop-vexis smoke:after-you smoke:battalion-grows smoke:kesh smoke:duel-step smoke:tessaril-count smoke:padawan-way smoke:new-man' }
-          - { name: the valley, suites: 'smoke:empty-chair smoke:valley smoke:finish-shot smoke:duel-footwork smoke:duel-skill smoke:duel-intent smoke:mopup smoke:quiet smoke:runin smoke:sandbox-duel smoke:jakku' }
-          - { name: the Marshal, suites: 'smoke:foe-lines smoke:foe-strafe smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:tavi smoke:tavi-early smoke:seven smoke:sides-front smoke:spearhead-six' }
-          - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds smoke:true-cuts smoke:wood smoke:no-shockwaves smoke:kicks smoke:plans smoke:home-news' }
-          - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:assignments smoke:curios smoke:apprentice-look smoke:lamp smoke:vorran-ship smoke:remainder' }
-          - { name: co-op story and saves, suites: 'smoke:coop-campaign smoke:coop-mission smoke:files smoke:one-save smoke:prizes smoke:returns smoke:battalion smoke:brothers smoke:kesh-turn smoke:jakku-light' }
-          - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four smoke:coop-teachings smoke:coop-commend smoke:coop-citadel-rise smoke:coop-sith smoke:last-lamp smoke:door-six smoke:kheldar' }
-          - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:keepsakes smoke:warship smoke:jedi-path smoke:duel-aim smoke:mando-foes smoke:ash-road smoke:empires-count' }
-          - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder smoke:orvane-pirates smoke:vell-ship smoke:war smoke:jedha-six smoke:tree-names' }
-          - { name: the story, suites: 'smoke:closes smoke:rook smoke:kheldar-con smoke:scene-space smoke:say smoke:citadel-rise smoke:shoto smoke:two-blades smoke:vaels-night' }
-          - { name: the way home, suites: 'smoke:way-home smoke:camera smoke:dogfight smoke:flight-clear smoke:orvane-crust smoke:block-dirs smoke:foe-swings smoke:wardens-clerk smoke:twenty-seven smoke:links' }
-          - { name: collision and Ilsa, suites: 'smoke:collision smoke:ilsa smoke:hoth smoke:front smoke:thane-hunt' }
-          - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:start smoke:crash smoke:hud smoke:bodies smoke:orvane smoke:vorran smoke:whoever-stays' }
-          - { name: home and worlds, suites: 'smoke:home-story smoke:coop-home-story smoke:tavi-home smoke:flight smoke:coop-flight smoke:foe-force smoke:quiet-house' }
-          - { name: valley places, suites: 'smoke:valley-places smoke:last-ferry smoke:open-door smoke:force-grand smoke:force-climb smoke:sith-powers smoke:six-hero smoke:not-yet smoke:middle-road' }
-          - { name: the temple, suites: 'smoke:temple smoke:coop-temple smoke:coop-temple-walk smoke:hitches smoke:deaths smoke:salute smoke:foe-salute smoke:quiet-ship smoke:other-door' }
-          - { name: portraits and photos, suites: 'smoke:portrait smoke:photo smoke:routes smoke:leap smoke:brutes smoke:armor-bite smoke:runner smoke:foe-mix smoke:vell smoke:tove smoke:black-ships' }
+      matrix: ${{ fromJSON(needs.pick.outputs.matrix) }}
     name: ${{ matrix.name }}
-    steps:
+    steps: &play
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -71,6 +69,37 @@ jobs:
           path: smoke-*.png
           if-no-files-found: ignore
 
+  suites:
+    if: github.event_name != 'pull_request' || github.event.action != 'closed' && contains(github.event.pull_request.title, '[full checks]')
+    runs-on: ubuntu-24.04   # Playwright 1.56 has no Chromium for ubuntu-latest (26.04)
+    timeout-minutes: 60   # (one machine takes up to 1.5 times as long as the next: a group that needs 40 minutes on one can need 55 on another. Keep each under 40)
+    strategy:
+      fail-fast: false
+      max-parallel: 13   # (of about 20 machines: the rest are for pull requests, which would otherwise wait for a whole run of main's)
+      matrix:
+        include:
+          - { name: heroes, suites: 'smoke smoke:factions smoke:teachings smoke:allies smoke:blade-meets smoke:thane smoke:thirtieth-night' }
+          - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow smoke:coop-held smoke:coop-warship smoke:vexis smoke:tessaril smoke:keeper' }
+          - { name: final bosses, suites: 'smoke:lastblow smoke:held smoke:coop-vexis smoke:after-you smoke:battalion-grows smoke:kesh smoke:duel-step smoke:tessaril-count smoke:padawan-way smoke:new-man' }
+          - { name: the valley, suites: 'smoke:empty-chair smoke:valley smoke:finish-shot smoke:duel-footwork smoke:duel-skill smoke:duel-intent smoke:mopup smoke:quiet smoke:runin smoke:sandbox-duel smoke:jakku' }
+          - { name: the Marshal, suites: 'smoke:foe-lines smoke:foe-strafe smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:tavi smoke:tavi-early smoke:seven smoke:sides-front smoke:spearhead-six' }
+          - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds smoke:true-cuts smoke:wood smoke:no-shockwaves smoke:kicks smoke:plans smoke:home-news' }
+          - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:assignments smoke:curios smoke:apprentice-look smoke:lamp smoke:vorran-ship smoke:remainder' }
+          - { name: co-op story and saves, suites: 'smoke:coop-campaign smoke:coop-mission smoke:files smoke:one-save smoke:prizes smoke:returns smoke:battalion smoke:brothers smoke:kesh-turn smoke:jakku-light' }
+          - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four smoke:coop-teachings smoke:coop-commend smoke:coop-citadel-rise smoke:coop-sith smoke:last-lamp smoke:door-six smoke:kheldar' }
+          - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:keepsakes smoke:warship smoke:jedi-path smoke:duel-aim smoke:mando-foes smoke:ash-road smoke:empires-count' }
+          - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:heel smoke:moments smoke:speeder smoke:orvane-pirates smoke:vell-ship smoke:war smoke:jedha-six smoke:tree-names' }
+          - { name: the story, suites: 'smoke:closes smoke:rook smoke:kheldar-con smoke:scene-space smoke:say smoke:citadel-rise smoke:shoto smoke:two-blades smoke:vaels-night' }
+          - { name: the way home, suites: 'smoke:way-home smoke:camera smoke:dogfight smoke:flight-clear smoke:orvane-crust smoke:block-dirs smoke:foe-swings smoke:wardens-clerk smoke:twenty-seven smoke:links' }
+          - { name: collision and Ilsa, suites: 'smoke:collision smoke:ilsa smoke:hoth smoke:front smoke:thane-hunt smoke:chains-six' }
+          - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:start smoke:crash smoke:hud smoke:bodies smoke:orvane smoke:vorran smoke:whoever-stays' }
+          - { name: home and worlds, suites: 'smoke:home-story smoke:coop-home-story smoke:tavi-home smoke:flight smoke:coop-flight smoke:foe-force smoke:quiet-house' }
+          - { name: valley places, suites: 'smoke:valley-places smoke:last-ferry smoke:open-door smoke:force-grand smoke:force-climb smoke:sith-powers smoke:six-hero smoke:not-yet smoke:middle-road' }
+          - { name: the temple, suites: 'smoke:temple smoke:coop-temple smoke:coop-temple-walk smoke:hitches smoke:deaths smoke:salute smoke:foe-salute smoke:duel-light smoke:quiet-ship smoke:other-door' }
+          - { name: portraits and photos, suites: 'smoke:portrait smoke:photo smoke:routes smoke:leap smoke:brutes smoke:armor-bite smoke:runner smoke:foe-mix smoke:vell smoke:tove smoke:black-ships' }
+    name: ${{ matrix.name }}
+    steps: *play
+
   data:
     if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
@@ -90,12 +119,14 @@ jobs:
       - run: npm run units:check
       - run: npm run balance:check
       - run: npm run sounds:check
+      - run: npm run score:check
+      - run: npm run score:hours
       - name: Roadmap entries live one per file in src/data/roadmap/ (see its README)
         run: test ! -e src/data/roadmap.js || { echo '::error file=src/data/roadmap.js::src/data/roadmap.js is gone; add your entry as a new file in src/data/roadmap/ instead (see src/data/roadmap/README.md)'; exit 1; }
 
   check:
-    needs: [suites, data]
+    needs: [pick, few, suites, data]
     if: ${{ !cancelled() && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     steps:
-      - run: test "${{ needs.suites.result }}" = success && test "${{ needs.data.result }}" = success
+      - run: test "${{ needs.data.result }}" = success && test "${{ needs.suites.result }}${{ needs.few.result }}" = "${{ needs.pick.result == 'skipped' && 'successskipped' || 'skippedsuccess' }}"

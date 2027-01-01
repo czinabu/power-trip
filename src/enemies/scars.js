@@ -23,7 +23,7 @@ import { groundAt } from '../world/collision.js';
 import { burst, SWEEP } from '../fx/particles.js';
 import { enemies } from '../state.js';
 import { chestPos, bodyRadius } from './bodyshape.js';
-import { woodOn } from '../game/wood.js';
+import { solidOn } from '../game/wood.js';
 import { slice, letGo } from './slice.js';
 import { S } from '../audio/sfx.js';
 import { CUTS } from '../data/cuts.js';
@@ -40,7 +40,7 @@ const _s = new THREE.Vector3(), _qq = new THREE.Quaternion();
    the swing traced it; without it the cut is placed from the blade's line and the swing */
 export function scarBody(group, f, dirKey, heavy, hit){
   const u = group.userData, sm = u.bodySkin, W = u.bodyMat && u.bodyMat.userData.wear;
-  if (!sm || !W || woodOn()) return;   // (a wooden saber leaves no burn: game/wood.js)
+  if (!sm || !W || solidOn()) return;   // (a wooden saber, or a steel one, leaves no burn: game/wood.js)
   group.updateMatrixWorld(true);
   const H = group.scale.x * (u.vis ? u.vis.scale.y : 1) * (u.legScale || 1), gp = group.position;
   // the height: where your blade passes the body (else somewhere on the torso), on the plate facing the blow
@@ -386,7 +386,7 @@ export function severLimbs(e, f, chance, hit){
    co-op guest picks them off its own blade (its trace, its puppet as it sees it) and sends them with the blow, so
    the host takes those same parts if the blow kills (net/foes.js) and the snapshot shows them on every screen */
 export function pickCuts(e, f, chance, hit){
-  if (e.fin || e.spar || e.test || e.whole || !e.group || !e.group.userData || woodOn()) return null;   // (nothing comes off to a wooden saber: game/wood.js)
+  if (e.fin || e.spar || e.test || e.whole || !e.group || !e.group.userData || solidOn()) return null;   // (nothing comes off to a wooden saber or a vibrosword: game/wood.js)
   const champ = !!(e.champion || e.warbringer);
   if (Math.random() >= (champ ? chance * 0.5 : chance)) return null;
   const T = traceOf(e, f, hit);

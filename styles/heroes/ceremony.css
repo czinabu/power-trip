@@ -70,6 +70,7 @@ body:has(#overlay.nav-page) #ceremony.free{top:var(--nav-h)}
 #ceremony .cy-fill{position:absolute;inset:0;transform:scaleX(0);transform-origin:0 50%;background:rgba(255,255,255,.42)}
 #ceremony kbd{height:auto;min-width:0;margin-right:9px;padding:3px 7px;font:700 12px/1.1 var(--font-body);color:inherit;background:none;box-shadow:none;border:1px solid currentColor;border-radius:3px}
 #ceremony .cy-leave{position:absolute;right:max(22px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));font-size:13px}
+#ceremony .cy-wait{max-width:260px;text-align:right;opacity:.75;line-height:1.4}
 #ceremony .cy-say{position:absolute;left:0;right:0;bottom:13vh;padding:0 24px;text-align:center;font:500 clamp(18px,1.7vw,24px)/1.35 var(--font-body);text-shadow:0 1px 10px rgba(5,7,13,.95),0 0 3px rgba(5,7,13,.9)}
 #ceremony .cy-say b{display:block;margin-bottom:4px;font:600 13px/1.2 var(--hx-label);letter-spacing:.04em;color:var(--hx-accent-hi)}
 @media (pointer:coarse){ #ceremony kbd:not(.pg){display:none} }

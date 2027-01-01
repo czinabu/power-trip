@@ -24,8 +24,8 @@ const kit = () => {
     GAME.six.start(); G.mode = 'play'; need(until(() => GAME.lamp.state().st === 'do', 3000, () => go()), 'The Lamp'); const d = JSON.parse(localStorage.getItem('sw_save_auto')), run = d && d.run; need(run && run.tale === 'six', 'no save of it');
     Object.assign(run, { chapter: n, chapterId: id, story: { ...STORY, ...story }, actTwo: 'lothal', closed: false }); if (run.checkpoint) run.checkpoint.ch = n; if (d.kept) for (const k of Object.values(d.kept)) if (k.run.tale === 'six') k.run = run; localStorage.setItem('sw_save_auto', JSON.stringify(d)); G.resumeRun = null; GAME.six.play(); onward(n, id);
   };
-  const lastPage = () => {
-    need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { road(); if (card() && !/To be continued/i.test(card().textContent)) go(); }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
+  const lastPage = (END = /To be continued/i) => {
+    need(until(() => card() && END.test(card().textContent), 60 * 120, () => { road(); if (card() && !END.test(card().textContent)) go(); }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
     const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save'); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode);
   };
   const said = (l, what) => { for (const b of l) if (b.say) need(heard.some(h => h.startsWith(b.say.slice(0, 12))), what + ': never said: ' + b.say + ' of ' + heard.join(' / ').slice(-600)); };

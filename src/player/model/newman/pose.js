@@ -200,6 +200,7 @@ export function makePose(rig, bones, R, target, thick = 1, size = 1){
     const O = target.offSaber, inR = held_(target.saberHand, target.saberBladeRoot, Rt), inL = held_(O && O.node, O && O.root, Lt);
     for (const S of sides){ const h = S.arm.wr.userData.hands, b = S.body = h && h.find(q => q.body); if (b) sum += b.curl * n; n++; if (S === Rt ? inR : inL) sum += S.grip.d.x * n + S.grip.d.y * (n + 1) + S.grip.p.y * (n + 2) + 7; n += 3; }
     const player = target.vis && target._touch !== undefined ? target : null; Rt.touch = player ? ease(player._touch || 0, 0, 1) : 0; Lt.touch = player ? ease(player._touchL || 0, 0, 1) : 0;
+    if (size !== 1 && player && player.ride) Lt.touch = Math.max(Lt.touch, player._gripL || 0);      // (a speeder's handle: her shoulders hang lower behind the hero's than his do, so her hand would stop over it)
     sum += Rt.touch * 13 + Lt.touch * 17; const dt = passed; if (sum === last && !fresh && (calm || dt === 0)) return false; if (sum !== last && ++calls > 12) fresh = true; last = sum; passed = 0;
     for (const o of all) straight(o);
 

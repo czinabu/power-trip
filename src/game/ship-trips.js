@@ -11,7 +11,7 @@
 import { G, asSix } from '../state.js';
 import { SHIP_TRIPS } from '../data/ship-trips.js';
 import { GALAXY, homeWorld } from '../data/hero-ships.js';
-import { departTo, lastTrip } from './go-home.js';
+import { departTo, lastTrip, homeWords } from './go-home.js';
 import { storyHero } from '../data/campaign.js';
 import { hubOf } from '../data/hub.js';
 import { net, connected } from '../net/session.js';
@@ -51,5 +51,5 @@ export function hopBy(done, next, on){
 }
 export function flyIn(){
   const Y = tripsOf(), from = Y && lastTrip(); if (!from) return false;
-  return flyTrip({ to: homeWorld(G.hubId).id, home: true, talk: { tunnel: own(Y.back, from) } });
+  return flyTrip({ to: homeWorld(G.hubId).id, home: true, talk: { tunnel: homeWords(own(Y.back, from)) } });
 }

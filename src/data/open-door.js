@@ -54,6 +54,8 @@ export const OPENS = {
            keep: [[SEXTON, 'The thirty-one are aboard the last ship, with the hatch shut. Wick shut it himself.'], [HERO, 'Then we do this without them.']] },
   charge: [[SEXTON, 'After you, Master Quill.'], [SERA, 'Together, Commander.']],
   alone: [[SERA, 'Then I will stand where he stood.']],
+  // (Sera dead at her own trial: you and the Commander, or only you)
+  noSera: { charge: [[SEXTON, 'After you, General.'], [HERO, 'Together, Commander.']], alone: [[HERO, 'Then I will stand where he stood.']] },
   walker: null,
 };
 
@@ -131,7 +133,7 @@ export const ROLL = {
     hilt: { from: [1.75, 1.88, -0.55], to: [0.02, 1.6, 1.85], fov: 44, push: 0.06 },
     out: { from: [-5.4, 2.6, 6.4], to: [0.8, 1.2, -1.2], fov: 46, push: -0.06 },
   },
-  /* q: { names, sexton, needle, wick, chips }: who isn't here. What is said is worked out from it, the same on every screen */
+  /* q: { names, sexton, needle, wick, sera, chips }: who isn't here. What is said is worked out from it, the same on every screen */
   beats(q){
     const cmd = q.sexton ? HINGE : SEXTON, c = by(cmd), n = q.names.length, any = n || q.sexton || q.needle || q.wick, out = [];
     out.push({ shot: any ? 'row' : 'all', act: 'row', for: 2 });

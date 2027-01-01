@@ -48,10 +48,12 @@ export function storyWords(v, keep = false){
   return out;
 }
 
+// something the story only has while nobody it needs is dead: `unless: { sera: 'struck' }` on a choice, or on a chapter's guest
+export const stands = (c) => !c.unless || !Object.keys(c.unless).some(k => answer(k) === c.unless[k]);
 // the choice a story asks after this chapter (or 'end'), if it hasn't been answered yet
 // (`late`: one that isn't part of the chapter's close, but comes on its own once all of that is done: game/campaign.js nextChapter)
 export function choiceAfter(story, after, late = false){
-  return storyChoices(story).find(c => c.after === after && !c.inFight && (late || !c.late) && !answered(c.id)) || null;
+  return storyChoices(story).find(c => c.after === after && !c.inFight && stands(c) && (late || !c.late) && !answered(c.id)) || null;
 }
 // every choice a story has, answered or not (the epilogue's recap), in the words this run has for it
 export const storyChoices = (story) => storyWords(CHOICES[story] || []);

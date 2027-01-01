@@ -43,7 +43,7 @@ export const TEACHINGS = [
         { sec: 'KAST\'S CHALLENGE', say: 'They will not line up for you. Make them.', heal: true,
           keys: 'F', do: 'Drive the Spear through 2 foes at once, 3 times', ev: 'speared', min: { n: 2 }, need: 3, spawn: 'wave', wave: { grunt: 7 }, again: true },
       ] } },
-  { id: 'circle', hero: 'jedi', power: 'throw', by: 'SERA QUILL', at: 'chase', name: 'CIRCLING BLADE', std: 'SABER THROW',
+  { id: 'circle', hero: 'jedi', power: 'throw', by: 'SERA QUILL', heir: { choice: 'sera', is: 'struck', by: 'GENERAL KAST' }, at: 'chase', name: 'CIRCLING BLADE', std: 'SABER THROW',
     ds: 'Tap to throw your saber as ever. Keep the button held and it circles you, cutting whoever is close.',
     more: 'Cuts on every side while you move, over and over. Let go to call it back', keep: 'A tap is the ordinary throw, as far and as hard',
     set: { hold: 0.22, cut: 0.65, shove: 4, near: 0.9, ring: 3.1, reach: 4.6, turn: 5.6, stay: 4.2, again: 1.05 },
@@ -54,7 +54,7 @@ export const TEACHINGS = [
           keys: 'HOLD RMB + HOLD LMB', do: 'Throw your saber and keep LMB held: it circles you. Cut a target with it', ev: 'circled', need: 1, respawn: true, spawn: spread(ROUND) },
         { say: 'It goes where you go, and it finds whoever is near. Walk it through them.',
           keys: 'HOLD RMB + HOLD LMB', do: 'Cut 3 targets with one throw', ev: 'circled', min: { n: 3 }, uniq: 'id', need: 1, respawn: true, spawn: spread([[0, 2], [2, -1], [-2, -1], [0, -4]]) },
-        { sec: 'SERA\'S CHALLENGE', say: 'Six of them, and no blade in your hand. This is the fun part.', heal: true,
+        { sec: 'SERA\'S CHALLENGE', say: 'Six of them, and no blade in your hand. This is the fun part.', heir: 'Six of them, and no blade in your hand. Sera Quill would have called this the fun part.', heal: true,
           keys: 'HOLD RMB + HOLD LMB', do: 'Cut 3 foes with one throw, twice', ev: 'circled', min: { n: 3 }, uniq: 'id', need: 2, spawn: 'wave', wave: { grunt: 7 }, again: true },
       ] } },
   // (heir: who teaches it if he is dead, by how the story's choice was answered: game/masters.js. A step's `heir` is their word for it)

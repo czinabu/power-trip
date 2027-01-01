@@ -37,7 +37,11 @@ function waiting(hub = G.hubId){
 // (Act II opens on a pick of two, so until it is made there is no telling which comes next)
 const titleOf = (w) => w.run.closed && !w.run.actTwo && runPos(w.run) + 1 === actTwoAt() ? '' : forHero(w.next.c.title, G.hero);
 // what the guide says as you land from a mission, or null
-export function homeGreeting(){ const w = waiting(); const v = w && w.from && w.W.after[w.from]; return v && v.by ? v[(w.run.story || {})[v.by]] || v.else : v || null; }
+// (words that go by what was chosen: `{ by: a choice, its answers, else }`, one inside another if it takes two)
+const byStory = (v, run) => v && v.by ? byStory(v[(run.story || {})[v.by]] || v.else, run) : v || null;
+export function homeGreeting(){ const w = waiting(); return w && w.from ? byStory(w.W.after[w.from], w.run) : null; }
+// (the same for what is said on the way in: game/ship-trips.js)
+export function homeWords(v){ const w = waiting(); return byStory(v, w ? w.run : {}) || []; }
 // the questline's last step, as long as a story waits: { wing, id, task, say }
 export function departStep(){
   const w = waiting(); if (!w) return null;

@@ -47,6 +47,10 @@ const install = () => {
       // the same two with Tarn dead by your hand: Vael has more to say, and Sera is the one who sits down
       'tea-dark'(){ chapter('trial-first', { tarn: 'struck' }); const r = whole(); need(heard.some(h => /Tarn on his knees/.test(h)), 'Vael says nothing of it'); return r; },
       'steps-sera'(){ chapter('return', { ilsa: 'struck', tarn: 'struck' }); const r = whole(); need(heard.some(h => /^SERA QUILL/.test(h)) && !heard.some(h => /^TARN/.test(h)), 'Tarn is there, or Sera isn\'t'); return r; },
+      // Sera dead by your hand: a child brings you to the grate, and the Commander asks after her. Both of them dead: General Kast sits down
+      'pipe-child'(){ chapter('trial-acrobat', { sera: 'struck' }); const r = whole(); need(heard.some(h => /^A CHILD/.test(h)) && !heard.some(h => /^SERA/.test(h)), 'Sera is there'); return r; },
+      'hilt-asked'(){ chapter('jakku', { sera: 'struck' }); const r = whole(); need(heard.some(h => /What did you have/.test(h)) && !heard.some(h => /^SERA/.test(h)), 'Sera is there'); return r; },
+      'steps-kast'(){ chapter('return', { ilsa: 'struck', tarn: 'struck', sera: 'struck' }); const r = whole(); need(heard.some(h => /^GENERAL KAST/.test(h)) && !heard.some(h => /^TARN|^SERA/.test(h)), 'somebody dead is there'); return r; },
       // nobody touches a key: it does it for them
       idle(){ chapter('trial-first'); return whole(false); },
       // HOLD F, early: past all of it, and nothing it did is left half done

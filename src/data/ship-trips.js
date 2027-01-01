@@ -4,9 +4,9 @@
 //
 //   first   the first time you fly her yourself: lift (leaving the ground), fly (the stick is yours), tunnel (in hyperspace)
 //   out     on the way to a chapter, by its id, in hyperspace · pick: when Act II's pick comes next, and there is no telling where to
-//   back    on the way home from one, in hyperspace
+//   back    on the way home from one, in hyperspace ({ by: a choice, its answers, else }: by what was chosen there)
 //   hop     from a mission straight to the next one's world, with no home to go to between them: by the chapter you leave
-// Keep them short, and true whatever was chosen before: who lives and who doesn't is not known here.
+// Keep them short, and true whatever was chosen before (only `back` can go by it).
 
 const VAEL = 'MASTER VAEL', KAST = 'GENERAL KAST', SERA = 'SERA QUILL', SEXTON = 'COMMANDER SEXTON';
 const l = (who, say) => ({ who, say });
@@ -36,7 +36,8 @@ export const SHIP_TRIPS = {
     back: {
       'trial-first': [l(VAEL, 'Sit down before you fall down. I will take her from here.'), l(VAEL, 'Nobody can follow us where we are going.')],
       'after-you': [l(VAEL, 'The children are down and fed. The clones asked me where they should put their boots.')],
-      'trial-acrobat': [l(SERA, 'A year in a cell, and you fly me home in a straight line. Next time, I steer.')],
+      'trial-acrobat': { by: 'sera', struck: [l(VAEL, 'I had a seat ready for her. Leave it empty. I will come and fold the blanket.')],
+        else: [l(SERA, 'A year in a cell, and you fly me home in a straight line. Next time, I steer.')] },
       'trial-knight': [l(KAST, 'I have not sat down in two days. Wake me when there is ground.')],
       jakku: [l(VAEL, 'I have read what the cores say. Come home first. Then we talk about it.')],
       mustafar: [l(KAST, 'I have beds ready for all of them. I heard about Vael. Just bring them in.')],

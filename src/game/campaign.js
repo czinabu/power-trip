@@ -31,7 +31,7 @@ import { storyBeat, clearComms, comms, commsBusy } from './story.js';
 import { stageHolds } from '../ui/hud-stage.js';
 import { playOpening, resetScenes, playScene } from './cutscene.js';
 import { recordChapters } from './sandbox-unlocks.js';
-import { choiceAfter, choose, resetStory, storyChoices, answer, answered, storyWords } from './choices.js';
+import { choiceAfter, stands, choose, resetStory, storyChoices, answer, answered, storyWords } from './choices.js';
 import { inHand } from './in-hand.js';
 import { sideTag, wordsFor } from '../ui/side-mark.js';
 import { alignChoice, askGuests, setOwnChoice } from './alignment.js';
@@ -106,10 +106,10 @@ export function startChapter(pos, opts = {}){
   const title = chapterTitle(c), no = chapterNo(pos), name = no + ' — ' + title, sub = 'ACT ' + ROMAN[c.act] + ' · ' + c.world;
   if (opts.retry && G.checkpoint && G.checkpoint.ch === pos) G.waveTotal = G.checkpoint.waveTotal;
   if (c.kind === 'waves'){
-    startLevel(c.level, { level: { ...LEVELS[c.level], ...c.arena, name, sub }, waves: c.waves, resume: !opts.fresh, retry: opts.retry, chapter: true, foeLook: c.foeLook, guests: c.guests, coopGuest: !!opts.guest });   // (a story can dress the level's foes in its own uniform)
+    startLevel(c.level, { level: { ...LEVELS[c.level], ...c.arena, name, sub }, waves: c.waves, resume: !opts.fresh, retry: opts.retry, chapter: true, foeLook: c.foeLook, guests: c.guests && c.guests.filter(stands), coopGuest: !!opts.guest });   // (a story can dress the level's foes in its own uniform)
   } else {
     if (!opts.retry){ G.checkpoint = { idx: G.levelIdx, ch: pos, waveTotal: G.waveTotal, boss: false }; autosave('chapter'); }
-    startMission(c.mission, 0, !!opts.guest, { retry: !!opts.retry, chapter: { name, sub, arena: c.arena, fresh: !!opts.fresh, guests: c.guests, leaves: c.leaves, evacuees: c.evacuees, shipGone: !!c.shipGone, straight: run, from: run && runInState().from, harder: !!(c.harder && G.actTwo && c.harder === G.actTwo), kicker: no + ' · ' + title, clear: () => { const k = chapterAt(pos); return (k && k.lines && forHero(k.lines.clear, G.hero)) || null; }, done: chapterCleared } });
+    startMission(c.mission, 0, !!opts.guest, { retry: !!opts.retry, chapter: { name, sub, arena: c.arena, fresh: !!opts.fresh, guests: c.guests && c.guests.filter(stands), leaves: c.leaves, evacuees: c.evacuees, shipGone: !!c.shipGone, straight: run, from: run && runInState().from, harder: !!(c.harder && G.actTwo && c.harder === G.actTwo), kicker: no + ' · ' + title, clear: () => { const k = chapterAt(pos); return (k && k.lines && forHero(k.lines.clear, G.hero)) || null; }, done: chapterCleared } });
   }
   if (opts.guest){ G.coopGuest = true; G.coopWasGuest = true; G.coopJoin = false; setPhase(G.mission ? 'mission' : 'between', 0, { sync: true }); }
   if ((!opts.retry && !run) || opts.card) showCard(pos);
@@ -433,7 +433,7 @@ export const fateChoice = (id) => (LAST_BLOW.fates[id] && ((runEnds() && storyCh
 export function settleFate(ch, key){ alignChoice(ch.id, key); choose(ch.id, key); autosave('choice', { finished: ch.after === 'end' }); }
 /* and one that a chapter ends on can be answered in a scene of it, before its close comes to ask (game/dock.js): the choice, if
    it is this chapter's and still open; settled alone (settleFate's way); or put to the party over the scene (shared.sceneAsk) */
-export const sceneChoice = (id) => { const c = G.chapter >= 0 && chapterAt(G.chapter); return c && !answered(id) && storyChoices(storyHero()).find(ch => ch.id === id && ch.after === c.id) || null; };
+export const sceneChoice = (id) => { const c = G.chapter >= 0 && chapterAt(G.chapter); return c && !answered(id) && storyChoices(storyHero()).find(ch => ch.id === id && ch.after === c.id && stands(ch)) || null; };
 export const settleChoice = settleFate;
 export function askInScene(ch, done){
   (function wait(){ if (shared.sceneAsk !== ch.id && shared.sceneAsk !== null) return; if (screenClear()) showChoice(ch, () => done(answer(ch.id)), false, true); else setTimeout(wait, 300); })();
@@ -470,7 +470,7 @@ export function askChoice(q, onPick, resume = false){
 }
 // the epilogue's line under its number: what this run chose (LEDGER SAVED · ILSA SPARED…)
 function choicesRecap(){
-  const list = storyChoices(storyHero()).filter(ch => ch.options.length);
+  const list = storyChoices(storyHero()).filter(ch => ch.options.length && stands(ch));
   return list.map(ch => { const o = ch.options.find(o => o.key === answer(ch.id)); return o ? o.label : ''; }).filter(Boolean).join(' · ');
 }
 // THE END: the last chapter's boss is down. The epilogue's card, then the victory screen (game/summary.js victory)

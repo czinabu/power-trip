@@ -54,9 +54,9 @@ export const DAWN = {
       { who: TARN, at: [6.6, 5.6], r: 7.5, by: 'tarn', and: 'ledger',   // (nobody is there if you killed him)
         'spared-saved': 'Four more came home last night. The book had every one of their names right.',
         'spared-burned': 'I keep a lamp lit on the pilgrim road all night. One of them may remember the way.' },
-      { teacher: true, at: [0, 3], r: 10, by: 'ilsa', spared: 'Early, Joss. You always go early.', struck: 'One, two, three! Faster! Again!' },
+      { teacher: true, at: [0, 3], r: 10, by: 'ilsa', spared: 'Early, Joss. You always go early.', struck: 'One, two, three! Faster! Again!', alone: 'One, two, three! Again! Nobody is saying stop, so again!' },
     ] },
-  teacher: { spared: ILSA, struck: SERA },
+  teacher: { spared: ILSA, struck: SERA }, gone: { struck: 'sera' },   // (gone: nobody, if that is who you killed. Then Pell shouts the count, and the class goes round on its own)
   aside: [-2.1, -1.3, 0.75],   // where Sera stands while the class is yours: x, z, and which way she looks
   class: { seeds: [1, 0, 2, 3, 5, 4, 7], pell: 0, early: 1, rows: ROWS, more: 5,   // (more: from this one on, left out on the low graphics tier)
     ring: [[-2.8, 1.8], [-3.0, 0.4], [-2.7, -0.9], [-1.7, -2.1], [-4.1, 1.2], [-2.3, 3.3], [1.9, -2.5]] },

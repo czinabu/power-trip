@@ -34,7 +34,10 @@ const VISITS = {
     ['exegol', { ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'spared', vexis: 'ended' }], ['exegol', { ledger: 'saved', ilsa: 'struck', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'struck', vexis: 'ended' }],
     // (Tarn killed at his own trial)
     ['trial-first', { tarn: 'struck' }], ['trial-first', { tarn: 'struck', ledger: 'burned' }], ['trial-acrobat', { tarn: 'struck' }], ['trial-knight', { tarn: 'struck' }], ['mustafar', { tarn: 'struck' }],
-    ['open-door', { tarn: 'struck', ledger: 'saved' }], ['open-door', { tarn: 'struck', ledger: 'burned' }], ['exegol', { tarn: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { tarn: 'struck', ledger: 'burned', ilsa: 'struck', vexis: 'ended' }]],
+    ['open-door', { tarn: 'struck', ledger: 'saved' }], ['open-door', { tarn: 'struck', ledger: 'burned' }],
+    ['exegol', { tarn: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { tarn: 'struck', ledger: 'burned', ilsa: 'struck', vexis: 'ended' }],
+    // (Sera killed at hers; and both)
+    ['trial-acrobat', { sera: 'struck' }], ['trial-acrobat', { sera: 'struck', ledger: 'burned' }], ['trial-knight', { sera: 'struck' }], ['trial-knight', { sera: 'struck', tarn: 'struck' }], ['mustafar', { sera: 'struck' }], ['exegol', { sera: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }]],
   mando: [['-', {}], ['finding', {}], ['refuge', {}], ['trial-first', {}], ['trial-acrobat', {}], ['trial-knight', {}], ['mustafar', { ossik: 'trusted', smiths: 'buried' }], ['mustafar', { ossik: 'marked', smiths: 'freed' }],
     ['exegol', { ossik: 'trusted', smiths: 'freed', magistrate: 'judged' }], ['exegol', { ossik: 'marked', smiths: 'buried', magistrate: 'ended' }]],
   trooper: [['-', {}], ['order', {}], ['siege', {}], ['archive', {}], ['refuge', { halcyon: 'warned' }], ['refuge', { halcyon: 'left' }], ['trial-acrobat', {}], ['trial-knight', {}], ['jakku', { vorn: 'took' }], ['mustafar', { vorn: 'took' }],

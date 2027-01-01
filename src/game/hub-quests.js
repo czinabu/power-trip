@@ -35,8 +35,8 @@ export function firstDone(hub, station){ const q = read(hub); if (q.first && !q.
 export const newsSteps = (hub) => read(hub).news;
 // home from a run: whatever has newly opened joins the list, as far as there is room
 export function gatherNews(hub){
-  const q = read(hub);
-  while (q.news.length < NEWS_TUNE.most){ const n = takeNews(q.news.filter(n => /^p:/.test(n.id)).length < NEWS_TUNE.people); if (!n) break; q.news.push(n); }
+  const q = read(hub); let at = 0;   // (the newest first: it is what this trip home has to show, data/way-home.js)
+  while (q.news.length < NEWS_TUNE.most){ const n = takeNews(q.news.filter(n => /^p:/.test(n.id)).length < NEWS_TUNE.people); if (!n) break; q.news.splice(at++, 0, n); }
   write(hub, q);
 }
 export function newsDone(hub, id){ const q = read(hub); q.news = q.news.filter(n => n.id !== id); write(hub, q); }

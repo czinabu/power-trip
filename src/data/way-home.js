@@ -1,0 +1,34 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// THE WAY HOME: a story mission that ends a stretch of the story takes you home, and the next one starts from there.
+// game/go-home.js runs it (docs/state-machines.md "Home between missions"). Edit the words freely.
+//
+// By whose story it is:
+//   hub, wing   where you land
+//   at          [x, z, turn] where you stand as you arrive, m from the wing's middle
+//   spot        [x, z] the marked spot you set off again from, a few steps away · sign: what hangs over it
+//   after       the chapters that end at home, each with what you are greeted with. A chapter that isn't here runs straight
+//               into the next one: a mission into its trial, a cliffhanger, whatever comes before there is a home to go to
+//   mission     what the one who greets you says at the spot, if the chapter has nothing of its own in `off`
+//
+// The greeting is said by the hub's guide (data/hub-welcome.js): Vael, and Kast while Vexis has him. Every one of these
+// trips should have one thing at home that wasn't there last time: data/home-folk.js has the people, data/hub-news.js the rest.
+
+export const WAY_HOME = {
+  jedi: {
+    hub: 'temple', wing: 'landing', at: [0, -9, Math.PI], spot: [4.6, -13.4], sign: 'NEXT MISSION',
+    task: 'Set off for ', anywhere: 'Set off again',
+    mission: 'When you are ready, set off from the mark beside the ship. There is no hurry in this house.',
+    missionLate: 'The mark beside the ship, when you are ready. I will not tell you to rest twice.',
+    late: ['mustafar', 'chase', 'open-door'],
+    after: {
+      'trial-first': 'This is the hidden temple, Knight. Few in the galaxy know it is here. Sit down before something else needs you.',
+      'after-you': 'Sixteen out, sixteen home. They are asleep already, all in one heap. Walk a little. It helps.',
+      'trial-acrobat': 'You brought Sera home. Listen. That is what this place is meant to sound like.',
+      'trial-knight': 'Three masters under one roof. I did not think I would live to count to three.',
+      jakku: 'So that is where he takes them. I have packed a bag, Knight. I am coming with you.',
+      mustafar: 'He told me to look after you all if it came to this. He did not ask. Sit down, and then we go and get him.',
+      chase: 'It is done, then. Go in and get warm. Nobody will ask you about Ilsa tonight.',
+      'open-door': 'I have read the count from Longwater. Go in. Somebody has kept food for you.',
+    },
+  },
+};

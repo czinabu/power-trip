@@ -58,7 +58,7 @@ const install = () => {
     ask(){
       for (const way of ['stand', 'keep']){
         G.mode = 'play'; G.storyHero = null; G.actTwo = 'lothal'; G.story = { ilsa: 'spared' }; const at = GAME.chapters().findIndex(c => c.id === 'chase'); GAME.startChapter(at); let calm = 0; need(until(() => { const b = page(); if (b) b.click(); calm = b || G.cardUp || G.cutscene || !M().o ? 0 : calm + 1; return calm > 30; }, 2400), 'the chase never began');
-        GAME.nextChapter(); step(5); const c = q('#chapcard.open'), opts = c ? [...c.querySelectorAll('.cc-opt')].map(b => b.dataset.go) : []; need(opts.join() === 'stand,keep' && G.chapter === at, 'the night before asks nothing: ' + opts); c.querySelector('[data-go="' + way + '"]').click(); need(until(() => G.chapter === at + 1, 300), 'and then nothing'); need(G.story.chips === way, 'it kept ' + G.story.chips);
+        G.homeDone = at; GAME.nextChapter(); step(5); const c = q('#chapcard.open'), opts = c ? [...c.querySelectorAll('.cc-opt')].map(b => b.dataset.go) : []; need(opts.join() === 'stand,keep' && G.chapter === at, 'the night before asks nothing: ' + opts); c.querySelector('[data-go="' + way + '"]').click(); need(until(() => G.chapter === at + 1, 300), 'and then nothing'); need(G.story.chips === way, 'it kept ' + G.story.chips);
         calm = 0; need(until(() => { const b = page(); if (b) b.click(); calm = b || G.cardUp || G.cutscene || !M().o ? 0 : calm + 1; return calm > 30; }, 2400), 'it never began'); need(N().leads.some(l => l.who === 'WICK') === (way === 'stand'), way + ': Wick');
       }
     },

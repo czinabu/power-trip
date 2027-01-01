@@ -68,6 +68,7 @@ import { HUBS } from '../data/hub.js';
 import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { net } from '../net/session.js';
 import { runLabel } from '../game/hub.js';
+import { BY_SHIP, landing } from '../game/go-home.js';
 import { nextMission, winPays } from '../game/next-up.js';
 import { missionById } from '../data/arcade.js';
 import { showBanner } from './banners.js';
@@ -1184,6 +1185,14 @@ window.addEventListener('chapcard-hub', () => {
   if (storyHero() !== 'gate' && !sixRun()) G.resumeRun = captureRun();
   goTemple();
 });
+// a chapter that ends at home (game/go-home.js): the same, with nothing to click, onto the landing platform
+window.addEventListener('story-home', () => {
+  if (G.mode !== 'play' || !ownChapter()) return;
+  saveLeaving(true);
+  G.resumeRun = captureRun();
+  const W = landing(hubIdFor()); if (W) G.hubWing = W.wing;
+  G.hubArrive = BY_SHIP; goTemple(true);
+});
 setTrainHook((formId) => {
   G.resumeRun = captureRun();   // (saved at the chapter's close: the trial stays won, game/saves.js resumeRun)
   trainOnForm(formId);
@@ -1304,6 +1313,13 @@ export function hubLaunch(mode, mid){
   if (mode === 'campaign') pickUpSavedRun();
   beginFromMenu();
   return true;
+}
+// the marked spot at home (game/go-home.js): the story goes on, straight to its next briefing
+export function hubSetOff(){
+  leaveHub();
+  if (!setModeSel('campaign')){ showMenuStep('mode'); return; }
+  showMenuStep('hero'); pickUpSavedRun(); G.missionKit = null;
+  launchNow();
 }
 // a master's lesson (PROFILE > MASTERS: ui/teachings-ui.js): the training grounds, opening on it, from the hub or the menu
 export function trainWith(id){

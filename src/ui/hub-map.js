@@ -24,7 +24,7 @@ const FLOOR = { ty: '#8f897b', mf: '#8a5f45', ac: '#5c5068', km: '#7f8d98' };   
 
 /* what a station is, as an icon (ui/icons.js), by what it does */
 const ACT_ICON = { council: 'table', quests: 'call', raid: 'gate', shuttle: 'ship', ship: 'ship', training: 'target', sparring: 'sabers', proving: 'waves', duel: 'sabers',
-  honours: 'cup', codex: 'book', profile: 'user', records: 'list', forge: 'forge', deeds: 'cup', keeps: 'heart', bounties: 'dice', galaxy: 'compass', helm: 'helm', travel: 'map' };
+  honours: 'cup', codex: 'book', profile: 'user', records: 'list', forge: 'forge', deeds: 'cup', keeps: 'heart', bounties: 'dice', galaxy: 'compass', helm: 'helm', depart: 'ship', travel: 'map' };
 export const stationIcon = (s) => svgIcon(ACT_ICON[s.act] || 'spark');
 // the stations worth showing: a waystone only says "you can open this map here"
 export const mapStations = (Wg) => stationsOf(Wg).filter(s => s.act !== 'travel');

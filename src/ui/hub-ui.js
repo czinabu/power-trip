@@ -9,7 +9,7 @@ import { G, shared, isGunner, asSix } from '../state.js';
 import { renderer } from '../engine/renderer.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { setStationOpener, setWayOut, goWing, hubWing, curHub, runLabel } from '../game/hub.js';
-import { hubLaunch, hubLaunchZone, hubToMenu, hubOpenPanel, survivalUnlocked, joinHostRun, goTemple, setHubPanelCloser, overlay } from './menus.js';
+import { hubLaunch, hubSetOff, hubLaunchZone, hubToMenu, hubOpenPanel, survivalUnlocked, joinHostRun, goTemple, setHubPanelCloser, overlay } from './menus.js';
 import { sandboxUnlocked } from '../game/sandbox.js';
 import { canResume, gateRun, gateNext, savedChapter, sixSaved, sixOver } from '../game/saved-runs.js';
 import { titled } from '../game/campaign.js';
@@ -326,6 +326,7 @@ function open(s){
     if (document.pointerLockElement) document.exitPointerLock();
     options(s)[0].go(); return true;
   }
+  if (s.act === 'depart'){ welcomeStation(s); askParty('THE CAMPAIGN', hubSetOff); return true; }   // (off again: game/go-home.js)
   station = s; appWear = null;
   if (s.act !== 'raid' && s.act !== 'ready') takeRaidJump();   // (a raid picked at the helm jumps only from its own page)
   welcomeStation(s);   // (the welcome tour's stop reached, or the hero off on their own: game/hub-welcome.js)

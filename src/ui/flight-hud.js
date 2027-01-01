@@ -26,6 +26,7 @@ const put = (k, v, f) => { if (was[k] !== v){ was[k] = v; f(v); } };   // (the p
 const one = (t) => '<kbd>' + t + '</kbd>';
 const cap = (k, p) => pad.active ? p.split(' ').map(q => one((PAD_GLYPHS[pad.family] || PAD_GLYPHS.xbox)[q] || q)).join('') : k.split(' ').map(q => one(keyText(q))).join('');
 const KEYS = [['W S', 'LS', 'Throttle'], ['A D', 'LS', 'Slide'], ['SHIFT', 'RT', 'Boost'], ['X', 'X', 'Brake'], ['RMB', 'LT', 'Drift'], ['Q E', 'LB RB', 'Roll'], ['M', 'Y', 'Map'], ['G', 'B', 'Leave the helm']];
+const FIGHT_KEYS = [['LMB', 'RT', 'Fire'], ['W S', 'LS', 'Throttle'], ['SHIFT', 'A', 'Boost'], ['RMB', 'LT', 'Drift'], ['Q E', 'LB RB', 'Roll'], ['X', 'X', 'Brake'], ['R', 'Y', 'Pick a target'], ['G', 'B', 'Leave the helm']];
 
 export const hudUp = (on) => { el.hidden = !on; document.body.classList.toggle('flying', on); for (const k in was) delete was[k]; E.name.className = 'fl-name'; if (on) E.keys.innerHTML = ''; };
 export const veilUp = (on) => veil.classList.toggle('on', on);
@@ -38,7 +39,7 @@ function sayLine(s){
   const dev = pad.active ? pad.family : 'keys';
   put('say', s ? (s.key || '') + s.t + dev : '', () => { E.say.innerHTML = s ? (s.key ? cap(s.key, s.pad) : '') + '<span></span>' : ''; if (s) E.say.lastChild.textContent = s.t; E.say.classList.toggle('on', !!s); });
 }
-/* H: { nose: {x, y} (px), stick, speed 0..1.8, ms, boost 0..1, spent, course: null | { x, y, on (in view), ang, name, col, ready, near 0..1 }, say: null | { key, pad, t }, quiet (nothing but the flash, and `say` if there is one), keys (show them all) } */
+/* H: { nose: {x, y} (px), stick, speed 0..1.8, ms, boost 0..1, spent, course: null | { x, y, on (in view), ang, name, col, ready, near 0..1 }, say: null | { key, pad, t }, quiet (nothing but the flash, and `say` if there is one), keys (show them all), fight (the keys a fight needs, flight/fight.js) } */
 export function drawHud(H){
   put('quiet', !!H.quiet, v => el.classList.toggle('quiet', v)); put('only', !!(H.quiet && H.say), v => el.classList.toggle('only', v)); if (H.quiet){ if (H.say) sayLine(H.say); return; }
   E.ring.style.transform = 'translate(' + H.nose.x.toFixed(1) + 'px,' + H.nose.y.toFixed(1) + 'px)';
@@ -56,5 +57,5 @@ export function drawHud(H){
     else { E.arrow.style.transform = 'translate(' + C.x.toFixed(1) + 'px,' + C.y.toFixed(1) + 'px)'; E.arrow.firstChild.style.transform = 'rotate(' + C.ang.toFixed(2) + 'rad)'; }
   } else put('ready', false, () => { E.course.classList.remove('set'); E.ring.classList.remove('set'); });
   sayLine(H.say); const dev = pad.active ? pad.family : 'keys';
-  put('keys', (H.keys ? 'all' : 'few') + dev, () => { E.keys.innerHTML = KEYS.slice(H.keys ? 0 : 6).map(([k, p, t]) => '<span>' + cap(k, p) + t + '</span>').join(''); });
+  put('keys', (H.keys ? 'all' : 'few') + dev + !!H.fight, () => { E.keys.innerHTML = (H.fight ? FIGHT_KEYS : KEYS).slice(H.keys ? 0 : 6).map(([k, p, t]) => '<span>' + cap(k, p) + t + '</span>').join(''); });
 }

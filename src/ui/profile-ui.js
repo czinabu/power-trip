@@ -10,12 +10,12 @@
 // pause screen, in every mode. game/profile.js keeps it all; data/profile.js and data/alignment.js have the words.
 
 import { G, asSix, recordOf } from '../state.js';
-import { audioInit } from '../audio/sfx.js';
+import { audioInit, S } from '../audio/sfx.js';
 import {
   profileOf, track, ladder, rungOf, rankName, rungNeeds, crestLevel, crestToGo,
   seenFresh, anyFresh, onPromote, onCrest, resetProfile, tierRank, onPart,
   owns, alignOf, leanOf, alignOpen,
-  ngBest, hasRank, cardsSeen, seeCards,
+  ngBest, hasRank, cardsSeen, seeCards, cardNamed, nameCards,
   medalTotal, partNews } from '../game/profile.js';
 import { MAX_TIER } from '../data/ngplus.js';
 import { ALIGN, ALIGN_WORDS, ALIGN_RANK, PATH_TREE, PATH_WORDS } from '../data/alignment.js';
@@ -88,7 +88,7 @@ const JEDI_TIER_AT = { knight: 2, master: 3 };
 function opens(h, i, looks = false){
   const R = ladder(h)[i], out = [];
   if (h === 'jedi' && JEDI_TIER_AT[R.id]) out.push(TIER_NAME[JEDI_TIER_AT[R.id]].charAt(0) + TIER_NAME[JEDI_TIER_AT[R.id]].slice(1).toLowerCase() + ' Force Tree cards');
-  for (const s of RANK_SKILLS[h] || []) if (s.rank === R.id) out.push(s.nm + ' card');
+  for (const s of RANK_SKILLS[h] || []) if (s.rank === R.id) out.push(isBlank(h, s) ? 'A new ' + named(TREES[h].nm) + ' card' : s.nm + ' card');
   const look = LOOK_OF_RANK[h] && LOOK_OF_RANK[h][R.id];
   if (look) out.push(look);
   for (const [k, nm] of R.gives || []) out.push(k === 'YOUR CREST' ? 'A crest that keeps growing' : nm.charAt(0) + nm.slice(1).toLowerCase() + (/CRYSTAL|HILT/.test(k) ? k.replace('LEGENDARY', '').toLowerCase() : ''));   // the top rank's legendary parts and looks
@@ -186,18 +186,55 @@ function tierGate(t){
   return more > 0 ? tierWord(t) + ' opens after ' + more + ' more trained' : '';
 }
 // one card's state on the tree. In a run: 'max' (trained to the top), 'open' (trainable now), 'nopts' (open, no points),
-// 'gate' (its tier waits), 'out' (a rival pick closed it), 'lock' (not yours yet). Between runs: 'have' or 'lock'.
+// 'gate' (its tier, or something else it needs, waits), 'out' (a rival pick closed it for this run), 'lock' (not yours yet).
+// Between runs: 'have' or 'lock'.
 function nodeOf(h, s){
   const mine = owns(h, s);
   if (!inRun(h)) return { st: mine ? 'have' : 'lock', r: 0, tag: mine ? (isNew(h, s) ? 'NEW' : 'OPEN') : shortLock(h, s) };
   const r = skillRank(s.id);
   if (r >= s.max) return { st: 'max', r, tag: 'TRAINED' };
   if (!mine) return { st: 'lock', r, tag: shortLock(h, s) };
-  if (s.avail && !s.avail()) return { st: 'out', r, tag: s.availTag || 'CLOSED' };   // (availTag: why it waits, e.g. no jetpack yet)
+  if (s.shut && s.shut()) return { st: 'out', r, tag: 'CLOSED' };
   const gate = tierGate(s.tier);
   if (gate) return { st: 'gate', r, tag: 'LATER', why: gate };
+  if (s.avail && !s.avail()) return { st: 'gate', r, tag: s.availTag || 'LATER', why: s.waits || 'It opens later' };   // (e.g. no jetpack yet)
   return runMode.points() > 0 ? { st: 'open', r, tag: r ? 'RANK ' + (r + 1) : 'TRAIN' } : { st: 'nopts', r, tag: r ? 'RANK ' + r : 'NO POINTS' };
 }
+/* THE BLANKS: a card too far off to plan for is an empty circle, with no name and no picture; pointing at it says only what opens
+   it. FOUNDATION and DISCIPLINE show from the start, so the next step is always there to read. Blank are
+     · a CAPSTONE, until it can be trained;
+     · a rank's card more than one rank ahead;
+     · the light and dark cards, until you lean that way: then that whole side names itself.
+   A card that has shown its name keeps it (game/profile.js nameCards). */
+function isBlank(h, s){
+  if (cardNamed(h, s.id) || (inRun(h) && skillRank(s.id) > 0)) return false;
+  if (s.align) return leanOf(h) !== s.align;
+  const need = s.rank || (s.prof && tierRank(s.tier)), p = profileOf(h);
+  if (need && track(h).ranks.findIndex(r => r.id === need) > (p.rank || 0) + 1) return true;
+  if (s.tier < 3) return false;
+  const reached = p.won > 0 || p.cleared[TIER_CHAPTER[3]] || (inRun(h) && !tierGate(3));
+  return !(reached && owns(h, s));
+}
+const named = (nm) => nm.split(' ').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
+// what opens a blank, in a word or two under it, and in a sentence over the tree
+function blankTag(h, s){
+  if (!owns(h, s)) return shortLock(h, s);
+  return inRun(h) && tierStoryOpen(3) ? 'AFTER ' + (TIER_REQ[3] - (G.skillSpent || 0)) + ' MORE' : 'IN ACT III';
+}
+function blankWhy(h, s){
+  if (!owns(h, s)) return 'Opens at the rank of ' + named(rankNm(h, s.rank || tierRank(s.tier)));
+  if (!inRun(h)) return 'Opens in Act III of the story, or once you have trained ' + TIER_REQ[3] + ' times in Survival';
+  return tierStoryOpen(3) ? 'Opens after ' + (TIER_REQ[3] - (G.skillSpent || 0)) + ' more trained' : 'Opens in Act III';
+}
+// the names that have just come within reach light up (styles/heroes/profile.css .reveal). A tap redraws the tree, so each
+// one's moment is kept here and carries on where it was
+const REVEAL = 1600, litAt = new Map();
+function revealNow(h, list){
+  const now = performance.now(), fresh = nameCards(h, list.filter(s => !isBlank(h, s)).map(s => s.id));
+  for (const id of fresh) litAt.set(h + id, now);
+  if (fresh.length) S.reward(1);
+}
+const revealAge = (h, s) => { const t = litAt.get(h + s.id), age = t == null ? REVEAL : performance.now() - t; return age < REVEAL ? Math.round(age) : -1; };
 function shortLock(h, s){
   if (s.align) return leanOf(h) === s.align ? 'AT ' + rankNm(h, ALIGN_RANK[h][s.tier]) : 'LEAN ' + sideWord(h, s.align);
   if (s.rank) return 'AT ' + rankNm(h, s.rank);
@@ -209,6 +246,9 @@ const pipsOf = (s, r) => s.max > 1 ? '<span class="pf-tp">' + Array.from({ lengt
 function treeDetail(h, s){
   if (!s) return '<aside class="pf-detail pf-tdet"><p class="pf-note">Tap a card on the tree.</p></aside>';
   const N = nodeOf(h, s), B = branchesOf(h).find(b => b.id === branchOf(h, s));
+  if (isBlank(h, s)) return '<aside class="pf-detail pf-tdet shut"><div class="pf-dh"><span class="pf-orb"></span><div><b>NOT YET REVEALED</b><span>' +
+    tierWord(s.tier) + ' · ' + esc(B ? B.nm : '') + '</span></div></div><div class="pf-dbody"></div><div class="pf-dact">' +
+    (s.align ? unlockSteps(h, s) : '<p class="pf-lock">' + LOCK + esc(blankWhy(h, s)) + '.</p>') + '</div></aside>';
   let act;
   if (inRun(h)){
     act = N.st === 'max' ? '<p class="pf-got">✓ FULLY TRAINED</p>'
@@ -218,7 +258,7 @@ function treeDetail(h, s){
       : N.st === 'out' ? '<p class="pf-lock">' + LOCK + 'Closed this run: you took the other side of this choice.</p>'
       : lockSteps(h, s);
   } else act = N.st === 'have' ? '<p class="pf-got">✓ OPEN: train it in a run with Training points</p>' : lockSteps(h, s);
-  return '<aside class="pf-detail pf-tdet' + (s.align ? ' al-' + s.align : '') + (N.st === 'lock' ? ' shut' : '') + '"><div class="pf-dh"><span class="pf-orb">' + icon(s.ico) + '</span><div><b>' + esc(s.nm) + '</b><span>' +
+  return '<aside class="pf-detail pf-tdet' + (s.align ? ' al-' + s.align : '') + (N.st === 'lock' ? ' shut' : N.st === 'out' ? ' out' : '') + '"><div class="pf-dh"><span class="pf-orb">' + icon(s.ico) + '</span><div><b>' + esc(s.nm) + '</b><span>' +
     tierWord(s.tier) + ' · ' + esc(B ? B.nm : '') + (s.max > 1 ? ' · UP TO ' + s.max + ' RANKS' : '') + '</span>' + (inRun(h) ? pipsOf(s, N.r) : '') + '</div></div>' +
     '<div class="pf-dbody">' + dsHtml(s.ds) + (s.fl ? '<p class="pf-fl">' + esc(s.fl) + '</p>' : '') + '</div><div class="pf-dact">' + act + '</div></aside>';
 }
@@ -240,9 +280,9 @@ function treeLayout(h, narrow, keep = null, fit = TREE_MIN){
   const slots = (b) => Math.max(2, ...[1, 2, 3].map(t => of(b.id, t).length));
   if (!narrow){
     const total = B.reduce((n, b) => n + slots(b), 0), rows = wideRows(fit);
-    let x0 = 0;
+    let x0 = GUTTER;
     B.forEach((b) => {
-      const w = 100 * slots(b) / total, sw = w / slots(b);
+      const w = (100 - GUTTER) * slots(b) / total, sw = w / slots(b);
       heads.push({ b, x: x0 + w / 2, y: rows.head, w, x0 });
       for (const t of [1, 2, 3]){ const L = of(b.id, t); L.forEach((s, k) => pos.push({ s, b: b.id, t, x: x0 + sw * (k + .5 + (slots(b) - L.length) / 2), y: rows[t], sw })); }
       x0 += w;
@@ -282,23 +322,25 @@ function treeLayout(h, narrow, keep = null, fit = TREE_MIN){
 // A card's orb sits a little above its share's middle, its name and pips hanging below it.
 // A short tree (the Profile's own TREE tab, under its tabs and detail) keeps the same room under the root and wears
 // slimmer plates instead.
-const TREE_MIN = 400, ROOT_Y = 30;
+const TREE_MIN = 400, ROOT_Y = 30, GUTTER = 3;   // (GUTTER: % of the width kept clear down the left for the tiers' names)
 function wideRows(H){
   const short = H < 470, ht = short ? 90 : 96, hh = short ? 50 : 56, top = ht + hh + 6, slot = (H - top - 6) / 3;
   return { head: ht + hh / 2, hh, top, 1: top + slot * .5 - 19, 2: top + slot * 1.5 - 19, 3: top + slot * 2.5 - 19 };
 }
 let treeH = TREE_MIN;   // the wide tree's height, as fitTree last measured it
 const narrowNow = () => window.matchMedia('(max-width:760px)').matches;
-let lastNarrow = null;
-function treeCol(h){
+let lastNarrow = null, picked = null;   // picked: the card whose detail shows, as treeCol last drew it
+function treeCol(h, detail = true){   // (detail false: renderRun puts it in the left column)
   const narrow = narrowNow(), run = inRun(h);
   // a phone at a chapter's close lists only what you can train (or have trained), unless SHOW ALL is on
   const trim = run && narrow && !showAll, live = (s) => { const N = nodeOf(h, s); return N.r > 0 || N.st === 'open' || N.st === 'nopts'; };
   const L = treeLayout(h, narrow, trim ? live : null, treeH), R = wideRows(L.H);
   lastNarrow = narrow;
-  const info = new Map(L.pos.map(p => [p.s, nodeOf(h, p.s)]));
+  revealNow(h, setOf(h));
+  const info = new Map(L.pos.map(p => [p.s, { ...nodeOf(h, p.s), blank: isBlank(h, p.s) }]));
   const pick = (L.pos.find(p => p.s.id === treeSel[h]) || L.pos.find(p => info.get(p.s).st === 'open') || L.pos.find(p => info.get(p.s).st === 'have') || L.pos[0] || {}).s;
-  const lineOf = (N) => run ? (N.r > 0 ? 'lit' : N.st === 'open' ? 'ready' : 'dim') : N.st === 'have' ? 'lit' : 'dim';
+  picked = pick;
+  const lineOf = (N) => N.blank ? 'dim' : run ? (N.r > 0 ? 'lit' : N.st === 'open' ? 'ready' : 'dim') : N.st === 'have' ? 'lit' : 'dim';
   const links = [];
   const link = (x1, y1, x2, y2, st) => {
     const d = 'M' + x1 * 10 + ' ' + y1 + ' C' + x1 * 10 + ' ' + (y1 + y2) / 2 + ' ' + x2 * 10 + ' ' + (y1 + y2) / 2 + ' ' + x2 * 10 + ' ' + y2;
@@ -312,8 +354,10 @@ function treeCol(h){
     link(f.x, fy, p.x, p.y, lineOf(info.get(p.s)));
   }
   const nodes = L.pos.map(p => {
-    const s = p.s, N = info.get(s);
-    return '<span class="pf-tnode t-' + N.st + (N.r > 0 ? ' ranked' : '') + (s.align ? ' al-' + s.align : '') + (pick === s ? ' sel' : '') + '" data-node="' + s.id + '" style="left:' + p.x + '%;top:' + p.y + 'px;width:calc(' + p.sw + '% - 4px)" role="button" tabindex="0" aria-label="' + esc(s.nm) + ', ' + N.tag + '">' +
+    const s = p.s, N = info.get(s), box = '" data-node="' + s.id + '" style="left:' + p.x + '%;top:' + p.y + 'px;width:calc(' + p.sw + '% - 4px)', age = revealAge(h, s);
+    if (N.blank) return '<span class="pf-tnode t-blank' + (pick === s ? ' sel' : '') + box + '" role="button" tabindex="0" aria-label="Not yet revealed, ' + esc(blankTag(h, s)) + '">' +
+      '<span class="pf-orb"></span><span class="pf-tl"><em>' + esc(blankTag(h, s)) + '</em></span></span>';
+    return '<span class="pf-tnode t-' + N.st + (N.r > 0 ? ' ranked' : '') + (s.align ? ' al-' + s.align : '') + (pick === s ? ' sel' : '') + (age >= 0 ? ' reveal' : '') + box + (age >= 0 ? ';--age:-' + age + 'ms' : '') + '" role="button" tabindex="0" aria-label="' + esc(s.nm) + ', ' + N.tag + '">' +
       '<span class="pf-orb">' + icon(s.ico) + (N.st === 'lock' ? '<i class="pf-lk">' + LOCK + '</i>' : N.st === 'max' ? '<i class="pf-in">✓</i>' : '') + '</span>' +
       '<span class="pf-tl"><b>' + esc(s.nm) + '</b>' + (run && s.max > 1 && (N.r > 0 || ['open', 'nopts', 'max'].includes(N.st)) ? pipsOf(s, N.r) : '<em>' + N.tag + '</em>') + '</span></span>';
   }).join('');
@@ -324,7 +368,7 @@ function treeCol(h){
     [1, 2, 3].map(t => '<span class="pf-ftier" style="top:' + (R[t] + 19) + 'px">' + tierWord(t) + '</span>').join('');
   const root = narrow ? '' : '<div class="pf-froot' + (run ? ' lit' : '') + '" style="left:50%;top:' + ROOT_Y + 'px"><span class="pf-orb">' + icon('❂') + '</span><span class="pf-tl"><em>' + esc(TREES[h].nm) + '</em></span></div>';
   return `<div class="pf-col pf-right${narrow ? '' : ' pf-treecol'}">
-    ${treeDetail(h, pick)}
+    ${detail ? treeDetail(h, pick) : ''}
     <div class="pf-ftree${narrow ? ' narrow' : L.H < 470 ? ' short' : ''}${run ? ' pf-runtree' : ''}"${narrow ? ' style="height:' + L.H + 'px"' : ''}>${ranks}<svg class="pf-flinks" viewBox="0 0 1000 ${L.H}" preserveAspectRatio="none" aria-hidden="true">${links.join('')}</svg>${root}${heads}${nodes}</div>
     ${run && narrow ? '<span class="btn pf-showall" data-showall="1">' + (showAll ? 'SHOW ONLY WHAT I CAN TRAIN' : 'SHOW ALL CARDS') + '</span>' : ''}
   </div>`;
@@ -439,15 +483,18 @@ export function closeRunTree(){
 }
 export const runTreeOpen = () => !!runMode;
 function renderRun(){
-  const P = runParts, keep = [...panel.querySelectorAll('.pf-col')].map(c => c.scrollTop);   // (a tap redraws: the columns stay where they were scrolled)
+  const blocks = runBlocks.map(fn => fn()).filter(Boolean);
+  // with nothing but MASTERY for the left column, the picked card's detail sits at its head and the tree gets the height
+  const split = !narrowNow() && !blocks.length && runParts.side.every(x => x.id === 'mastsec' || x.classList.contains('empty') || !x.childElementCount);
+  const P = runParts, tree = treeCol(hero, !split), keep = [...panel.querySelectorAll('.pf-col')].map(c => c.scrollTop);   // (a tap redraws: the columns stay where they were scrolled)
   panel.dataset.hero = hero;
   panel.innerHTML = `<div class="howto-panel pf-panel pf-run hero-${hero}${entering ? ' enter' : ''}">
     <div class="pf-runhead"></div>
-    <div class="pf-body"><div class="pf-col pf-left pf-runside"></div>${treeCol(hero)}</div>
+    <div class="pf-body${split ? ' pf-split2' : ''}"><div class="pf-col pf-left pf-runside">${split ? treeDetail(hero, picked) : ''}</div>${tree}</div>
     <div class="pf-foot pf-runfoot"></div>
   </div>`;
   panel.querySelector('.pf-runhead').append(P.head);
-  panel.querySelector('.pf-runside').append(...runBlocks.map(fn => fn()).filter(Boolean), ...P.side);
+  panel.querySelector('.pf-runside').append(...blocks, ...P.side);
   panel.querySelector('.pf-runfoot').append(P.foot);
   panel.querySelectorAll('.pf-col').forEach((c, i) => { c.scrollTop = keep[i] || 0; });
   watchTree();

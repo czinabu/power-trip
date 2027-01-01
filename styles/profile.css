@@ -131,7 +131,7 @@
 .pf-froot .pf-tl{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:12px;display:flex;align-items:center;gap:7px;white-space:nowrap;text-align:left}
 .pf-fhead{width:calc(100% / 3 - 14px);gap:4px;padding:7px 6px}
 .pf-fhead .pf-bl{font:600 12px/1 var(--font-ui);letter-spacing:.04em;text-transform:uppercase}
-.pf-ftier{position:absolute;left:3px;transform:translateY(-50%);font:700 11px/1 var(--font-ui);letter-spacing:.04em;writing-mode:vertical-rl;opacity:.55}
+.pf-ftier{position:absolute;left:4px;transform:translateY(-50%);font:700 11px/1 var(--font-ui);letter-spacing:.04em;writing-mode:vertical-rl;opacity:.55}
 .pf-ftier.on{opacity:.9}
 /* wide: the tree's column is a flex column and the tree takes what's left of it, at least 400px (ui/profile-ui.js fitTree
    lays the rows out for the height it ends up). The plates are a set height, so the lines land on their edges */

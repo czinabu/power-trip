@@ -7,6 +7,8 @@ import { hooks } from '../../net/run.js';
 import { sfx, S } from '../../audio/sfx.js';
 import { V3, rand, TMP, clamp } from '../../utils.js';
 import { burst } from '../../fx/particles.js';
+import { throwFx } from '../../fx/dash-fx.js';
+import { DASH_LOOK } from '../../data/dash-look.js';
 import { floater, screenFlash } from '../../fx/floaters.js';
 import { shared, G, rockets, birds, detos, enemies, barrels, solids, keys, player, isMando } from '../../state.js';
 import { MANDO } from '../../data/mando.js';
@@ -579,7 +581,7 @@ export function mandoBoostDash(onGround = player.grounded){
   player.vel.addScaledVector(dir, A.speed);
   const bp = playerPos();
   sparks(V3(bp.x - dir.x*0.4, bp.y + 1.2, bp.z - dir.z*0.4), 0x66c6ff, 8, 12, { dir: V3(-dir.x, -0.3, -dir.z), cone: 0.35, life: 0.22, grav: 0 });
-  for (let n = 0; n < 3; n++) puff(V3(bp.x - dir.x*(0.5 + n*0.5), bp.y + 0.35, bp.z - dir.z*(0.5 + n*0.5)), 0xb8c2c8, 0.8, 0.4, V3(-dir.x*2, 0.6, -dir.z*2), { delay: n*0.03 });
+  throwFx(bp, dir.x, dir.z, DASH_LOOK.dash.push);   // (the jets and his boots throw the floor back: fx/dash-fx.js)
   S.dash(); sfx(rand(220,300), 0.12, 'triangle', 0.05, 120);
 }
 

@@ -80,12 +80,12 @@ try {
   await page.waitForSelector('#profile.open .pf-align');
   check(await page.isVisible('#profile .pf-align .pf-al-bar b'), 'the profile shows the meter');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'profile-overview.png') });
-  // the tree's far branch is THE PATH: the dark cards locked, each saying to lean DARK; the light ones open
+  // the tree's far branch is THE PATH: the dark cards blank, each saying to lean DARK; the light ones open
   await page.click('#profile .pf-vtabs [data-view="tree"]');
-  const darkIds = await page.evaluate(() => [...document.querySelectorAll('#profile .pf-tnode.al-dark.t-lock')].map(t => t.dataset.node));
+  const darkIds = await page.evaluate(() => [...document.querySelectorAll('#profile .pf-tnode.t-blank')].map(t => t.dataset.node).filter(id => GAME.SKILLS.find(s => s.id === id).align === 'dark'));
   const lk = [];
   for (const id of darkIds){ await page.click('#profile .pf-tnode[data-node="' + id + '"]'); lk.push(await page.evaluate(() => { const u = document.querySelector('#profile .pf-detail .pf-unlock'); return u ? u.textContent : ''; })); }
-  check(lk.length === 3 && lk.every(t => /Lean DARK past 30/.test(t)), 'the tree locks the three dark cards, and each says to lean DARK past 30 (' + lk.length + ')');
+  check(lk.length === 3 && lk.every(t => /Lean DARK past 30/.test(t)), 'the tree keeps the three dark cards blank, and each says to lean DARK past 30 (' + lk.length + ')');
   check(await page.evaluate(() => document.querySelectorAll('#profile .pf-tnode.al-light.t-have').length === 3), 'the tree shows the three light cards open');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'profile-path-branch.png') });
   // the OVERVIEW counts each side's open cards, and SEE THE CARDS goes to them on the tree
@@ -145,7 +145,7 @@ try {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'profile-creed.png') });
   // the Mando's own tree: CLAN TREE, its three branches and THE PATH, HONOUR OR RUTHLESS
   await page.click('#profile .pf-vtabs [data-view="tree"]');
-  const mt = await page.evaluate(() => ({ tab: document.querySelector('#profile .pf-vtabs .on').textContent, heads: [...document.querySelectorAll('#profile .pf-fhead')].map(x => x.textContent), path: document.querySelectorAll('#profile .pf-tnode:is(.al-dark,.al-light)').length, n: document.querySelectorAll('#profile .pf-tnode').length, all: GAME.MANDO_SKILLS ? GAME.MANDO_SKILLS.length : -1 }));
+  const mt = await page.evaluate(() => ({ tab: document.querySelector('#profile .pf-vtabs .on').textContent, heads: [...document.querySelectorAll('#profile .pf-fhead')].map(x => x.textContent), path: [...document.querySelectorAll('#profile .pf-tnode')].filter(x => GAME.creed.PATH_TREE.mando.some(n => n.id === x.dataset.node)).length, n: document.querySelectorAll('#profile .pf-tnode').length, all: GAME.MANDO_SKILLS ? GAME.MANDO_SKILLS.length : -1 }));
   check(mt.tab === 'CLAN TREE' && mt.heads.length === 4 && /HONOUR or RUTHLESS/i.test(mt.heads[3]) && mt.path === 6 && (mt.all < 0 || mt.n === mt.all), 'the Mando\'s CLAN TREE has its branches and THE PATH (' + mt.heads.join(' | ') + ', ' + mt.n + ' cards)');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'profile-clan-tree.png') });
   await page.click('#pfclose').catch(() => {});

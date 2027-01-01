@@ -7,6 +7,8 @@
 // A man, as game/front.js keeps him: { side, x, y, z, yaw, st, slot, hp, group: { position }, … }; inLine marks him out from a squadmate
 
 import { scene } from '../engine/renderer.js';
+import { through } from '../engine/slowly.js';
+import { sendSlowly } from '../engine/send.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
@@ -59,8 +61,8 @@ function makeBody(look){
   g.userData.noBake = true; pool.push(b);
   return b;
 }
-// n of them made ahead of time, behind the loading screen (game/front.js)
-export function readyBodies(look, n){ for (let i = pool.filter(b => b.key === look.key).length; i < n; i++) makeBody(look); }
+// n of them made ahead of time and given to the graphics card, behind the loading screen (game/front.js)
+export function readyBodies(look, n){ for (let i = pool.filter(b => b.key === look.key).length; i < n; i++) through(sendSlowly(makeBody(look).g)); }
 // a body for this man, if there is one to lend (one is built a frame at most: it is several milliseconds' work, and 40 if nobody has worn its face yet)
 export function lendBody(m, look, most){
   let b = pool.find(p => !p.m && p.key === look.key);

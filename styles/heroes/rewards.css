@@ -1,0 +1,149 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   WHAT YOU EARNED (#abilitycard, ui/ability-card.js): a rank, a part, a power, a keepsake, each on a page of its own. The words on
+   the left, the thing itself on the right, large. No boxes: the words stand on a shade that clears to the right.
+   .ac-rank: the hero, live, outside their home (ui/showcase.js raiseStand draws it behind this page; .live once it stands there)
+   .ac-clipped: a power's clip · .ac-part: a part's picture · .ac-keep: a keepsake to turn · .ac-bare: words alone · .ac-pick: one of two
+   Faces, colours and buttons are the hero's own (tokens.css).
+   ============================================================ */
+#abilitycard{position:fixed;inset:0;z-index:19;display:none;box-sizing:border-box;overflow:hidden auto;color:var(--hx-text);background:color-mix(in srgb,var(--hx-paper-solid) 62%,#000)}
+#abilitycard.open{display:flex}
+#abilitycard:has(.ac-rank){background:#04050c;transition:background-color .7s}
+#abilitycard.live{background:none;cursor:grab;touch-action:none}
+#abilitycard.live:active{cursor:grabbing}
+#abilitycard.live::before{content:'';position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(4,5,12,.95) 0,rgba(4,5,12,.91) 24%,rgba(4,5,12,.78) 36%,rgba(4,5,12,.48) 48%,rgba(4,5,12,.2) 58%,rgba(4,5,12,.05) 67%,rgba(4,5,12,0) 74%);animation:acshade .8s both}
+body.rank-stand :is(#hud,#boonstrip,#banner,#forcetoast){visibility:hidden}
+@keyframes acshade{from{background-color:#04050c}to{background-color:rgba(4,5,12,0)}}
+
+/* ---------- the page ---------- */
+#abilitycard .ac-inner{position:relative;box-sizing:border-box;width:100%;min-height:100%;margin:auto;padding:28px clamp(20px,7vw,136px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(28px,5vw,88px);align-items:center}
+#abilitycard .ac-body{grid-area:1/1;min-width:0;max-width:520px;zoom:var(--ui);cursor:auto;touch-action:auto;animation:acin .45s .05s both}
+#abilitycard .ac-show{grid-area:1/2;min-width:0;animation:acin .6s .12s both}
+@keyframes acin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#abilitycard .ac-bare{grid-template-columns:minmax(0,1fr)}
+#abilitycard .ac-bare .ac-show{display:none}
+#abilitycard .ac-title{margin:0;font:var(--hx-display-w) 52px/1.04 var(--hx-display);letter-spacing:var(--hx-display-ls);text-wrap:balance;color:var(--hx-text)}
+#abilitycard .ac-rank .ac-title{font-size:64px;color:var(--hx-accent-hi)}
+#abilitycard .hero-mando .ac-title{line-height:1.1}
+#abilitycard .hero-trooper .ac-title{font-size:40px;letter-spacing:-.01em}
+#abilitycard .hero-trooper.ac-rank .ac-title{font-size:48px}
+#abilitycard .ac-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:10px;font:600 17px/1.3 var(--hx-read);color:var(--hx-accent)}
+#abilitycard .ac-key{padding:3px 10px;font:700 15px/1.3 var(--font-ui);letter-spacing:.02em;color:var(--hx-text);background:none;border:1px solid currentColor;border-radius:0}
+#abilitycard p{margin:14px 0 0;font:500 18px/1.45 var(--hx-read);color:var(--hx-text)}
+#abilitycard p.ac-foot{font-size:15px;color:var(--hx-soft)}
+#abilitycard .ac-rows{list-style:none;margin:18px 0 0;padding:0;font:600 16px/1.3 var(--hx-read)}
+#abilitycard .ac-rows li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--hx-line)}
+#abilitycard .ac-rows span{color:var(--hx-accent)}
+
+/* the climb: every rank a mark, and what comes next */
+#abilitycard .ac-climb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px}
+#abilitycard .ac-pips{display:inline-flex;align-items:center;gap:7px}
+#abilitycard .ac-pips i{width:8px;height:8px;background:rgba(255,255,255,.2)}
+#abilitycard .ac-pips i.done{background:var(--hx-soft)}
+#abilitycard .ac-pips i.now{width:12px;height:12px;background:var(--hx-accent);animation:acpip .5s .5s both}
+#abilitycard .hero-jedi .ac-pips i{transform:rotate(45deg)}
+#abilitycard .hero-mando .ac-pips i{width:14px;height:6px;transform:skewX(-20deg)}
+#abilitycard .hero-mando .ac-pips i.now{height:11px}
+@keyframes acpip{from{background:rgba(255,255,255,.2)}}
+#abilitycard .ac-next{font:500 15px/1.3 var(--hx-read);color:var(--hx-soft)}
+#abilitycard .ac-next b{font-weight:700;color:var(--hx-text)}
+
+/* what it hands over: a picture, a name, a line */
+#abilitycard .ac-gifts{list-style:none;margin:24px 0 0;padding:20px 0 0;display:grid;gap:14px;border-top:1px solid var(--hx-line)}
+#abilitycard .ac-gifts li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:1px 16px;align-content:center;align-items:end}
+#abilitycard .ac-pic{grid-row:1/3;align-self:center;display:grid;place-items:center;width:72px;height:72px;overflow:hidden;color:var(--hx-accent);background:var(--hx-paper)}
+#abilitycard .ac-pic svg{width:34px;height:34px}
+#abilitycard .ac-pic svg.crest{width:58px;height:58px}
+#abilitycard .ac-pic img{display:block;width:100%;height:100%;object-fit:cover}
+#abilitycard .ac-gifts b{font:700 19px/1.2 var(--hx-read);color:var(--hx-text)}
+#abilitycard .ac-gifts li>span:last-child{align-self:start;font:500 15.5px/1.35 var(--hx-read);color:var(--hx-soft)}
+#abilitycard .ac-gifts:has(li:nth-child(4)){gap:10px}
+#abilitycard .ac-gifts:has(li:nth-child(4)) li{grid-template-columns:54px minmax(0,1fr)}
+#abilitycard .ac-gifts:has(li:nth-child(4)) .ac-pic{width:54px;height:54px}
+
+/* ---------- the buttons ---------- */
+#abilitycard .cc-btns{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:30px}
+#abilitycard .btn{display:inline-flex;align-items:center;gap:14px;margin:0;border-radius:0}
+#abilitycard .btn.primary{padding:15px 24px;font:700 16px/1 var(--hx-label);letter-spacing:.06em;color:var(--hx-on-accent);background:var(--hx-accent);border:0;box-shadow:0 0 0 2px var(--hx-ink)}
+#abilitycard .btn.primary:hover{background:var(--hx-accent-hi)}
+#abilitycard .btn.primary::after{content:none}
+#abilitycard .hero-mando .btn.primary{background:linear-gradient(180deg,var(--hx-accent-hi) 0 22%,var(--hx-accent) 22% 70%,var(--hx-accent-lo) 70%);clip-path:var(--hx-chamfer);box-shadow:none}
+#abilitycard .hero-trooper .btn.primary{background:var(--hx-plate-white)}
+#abilitycard .btn.ac-wear{padding:15px 4px;font:700 16px/1 var(--hx-label);letter-spacing:.06em;color:var(--hx-text);background:none;border:0;box-shadow:none}
+#abilitycard .btn.ac-wear:hover{color:var(--hx-accent-hi)}
+#abilitycard .btn.ac-wear.done{color:var(--hx-accent);cursor:default}
+#abilitycard .ac-press kbd{margin:0;padding:3px 7px;font:600 12.5px/1.2 var(--font-ui);letter-spacing:.02em;color:inherit;background:none;border:1px solid currentColor;border-radius:0;opacity:.75}
+#abilitycard .ac-press kbd.padonly{display:none}
+body.pad #abilitycard .ac-press kbd.padonly{display:inline}
+body.pad #abilitycard .ac-press kbd.kbonly{display:none}
+@media (hover:none) and (pointer:coarse){ body:not(.pad) #abilitycard .ac-press{display:none} }
+
+/* ---------- the thing itself ---------- */
+#abilitycard .ac-clip{line-height:0;background:#05080f}
+#abilitycard .ac-clip video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+#abilitycard :is(.ac-piece,.ac-thing){position:relative;width:min(100%,74vh);aspect-ratio:1;margin:0 auto}
+#abilitycard :is(.ac-piece img,.ac-thing canvas){display:block;width:100%;height:100%;object-fit:cover;-webkit-mask-image:radial-gradient(closest-side,#000 40%,rgba(0,0,0,.72) 70%,transparent 100%);mask-image:radial-gradient(closest-side,#000 40%,rgba(0,0,0,.72) 70%,transparent 100%)}
+#abilitycard .ac-piece img{animation:acin .5s both}
+#abilitycard .ac-thing canvas{touch-action:none;cursor:grab}
+#abilitycard .ac-thing canvas.held{cursor:grabbing}
+#abilitycard .ac-thing i{position:absolute;left:0;right:0;bottom:2%;text-align:center;font:500 14px/1 var(--hx-read);color:var(--hx-soft);pointer-events:none}
+
+/* ---------- one of two ---------- */
+#abilitycard .ac-pick{display:block;min-height:0;max-width:1240px;padding:24px}
+#abilitycard .acp-head{text-align:center;margin-bottom:22px}
+#abilitycard .acp-head .ac-title{font-size:40px}
+#abilitycard .acp-sub{margin-top:8px;font:500 16px/1.4 var(--hx-read);color:var(--hx-soft)}
+#abilitycard .acp-pair{display:flex;align-items:stretch;gap:28px}
+#abilitycard .acp-half{flex:1 1 0;min-width:0;display:flex;flex-direction:column;opacity:.86;transition:opacity .15s}
+#abilitycard .acp-half:is(.hot,:hover){opacity:1}
+#abilitycard .acp-half .ac-clip{outline:2px solid transparent;transition:outline-color .15s}
+#abilitycard .acp-half:is(.hot,:hover) .ac-clip{outline-color:var(--hx-accent)}
+#abilitycard .acp-half .ac-body{flex:1;display:flex;flex-direction:column;max-width:none;padding-top:16px;zoom:1}
+#abilitycard .acp-half .ac-title{font-size:28px}
+#abilitycard .acp-half p{font-size:16px;margin-top:10px}
+#abilitycard .acp-half .cc-btns{margin-top:auto;padding-top:18px}
+#abilitycard .acp-or{align-self:center;flex:none;font:700 16px/1 var(--hx-label);color:var(--hx-soft)}
+
+/* ---------- less room ---------- */
+@media (max-width:1100px){ #abilitycard .ac-rank .ac-title{font-size:48px} #abilitycard .ac-title{font-size:40px} #abilitycard .hero-trooper.ac-rank .ac-title{font-size:36px} #abilitycard .hero-trooper .ac-title{font-size:32px} }
+/* a phone held sideways */
+@media (max-height:560px){
+  #abilitycard .ac-inner{padding:14px clamp(20px,6vw,60px)}
+  #abilitycard :is(.ac-title,.ac-rank .ac-title){font-size:30px}
+  #abilitycard :is(.hero-trooper .ac-title,.hero-trooper.ac-rank .ac-title){font-size:26px}
+  #abilitycard .ac-climb{margin-top:8px}
+  #abilitycard p{margin-top:8px;font-size:15.5px;line-height:1.35}
+  #abilitycard .ac-gifts{margin-top:10px;padding-top:10px;gap:8px}
+  #abilitycard .ac-gifts li{grid-template-columns:46px minmax(0,1fr)}
+  #abilitycard .ac-pic{width:46px;height:46px}
+  #abilitycard .ac-gifts b{font-size:16px}
+  #abilitycard .ac-gifts li>span:last-child{font-size:14px}
+  #abilitycard .ac-gifts:has(li:nth-child(4)) li{grid-template-columns:46px minmax(0,1fr)}
+  #abilitycard .ac-gifts:has(li:nth-child(4)) .ac-pic{width:46px;height:46px}
+  #abilitycard .cc-btns{margin-top:14px}
+  #abilitycard .btn.primary{padding:12px 20px}
+  #abilitycard .ac-pick{padding:12px 24px}
+  #abilitycard .acp-head{margin-bottom:10px}
+  #abilitycard .acp-half .ac-clip video{aspect-ratio:auto;height:34vh}
+  #abilitycard .acp-half .ac-title{font-size:22px}
+  #abilitycard .acp-half p{font-size:14.5px;margin-top:6px}
+}
+/* a small screen: the buttons stay in reach while the words scroll under them */
+@media (max-height:560px),(max-width:760px) and (orientation:portrait){
+  #abilitycard .cc-btns{position:sticky;bottom:0;z-index:1;padding:8px 0 10px;background:linear-gradient(90deg,#05060c 72%,transparent)}
+  #abilitycard .acp-half .cc-btns{padding-top:8px}
+  #abilitycard :is(.ac-part,.ac-keep,.ac-clipped,.ac-bare,.ac-pick) .cc-btns{background:color-mix(in srgb,var(--hx-paper-solid) 62%,#000)}
+}
+/* and upright: the thing first, the words under it */
+@media (max-width:760px) and (orientation:portrait){
+  #abilitycard .ac-inner:not(.ac-pick,.ac-bare){grid-template-columns:minmax(0,1fr);align-content:start;gap:20px;padding:20px}
+  #abilitycard .ac-inner:not(.ac-pick,.ac-bare) .ac-show{grid-area:1/1}
+  #abilitycard .ac-inner:not(.ac-pick,.ac-bare) .ac-body{grid-area:2/1}
+  #abilitycard .ac-inner.ac-rank .ac-show{height:46vh}
+  #abilitycard :is(.ac-title,.ac-rank .ac-title){font-size:36px}
+  #abilitycard :is(.hero-trooper .ac-title,.hero-trooper.ac-rank .ac-title){font-size:28px}
+  #abilitycard :is(.ac-piece,.ac-thing){width:min(100%,42vh)}
+  #abilitycard.live::before{background:linear-gradient(0deg,rgba(4,5,12,.96) 0,rgba(4,5,12,.92) 44%,rgba(4,5,12,0) 62%)}
+  #abilitycard .acp-pair{flex-direction:column}
+}
+@media (prefers-reduced-motion:reduce){ #abilitycard :is(.ac-body,.ac-show,.ac-pips i,.ac-piece img){animation:none} }

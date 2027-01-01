@@ -383,7 +383,7 @@ function menu(btn, down, lx, ly, rx, ry, dt){
     else if (ovUp() && !panelUp() && overlay.classList.contains('st-menu')){ sendKey('enter', true); sendKey('enter', false); }   // (home: CONTINUE, or the ready step's BEGIN, as Enter does)
     else if (ovUp() && !panelUp()) document.getElementById('goText').click();
     else if (G.cutscene) skipScene();   // a cutscene (game/cutscene.js)
-    else if (G.cardUp){ const go = document.querySelector('#chapcard.open .go, #meditate.open .go, #armory.open [data-go]'); if (go) go.click(); }   // the chapter card's BEGIN (game/campaign.js), the meditation's CONTINUE / RISE (game/meditation.js), the new gun's CARRY (ui/armory-ui.js)
+    else if (G.cardUp){ const go = document.querySelector('#chapcard.open .go, #meditate.open .go, #abilitycard.open [data-next], #armory.open [data-go]'); if (go) go.click(); }   // the chapter card's BEGIN (game/campaign.js), the meditation's CONTINUE / RISE (game/meditation.js), the new gun's CARRY (ui/armory-ui.js)
     else if (G.skillSelect) document.getElementById('continueBtn').click();
   }
   // RIGHT STICK, across — turns the hero on the stand (ui/customizer.js, ui/kitbench.js)

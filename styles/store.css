@@ -146,6 +146,7 @@
 .mchip .rk{font:700 11px/1 var(--font-ui);color:var(--gold)}
 .mchip .mbar{grid-column:2 / span 2;height:3px;border-radius:2px;background:rgba(120,170,220,.15);overflow:hidden;min-width:90px}
 .mchip .mbar i{display:block;height:100%;background:linear-gradient(90deg,#3a9fe0,#8fe0ff)}
+.mchip .mnext{display:none}   /* (shown where there is room: styles/heroes/profile.css) */
 .mchip.max{border-color:rgba(255,210,90,.4)} .mchip.max .mbar i{background:var(--gold)}
 /* a power the chapter just handed over */
 #skilltree .card.got{cursor:default;border-color:rgba(127,224,168,.5)}

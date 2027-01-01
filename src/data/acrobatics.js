@@ -14,7 +14,9 @@
    legs   a LEGS name, or [left hip, left knee, right hip, right knee, spread (, right leg's own spread)] (− hip = thigh
           forward, + knee = bent)
    arm    an ARMS name: where the hands and the blade are · wheel the blade whirled in the fingers (turns) about `axis`
-   A leg or arm key that is left out carries on to the next one that isn't. */
+   A leg or arm key that is left out carries on to the next one that isn't.
+   Beside its keys a step may say `hips`: how low his hip joints may come for the boot that reaches out (m; DASH_FEET.least if it
+   doesn't). Any lower in a lunge, and the knee of the leg that is brought through under him is on the floor. */
 
 const OFF = [-0.55, -0.8, -0.25], DOWN = [0.6, -0.75, -0.25], OUT = [0.8, -0.5, -0.3];
 
@@ -169,7 +171,7 @@ export const ACROBATICS = {
         { u: 0.92, twist: -0.2, legs: 'stepR', arm: 'sword' } ] },
     },
     roll: {
-      fwd: { keys: [   // the lunge: front knee over the foot, back leg straight, the arm already there
+      fwd: { hips: 0.82, keys: [   // the lunge: front knee over the foot, back leg straight, the arm already there
         { u: 0.16, pitch: 0.08, foot: 1, twist: -0.35, legs: [0.3, 0.2, -1.0, 0.7, 0.04], arm: 'sword' },
         { u: 0.45, pitch: 0.2, foot: 1, twist: -0.6, look: 0.4, legs: [0.95, 0.1, -1.2, 1.05, 0.05], arm: 'sword' },
         { u: 0.7, pitch: 0.14, twist: -0.5, look: 0.35, legs: [0.8, 0.2, -1.05, 0.95, 0.05], arm: 'sword' },
@@ -198,17 +200,17 @@ export const ACROBATICS = {
     dash: {
       fwd: { keys: [   // low and level behind the blade, one circle of it clearing the way
         { u: 0.14, pitch: 0.12, foot: 1, lean: 0.12, legs: [-0.75, 1.1, 0.5, 0.2, 0.08], arm: 'shieldR' },
-        { u: 0.42, pitch: 0.18, foot: 0.7, lift: 0.04, wheel: 0.55, legs: [-1.15, 1.1, 0.85, 0.2, 0.08], arm: 'shieldR' },
-        { u: 0.7, pitch: 0.08, foot: 1, wheel: 1, lean: 0.12, legs: 'plant', arm: 'shield' },
+        { u: 0.42, pitch: 0.18, foot: 0.2, lift: 0.1, wheel: 0.55, legs: [-1.3, 0.75, 0.9, 0.3, 0.08], arm: 'shieldR' },
+        { u: 0.7, pitch: 0.08, foot: 1, wheel: 1, lean: 0.16, legs: 'plant', arm: 'shield' },
         { u: 0.92, wheel: 1, legs: 'step', arm: 'shield' } ] },
       side: { keys: [   // the shoulder slipped out of the way and the blade left where he was
         { u: 0.14, bank: 0.2, foot: 1, twist: 0.2, legs: [-0.4, 0.6, -0.7, 1.0, 0.35, 0.1], arm: 'shieldR' },
-        { u: 0.44, bank: 0.16, foot: 0.7, lift: 0.05, spin: 0.1, wheel: 0.6, twist: 0.35, look: -0.5, legs: [-0.1, 0.2, -0.75, 0.9, 0.5, 0.3], arm: 'shieldR' },
+        { u: 0.44, bank: 0.12, foot: 0.2, lift: 0.1, spin: 0.1, wheel: 0.6, twist: 0.35, look: -0.5, legs: [-0.1, 0.35, -0.7, 0.75, 0.42, 0.5], arm: 'shieldR' },
         { u: 0.72, bank: -0.1, foot: 1, spin: 0.07, wheel: 1, side: 0.12, look: -0.35, legs: 'wideR', arm: 'shield' },
         { u: 0.92, wheel: 1, look: 0, legs: [-0.4, 0.7, -0.35, 0.75, 0.15] } ] },
       back: { keys: [   // back along the floor and up into the guard, two fingers at the foe
         { u: 0.14, pitch: -0.06, foot: 1, lean: 0.18, legs: 'sit', arm: 'shield' },
-        { u: 0.42, pitch: -0.18, foot: 0.8, lift: 0.04, lean: 0.12, twist: 0.2, legs: [-0.95, 0.3, 0.1, 1.05, 0.12], arm: 'shieldR', wheel: 0.6 },
+        { u: 0.42, pitch: -0.18, foot: 0.2, lift: 0.1, lean: 0.12, twist: 0.2, legs: [-0.95, 0.35, 0.3, 0.8, 0.12], arm: 'shieldR', wheel: 0.6 },
         { u: 0.68, pitch: -0.12, foot: 1, twist: 0.5, look: -0.4, wheel: 1, legs: 'back', arm: 'obi' },
         { u: 0.94, wheel: 1, twist: 0.45, look: -0.35, foot: 1, legs: 'back', arm: 'obi' } ] },
     },
@@ -242,12 +244,12 @@ export const ACROBATICS = {
       { u: 0.82, somer: 1, spin: -2, lean: -0.08, legs: [-0.95, 0.9, 0.35, 0.8, 0.12], arm: 'wide' },
       { u: 0.93, lean: 0.1, legs: 'reach', arm: 'low' } ] },
     dash: {
-      fwd: { keys: [   // THE FRONT AERIAL: dived over one leg, the other whipping up and over behind it
+      fwd: { keys: [   // THE FRONT AERIAL: dived over one leg, the other whipping up and over first, and down on that one with the first still high before him
         { u: 0.12, somer: 0.05, foot: 0.6, lean: 0.4, legs: [-0.8, 0.9, 0.5, 0.2, 0.05], arm: 'low' },
         { u: 0.36, somer: 0.36, lift: 0.5, foot: 0, lean: 0.15, legs: 'split', arm: 'tuck' },
-        { u: 0.58, somer: 0.7, lift: 0.52, lean: -0.3, legs: [-0.35, 0.3, 0.75, 0.6, 0.06], arm: 'wide' },
-        { u: 0.8, somer: 0.98, lift: 0.08, lean: 0.05, legs: 'splitR', arm: 'wide' },
-        { u: 0.93, somer: 1, foot: 1, legs: 'stepR', arm: 'low' } ] },
+        { u: 0.58, somer: 0.7, lift: 0.52, lean: -0.3, legs: [-1.2, 0.16, 0.8, 0.4, 0.08], arm: 'wide' },
+        { u: 0.76, somer: 0.98, foot: 0.6, lift: 0.06, lean: -0.12, legs: [-1.3, 0.3, 0.22, 0.4, 0.08], arm: 'wide' },
+        { u: 0.93, somer: 1, foot: 1, lean: 0.08, legs: 'step', arm: 'low' } ] },
       side: { keys: [   // THE BUTTERFLY: laid out flat and turned over once, legs opening behind him like a fan
         { u: 0.12, bank: 0.3, spin: 0.02, foot: 0.6, lean: 0.35, twist: -0.5, legs: [-0.5, 0.8, -0.8, 1.2, 0.35, 0.1], arm: 'across' },
         { u: 0.34, bank: 1.15, spin: 0.24, lift: 0.42, foot: 0, lean: -0.1, twist: 0.2, legs: [0.5, 0.15, -0.6, 0.3, 0.7, 0.3], arm: 'wide' },
@@ -258,7 +260,7 @@ export const ACROBATICS = {
         { u: 0.12, somer: -0.03, foot: 0.6, lean: -0.1, nod: -0.3, legs: 'sit', arm: 'front' },
         { u: 0.36, somer: -0.3, lift: 0.55, foot: 0, lean: -0.5, nod: -0.4, legs: 'arch', arm: 'wide' },
         { u: 0.58, somer: -0.68, lift: 0.55, lean: -0.1, nod: 0, legs: [-0.8, 0.3, -0.6, 0.35, 0.05], arm: 'wide' },
-        { u: 0.8, somer: -0.97, lift: 0.1, lean: 0.35, legs: [-0.9, 0.9, -0.4, 1.0, 0.1], arm: 'low' },
+        { u: 0.8, somer: -1, lift: 0.28, lean: 0.35, legs: [-0.9, 0.9, -0.4, 1.0, 0.1], arm: 'low' },
         { u: 0.93, somer: -1, foot: 1, legs: 'sit', arm: 'low' } ] },
     },
     roll: {
@@ -331,15 +333,15 @@ export const ACROBATICS = {
       { u: 0.11, somer: 0.03, lean: 0.3, legs: 'knee', arm: 'bar', wheel: 0 },
       { u: 0.3, somer: 0.26, lift: 0.4, lean: 0.12, legs: 'split', arm: 'prop', wheel: -0.6 },
       { u: 0.52, somer: 0.62, lift: 0.55, lean: -0.25, legs: [-0.9, 0.12, 1.0, 0.2, 0.2], arm: 'prop', wheel: -1.7 },
-      { u: 0.74, somer: 0.95, lift: 0.3, lean: 0.05, legs: 'splitR', arm: 'prop', wheel: -2.7 },
+      { u: 0.74, somer: 0.95, lift: 0.3, lean: 0.05, legs: [-1.1, 0.3, 0.45, 0.45, 0.24], arm: 'prop', wheel: -2.7 },
       { u: 0.84, somer: 1, lean: 0.12, wheel: -3, legs: [-0.5, 0.9, -0.7, 0.8, 0.3] },
       { u: 0.94, wheel: -3, lean: 0.1, legs: [-0.5, 0.6, -0.3, 0.5, 0.3], arm: 'maul' } ] },
     dash: {
       fwd: { keys: [   // a front handspring: hands, back, feet, the staff a bar over his head
         { u: 0.12, somer: 0.07, foot: 0.7, lean: 0.4, legs: [-0.8, 0.9, 0.5, 0.15, 0.05], arm: 'bar' },
         { u: 0.38, somer: 0.42, lift: 0.16, foot: 0, lean: -0.12, nod: -0.4, legs: 'split', arm: 'vault' },
-        { u: 0.6, somer: 0.74, lift: 0.34, lean: -0.5, nod: -0.4, legs: 'arch', arm: 'vault' },
-        { u: 0.82, somer: 0.98, lift: 0.06, lean: -0.1, nod: 0, legs: [-0.55, 0.7, -0.2, 0.6, 0.18], arm: 'vault' },
+        { u: 0.6, somer: 0.74, lift: 0.34, lean: -0.5, nod: -0.4, legs: [-0.75, 0.22, 0.32, 0.72, 0.07], arm: 'vault' },   // (over in the split still: the leg he sprang from follows the other one round, it isn't whipped after it)
+        { u: 0.82, somer: 0.98, lift: 0.06, lean: -0.1, nod: 0, legs: [-0.72, 0.6, -0.2, 0.6, 0.16], arm: 'vault' },
         { u: 0.93, somer: 1, foot: 1, lean: 0.12, legs: [-0.7, 0.9, 0.1, 0.8, 0.2], arm: 'maul' } ] },
       side: { keys: [   // the aerial: a cartwheel on nothing at all, legs wide, staff whirling
         { u: 0.12, roll: 0.05, foot: 0.6, side: 0.3, legs: [-0.3, 0.3, -0.7, 1.1, 0.45, 0.1], arm: 'bar', wheel: 0 },
@@ -350,8 +352,8 @@ export const ACROBATICS = {
       back: { keys: [   // a back handspring, whipped
         { u: 0.12, somer: -0.05, foot: 0.7, lean: -0.05, nod: -0.4, legs: 'sit', arm: 'bar' },
         { u: 0.36, somer: -0.36, lift: 0.28, foot: 0, lean: -0.55, nod: -0.5, legs: 'arch', arm: 'vault' },
-        { u: 0.58, somer: -0.68, lift: 0.3, lean: -0.15, legs: [-0.5, 0.1, -0.35, 0.15, 0.08], arm: 'vault' },
-        { u: 0.8, somer: -0.97, lift: 0.06, lean: 0.4, nod: 0, legs: [-0.9, 0.8, -0.6, 0.8, 0.2], arm: 'vault' },
+        { u: 0.58, somer: -0.68, lift: 0.38, lean: -0.15, legs: [-0.5, 0.1, -0.35, 0.15, 0.08], arm: 'vault' },
+        { u: 0.8, somer: -1, lift: 0.24, lean: 0.4, nod: 0, legs: [-0.9, 0.8, -0.6, 0.8, 0.2], arm: 'vault' },
         { u: 0.93, somer: -1, foot: 1, lean: 0.2, legs: 'sit', arm: 'maul' } ] },
     },
     roll: {
@@ -529,16 +531,17 @@ export const ACROBATICS = {
         { u: 0.84, spin: 1, foot: 1, lean: 0.24, legs: 'wideR', arm: 'low' } ] },
       back: { keys: [   // THREE POINTS: skidding back on his toes and one hand, the blade up behind him
         { u: 0.14, pitch: 0, foot: 1, lean: 0.4, legs: 'sit', arm: 'tuck' },
-        { u: 0.38, pitch: 0.12, foot: 1, lean: 0.86, nod: -0.75, twist: 0.3, legs: [-1.0, 1.95, -1.25, 0.75, 0.15, 0.6], arm: 'hand' },
-        { u: 0.72, pitch: 0.12, foot: 1, lean: 0.86, nod: -0.75, twist: 0.3, legs: [-1.0, 1.95, -1.25, 0.75, 0.15, 0.6], arm: 'hand' },
+        { u: 0.38, pitch: 0.12, foot: 1, lean: 0.8, nod: -0.7, twist: 0.36, legs: [-1.0, 1.75, -1.15, 0.5, 0.15, 0.6], arm: 'hand' },
+        { u: 0.6, pitch: 0.16, foot: 1, lean: 0.9, nod: -0.8, twist: 0.26, legs: [-1.05, 2.05, -1.3, 0.85, 0.16, 0.6], arm: 'hand' },
+        { u: 0.78, pitch: 0.08, foot: 1, lean: 0.6, nod: -0.5, twist: 0.12, legs: [-1.1, 1.8, -1.05, 1.1, 0.18, 0.42], arm: 'hand' },
         { u: 0.94, pitch: 0, foot: 1, lean: 0.3, nod: -0.2, legs: 'sit', arm: 'low' } ] },
     },
     roll: {
-      fwd: { keys: [   // THE SPIN ADVANCE: twice round on his feet, a wheel no bolt gets through
-        { u: 0.12, spin: -0.06, foot: 1, lean: 0.2, twist: 0.3, legs: 'step', arm: 'wide' },
-        { u: 0.34, spin: -0.7, pitch: 0.1, foot: 1, lean: 0.12, legs: 'pivot', arm: 'wide' },
-        { u: 0.6, spin: -1.55, pitch: 0.08, foot: 1, legs: [0.08, 0.3, -0.95, 1.6, 0.05], arm: 'wide' },
-        { u: 0.82, spin: -2, pitch: 0, foot: 1, lean: 0.16, legs: 'plant', arm: 'wide' },
+      fwd: { hips: 0.82, keys: [   // THE SPIN ADVANCE: right round on the ball of one foot, a wheel no bolt gets through
+        { u: 0.12, spin: -0.04, foot: 1, lean: 0.24, twist: 0.45, legs: 'step', arm: 'wide' },
+        { u: 0.38, spin: -0.42, pitch: 0.12, foot: 1, lean: 0.14, twist: 0.1, legs: 'pivot', arm: 'wide' },
+        { u: 0.64, spin: -0.88, pitch: 0.08, foot: 1, lean: 0.2, twist: -0.35, legs: [-0.6, 1.0, -0.35, 1.1, 0.1], arm: 'wide' },
+        { u: 0.82, spin: -1, pitch: 0, foot: 1, lean: 0.18, twist: -0.1, legs: 'plant', arm: 'wide' },
         { u: 0.94, foot: 1, legs: 'step', arm: 'low' } ] },
       side: { keys: [
         { u: 0.16, bank: 0.24, foot: 1, lean: 0.35, twist: 0.35, legs: [-0.4, 0.4, -1.0, 1.5, 0.5, 0.15], arm: 'across' },
@@ -546,8 +549,8 @@ export const ACROBATICS = {
         { u: 0.9, bank: 0, foot: 1, lean: 0.2, legs: [-0.4, 0.7, -0.45, 0.9, 0.2], arm: 'low' } ] },
       back: { keys: [
         { u: 0.16, foot: 1, lean: 0.4, legs: 'sit', arm: 'tuck' },
-        { u: 0.45, pitch: 0.1, foot: 1, lean: 0.8, nod: -0.7, twist: 0.3, legs: [-1.0, 1.9, -1.2, 0.8, 0.15, 0.55], arm: 'hand' },
-        { u: 0.7, pitch: 0.1, foot: 1, lean: 0.76, nod: -0.65, twist: 0.3, legs: [-1.0, 1.9, -1.2, 0.8, 0.15, 0.55], arm: 'hand' },
+        { u: 0.42, pitch: 0.1, foot: 1, lean: 0.72, nod: -0.6, twist: 0.36, legs: [-1.0, 1.7, -1.1, 0.6, 0.15, 0.55], arm: 'hand' },
+        { u: 0.64, pitch: 0.12, foot: 1, lean: 0.8, nod: -0.7, twist: 0.22, legs: [-1.05, 1.95, -1.2, 0.95, 0.16, 0.5], arm: 'hand' },
         { u: 0.94, pitch: 0, foot: 1, lean: 0.25, nod: -0.1, legs: 'sit', arm: 'low' } ] },
     },
   },

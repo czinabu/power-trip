@@ -8,7 +8,6 @@ import { CFG } from '../data/config.js';
 import { stamDelay } from './stamina.js';
 import { floater } from '../fx/floaters.js';
 import { V3 } from '../utils.js';
-import { burst } from '../fx/particles.js';
 import { S } from '../audio/sfx.js';
 import { shared, G, keys, enemies, player, isGunner, bossUp } from '../state.js';
 import { fwd, rightV, playerPos, stance } from './helpers.js';
@@ -133,7 +132,6 @@ export function duelStep(){
   if (flowMove('dodge')) addFocus(MOVE.flow.focus);
   if (own) launchFlip({ acro: PASS_STEP, t: 0, dur: FD.dur, side: 1 }, 'fwd');
   else launchFlip({ ...flipStyle('roll', dd), t: 0, dur: time, side: side ? (drr >= 0 ? 1 : -1) : 1 }, dd);
-  burst(playerPos().clone().setY(0.25), 0xb9c2cc, 4, 2.5, 1.2, 0.7);
   S.land(0.25);
   return true;
 }

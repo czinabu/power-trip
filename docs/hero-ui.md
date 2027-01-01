@@ -89,6 +89,8 @@ card lights up as its name comes, and keeps it. A card closed by a choice is cro
 and `waits` in `data/skills.js`). The rule is `isBlank` in `ui/profile-ui.js`, the same at a chapter's close and on the PROFILE.
 Test: `npm run smoke:tree-names`.
 
+![The Force Tree in Act II, its capstones and THE PATH still blank](screenshots/tree-blanks.jpg)
+
 ## Light or dark, at once
 
 The moment a choice or a deed counts for light or dark, `ui/side-mark.js` says which: one word in the hero's own terms, over the

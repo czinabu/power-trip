@@ -113,8 +113,9 @@ cover in practice; new cover should still be 1.5 m or more where it's meant to s
   whose story it is, elsewhere by the heroes in the fight; a party of both kinds gets no lean. At most two duellists near a Jedi before
   a pair of troopers stays a pair (Padawan: one). A side with a way of its own (Purge, Choir, Turned, Drill, pirates) sends a pike
   instead, since its group moves wait for a duel to end, and nobody new to duel comes while a walker is being tied. Left as
-  written: named foes, their duel's troops, patrols on a beat, a battle's rows, the sandbox and training. Test: `npm run smoke:foe-mix`.
-  Balance: the `mix` plan of the duel, mando and trooper sims.
+  written: named foes, their duel's troops, patrols on a beat, a battle's rows, the sandbox and training. While the Jedi has only a vibrosword
+  (`game/first-blade.js`), most of the guns still left come with a blade instead (`LEAN.blades.steel`). Test: `npm run smoke:foe-mix`.
+  Balance: the `mix` plan of the duel, mando and trooper sims, and the duel sim's `vibro`.
 - **First meetings.** On a first run through a story, each chapter lets in the foes `DEBUTS` lists for it. Anyone not met yet
   is stood in for by a grunt or a blaster. A new mission's chapter needs no work; to introduce a foe, edit `DEBUTS`.
   New Game+, Act IV and the Missions page hold nobody back.

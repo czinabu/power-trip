@@ -7,7 +7,8 @@
 import { coopPair, need } from '../coop-pair.mjs';
 
 const ILSA = 'ILSA VENN', errors = [], ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
-const pair = await coopPair({ port: +(process.env.PEER_PORT || 9089), errors, campaign: 'jedi', hero: 'trooper', install: () => {
+const GUEST = process.env.GUEST || 'trooper';   // (GUEST=jedi: two Jedi, neither with a lightsaber of their own yet)
+const pair = await coopPair({ port: +(process.env.PEER_PORT || 9089), errors, campaign: 'jedi', hero: GUEST, install: () => {
   const key = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', bubbles: true }));
   Object.assign(C, { heard: [], f(){ key('keydown'); key('keyup'); }, hold(on){ key(on ? 'keydown' : 'keyup'); }, H: () => GAME.hand.state(), mate: (n) => GAME.squad.allies.find(a => a.def && a.def.name === n), done: () => /aftermath|chapterdone/.test(GAME.shared.levelPhase),
     // what the scene asks of the hands on this screen
@@ -16,6 +17,8 @@ const pair = await coopPair({ port: +(process.env.PEER_PORT || 9089), errors, ca
 } });
 const { until, each } = pair, both = (fn) => Promise.all([pair.host, pair.guest].map(p => p.evaluate(fn))), names = () => [[pair.host, 'host'], [pair.guest, 'guest']];
 const all = async (fn, s, what) => { for (const [p, n] of names()) await until(p, fn, s, 'on the ' + n + '\'s screen: ' + what); };
+// neither has built a lightsaber · what a Jedi without one holds just now (game/first-blade.js), on every screen that plays one
+const none = () => both(() => { GAME.PROFILE.profileOf('jedi').tales = null; }), armed = (arm) => all(`GAME.G.hero !== 'jedi' || GAME.G.arm === '${arm}' && GAME.player.saberHand.visible === ${arm !== 'none'}`, 15, 'holding "' + arm + '"');
 const forget = () => both(() => { C.heard.length = 0; });
 // both of them have read every one of these
 const read = async (lines) => { for (const [p, n] of names()){ const h = await p.evaluate(() => C.heard), miss = lines.filter(l => !h.some(q => q.startsWith(l.slice(0, 22)))); need(!miss.length, 'the ' + n + ' never read: ' + miss[0] + ' · ' + h.slice(-8).join(' / ')); } };
@@ -54,10 +57,10 @@ async function toTerrace(){
 const PLAYS = {
   // the last lesson: the guest sends a bolt back and raises a stone, the host stands under the blade
   async lesson(){
-    await pair.chapter('last-lesson', 1); await forget(); await all('!!GAME.knighting().vael', 30, 'Vael on his feet'); await until(pair.host, 'GAME.knighting().st === "fly"', 60, 'the remotes');
-    await until(pair.guest, 'GAME.knighting().R.rem.length > 0', 5, 'the remotes on the guest\'s screen');
+    await pair.chapter('last-lesson', 1); await none(); await forget(); await all('!!GAME.knighting().vael', 30, 'Vael on his feet'); await until(pair.host, 'GAME.knighting().st === "fly"', 60, 'the remotes');
+    await until(pair.guest, 'GAME.knighting().R.rem.length > 0', 5, 'the remotes on the guest\'s screen'); await armed('lent'); await all('GAME.G.hero !== "jedi" || !GAME.knighting().vael.S.state.saberHand.visible', 5, 'Vael\'s lent, on both');
     await each(pair.guest, '() => { const r = GAME.knighting().R.rem.find(r => !r.dead); if (r) C.put(r.x, r.z); }'); await until(pair.host, 'C.M().i === 2', 60, 'the guest putting them down'); await each(pair.guest);
-    await until(pair.guest, 'GAME.knighting().st === "lift"', 30, 'the stones');
+    await until(pair.guest, 'GAME.knighting().st === "lift"', 30, 'the stones'); await armed('none'); await all('GAME.knighting().vael.S.state.saberHand.visible', 5, 'Vael having his own back, on both');
     await each(pair.guest, '() => { const K = GAME.knighting(), s = K.st === "lift" && K.stones[K.n]; if (s){ if (C.dist({ x: s.d.at[0], z: s.d.at[1] }) > 2.4) C.put(s.d.at[0] - 1.6, s.d.at[1] - 0.8); C.hold(true); } else C.hold(false); }');
     await until(pair.host, 'C.M().i === 3', 36, 'the guest raising all three'); await each(pair.guest); await pair.guest.evaluate(() => C.hold(false));
     await until(pair.host, 'GAME.knighting().st === "come" || GAME.knighting().st === "tell"', 60, 'his blade'); await until(pair.guest, '!!(GAME.knighting().vael && GAME.knighting().vael.lit)', 5, 'it on the guest\'s screen');
@@ -75,7 +78,7 @@ const PLAYS = {
   },
   // she is on both screens; the guest finishes the one she leaves; and the gate is as open on the guest's as on the host's
   async steps(){
-    await pair.chapter('siege'); await all(`!!C.mate('${ILSA}')`, 40, 'Ilsa'); await until(pair.host, () => GAME.steps().st === 'first', 20, 'the first of it');
+    await pair.chapter('siege'); await none(); await armed('vibro'); if (GUEST === 'jedi'){ await pair.guest.evaluate(() => GAME.keepsakes.noteSaberBuilt()); await until(pair.guest, 'GAME.G.arm === ""', 5, 'the guest who has built one having it'); need(await pair.host.evaluate(() => GAME.G.arm === 'vibro'), 'and the host is without'); } await all(`!!C.mate('${ILSA}')`, 40, 'Ilsa'); await until(pair.host, () => GAME.steps().st === 'first', 20, 'the first of it');
     await each(pair.host, '() => { const X = GAME.steps(); C.clear(e => e === X.big); }'); await until(pair.host, () => GAME.steps().st === 'yours', 90, 'her leaving one'); await until(pair.guest, () => C.heard.some(l => /The third one is yours/.test(l)), 10, 'the guest being told so');
     const nid = await pair.host.evaluate(() => GAME.steps().big.nid); await pair.guest.evaluate((n) => { C.nid = n; }, nid); await each(pair.guest, '() => { const e = C.foe(C.nid); if (e && !e.dead){ C.by(e, 1.6); if (!(C.t2 > performance.now())){ C.t2 = performance.now() + 400; C.hit(e, 30); } } }');
     await until(pair.host, () => GAME.steps().big.dead || GAME.steps().st !== 'yours', 12, 'the guest finishing it'); await each(pair.guest); await each(pair.host, '() => C.clear()');

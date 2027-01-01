@@ -38,7 +38,9 @@ import { comms, dropComms, commsBusy, commsSpeaker } from './story.js';
 import { sceneBook, playInHand, inHand } from './in-hand.js';
 import { inFrame } from './beats.js';
 import { buildFirst, saberDue } from './ceremony.js';
+import { waiting } from './first-blade.js';
 import { tell, onTold } from './story-wire.js';
+import { unarmed } from './wood.js';
 import { remoteMesh, drawRemotes, flyRemotes, pop } from './twists/remotes.js';
 import { inputKeys } from '../engine/gamepad.js';
 import { burst } from '../fx/particles.js';
@@ -56,7 +58,7 @@ const FRESH = () => ({ on: false, id: '', st: '', t: 0, n: 0, all: 0, vael: null
 let K = FRESH();
 export const knightingState = () => K;   // (tests)
 const flat = (p, q) => Math.hypot(p.x - q.x, p.z - q.z), step = (st) => { K.st = st; K.t = 0; };
-const say = (lines) => comms(lines.map(l => ({ from: 'here', ...l })), { now: true, brisk: true, tag: TAG });
+const say = (lines) => comms(lines.filter(l => waiting() ? !l.own : !l.lent).map(({ own, lent, ...l }) => l).map(l => ({ from: 'here', ...l })), { now: true, brisk: true, tag: TAG });
 const reward = (at, text) => { floater(V3(at.x, at.y + 2.3, at.z), text, '#7bffae', 'key'); if (SFX.reward) SFX.reward(0); };
 
 /* ---------- somebody of the story's, as a hero the game plays itself ---------- */
@@ -93,8 +95,8 @@ export const TRIAL_KIND = {
   update(o, s, dt){
     const D = TRIALS[K.id], live = K.st !== 'open' && K.st !== 'close'; K.t += dt; if (live) K.all += dt;
     const done = RUN[K.id](D, dt);
-    setObjectiveHud({ kicker: API.kick(), title: o.title, status: live ? D.how + ' · ' + K.n + ' / ' + need(D) + (K.id === 'still' && ready() ? '' : ' · ' + inputKeys(D.key, 'jedi')) : null, frac: live ? K.n / need(D) : null });
-    if (K.st === 'close' && (K.t > 0.6 && !commsBusy() || K.t > (K.id === 'still' ? 22 : K.id === 'weight' ? 16 : 9))) return true;
+    setObjectiveHud({ kicker: API.kick(), title: o.title, status: live ? (D.bare && unarmed() ? D.bare : D.how) + ' · ' + K.n + ' / ' + need(D) + (K.id === 'still' && ready() ? '' : ' · ' + inputKeys(D.key, 'jedi')) : null, frac: live ? K.n / need(D) : null });
+    if (K.st === 'close' && (K.t > 0.6 && !commsBusy() || K.t > (K.id === 'still' ? 22 : 16))) return true;
     return done === true;
   },
 };
@@ -111,7 +113,7 @@ const opened = (most) => K.t > 0.5 && !commsBusy() || K.t > most;
 const RUN = {
   skill(D, dt){
     const R = K.R, hp = playerPos(); if (player.hp < 30) player.hp = 30;
-    if (K.st === 'open'){ if (opened(22)) step('call'); return; }
+    if (K.st === 'open'){ if (opened(32)) step('call'); return; }
     if (K.st === 'call'){
       if (K.wave < 0 || K.t > D.first){
         K.wave++; if (K.wave >= D.dark) K.want = LAMPS_OUT.remotes; event('whistle', eyes(K.vael ? K.vael.group.position : hp)); R.rem = [];
@@ -265,6 +267,7 @@ function stepVael(dt){
     if (off < 2.1 && u > 0.02 && u < 0.98){ const k = off > 0.05 ? 1 / off : 0, nx = k ? cx * k : dz / L, nz = k ? cz * k : -dx / L; gx = pp.x + nx * 2.9; gz = pp.z + nz * 2.9; } }
   walk(a, dt, gx, gz, at, K.id === 'still' ? 3 : VAEL_AT.pace);
   if (K.seen !== K.cuts){ K.seen = K.cuts; heroCut(a, K.cuts % 2 ? 0 : 2, ['right', 'left', 'diagL'][K.cuts % 3]); }
+  if (a.S.state.saberHand) a.S.state.saberHand.visible = G.arm !== 'lent';   // (it is in your hand)
   pose(a, dt, a.lit ? null : eyes(pp));
 }
 

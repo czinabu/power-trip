@@ -62,7 +62,7 @@ const install = () => {
     need(until(() => K().st === 'lift', 60 * 20, tick()), 'no stones'); const t1 = G.gt; until(() => i() === 3, 60 * 260, tick(() => { if (how !== 'hands' || K().st !== 'lift') return hold(false); const d = K().stones[K().n].d.at; if (T.dist({ x: d[0], z: d[1] }) > 2) put(d[0] - 1.6, d[1] - 0.8); hold(true); })); hold(false);
     need(i() === 3, 'the stones never end (' + K().st + ' ' + K().n + ')'); note(how + ': stones ' + (G.gt - t1).toFixed(0) + ' s'); need(!player.touch, 'his hand is still out'); if (how === 'hands') said(/heavier than I look/, 'he never sat on it');
     // his blade
-    need(until(() => K().st === 'arm', 60 * 20, tick()), 'he never asks'); const t2 = G.gt; if (how === 'hands'){ step(80, tick()); need(K().st === 'arm', 'he swings at a lit blade'); T.key('z', 'KeyZ'); need(until(() => K().st === 'tell', 60 * 12, tick()), 'he never comes (' + K().st + ')'); put(P().x + 1.2, P().z); step(4, tick()); need(K().n === 0 && K().st === 'rest', 'you moved, and it counts'); }
+    need(until(() => K().st === 'arm', 60 * 20, tick()), 'he never asks'); const t2 = G.gt; if (how === 'hands'){ if (G.arm !== 'none'){ step(80, tick()); need(K().st === 'arm', 'he swings at a lit blade'); T.key('z', 'KeyZ'); } need(until(() => K().st === 'tell', 60 * 12, tick()), 'he never comes (' + K().st + ')'); put(P().x + 1.2, P().z); step(4, tick()); need(K().n === 0 && K().st === 'rest', 'you moved, and it counts'); }
     need(until(() => M().won || closing(), 60 * 130, tick()), 'his last trial never ends (' + K().st + ' ' + K().n + ')'); note(how + ': still ' + (G.gt - t2).toFixed(0) + ' s'); if (how === 'hands'){ said(/You decided I would/, 'what it was for'); said(/I have asked her to be/, 'and the two of you, tomorrow night'); } need(!H().id, 'a scene after it'); over(how);
     need(!enemies.length, 'somebody is still on the floor'); need(until(() => shared.levelPhase === 'chapterdone', 60 * 10, tick()), 'a walk after it (' + shared.levelPhase + ')');
   };
@@ -78,6 +78,31 @@ const install = () => {
     },
     // THE LAST LESSON, ALL OF IT: done by hand, left alone (each lets you by), and held past
     lesson: () => lesson('hands'), lessonlate: () => lesson('alone'), lessonpast: () => lesson('past'),
+    // BEFORE HE HAS A LIGHTSABER: wood for the bout, Vael's for the bolts, a vibrosword for the siege and the archive, which breaks. And
+    // one who has built his keeps it, but for the bout
+    blades(){
+      const arm = (want, why) => { step(3, tick()); need(G.arm === want, why + ': he holds "' + G.arm + '", not "' + want + '"'); need(player.saberHand.visible === (want !== 'none') || player.stowed, why + ': the blade in his hand is ' + (player.saberHand.visible ? 'there' : 'gone')); };
+      // a bolt at a raised guard, and at a tap as it comes: does it go back?
+      const back = (tap) => {
+        for (const b of GAME.bolts) b.life = 0; step(2); const p = P(), a = player.group.rotation.y = player.faceYaw = G.yaw = 0, d = new p.constructor(Math.sin(a), 0, Math.cos(a)), hp = player.hp; player.stam = player.maxStam || 100;
+        document.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true })); if (!tap) step(50);
+        const from = p.clone().addScaledVector(d, tap ? 3.2 : 8); from.y += 1.3; GAME.fireBolt(from, d.clone().negate(), 22, 8, false, true, { nid: 0, remote: true }); const b = GAME.bolts.at(-1); let sent = false; for (let k = 0; k < 40; k++){ step(1); sent = sent || !!b.friendly && b.life > 0; }
+        document.dispatchEvent(new MouseEvent('mouseup', { button: 2, bubbles: true })); step(20); return { sent, hurt: hp - player.hp };
+      };
+      const fresh = () => { GAME.PROFILE.profileOf('jedi').tales = null; need(!GAME.keepsakes.saberBuilt(), 'he has built one already'); };
+      fresh(); chapter('last-lesson', 0); arm('wood', 'the bout'); need(GAME.wood.woodOn(), 'the bout isn\'t in wood'); GAME.skipObjective(); need(until(() => GAME.knighting().st === 'open' && G.arm === 'none', 60 * 12, tick()), 'the wood is never put down');
+      need(until(() => GAME.knighting().st === 'call' || GAME.knighting().st === 'fly', 60 * 40, tick()), 'no bolts to turn'); arm('lent', 'the bolts'); need(!GAME.knighting().vael.S.state.saberHand.visible, 'Vael has lent it, and has it'); said(/Take mine/, 'he never gave it'); need(!player.holstered && !player.unlit, 'lent, and not lit');
+      GAME.skipObjective(); until(() => i() === 2 && o(), 400, tick()); arm('none', 'the stones'); T.key('z', 'KeyZ'); step(10, tick()); arm('none', 'the stones, and Z'); need(GAME.knighting().vael.S.state.saberHand.visible, 'handed back, and he hasn\'t got it');
+      chapter('siege'); arm('vibro', 'the siege'); need(!GAME.wood.woodOn(), 'the siege is in wood'); let r = back(false); need(!r.sent && r.hurt <= 0, 'a guard: sent ' + r.sent + ', hurt ' + r.hurt); r = back(true); need(!r.sent && r.hurt <= 0, 'a tap: sent ' + r.sent + ', hurt ' + r.hurt);
+      const from = player.saberHand.parent; T.key('4', 'Digit4'); step(40, tick()); need(player.holstered && player.saberHand.parent !== from && player.saberHand.visible, 'it can\'t be put on his back'); T.key('4', 'Digit4'); step(40, tick()); need(!player.holstered && player.saberHand.parent === from, 'nor drawn again'); arm('vibro', 'drawn again');
+      chapter('archive', 0); arm('vibro', 'the archive'); const at = M().def.objectives.findIndex(q => q.kind === 'duel'); for (let k = 0; k < 20 && i() < at; k++){ const w = i(); if (o()) GAME.skipObjective(); until(() => i() !== w, 200); step(6); }
+      need(until(() => T.foe() && T.foe().state !== 'spawn' && T.foe().state !== 'wait', 60 * 30, tick()), 'she never came'); arm('vibro', 'the vault'); until(() => G.arm !== 'vibro', 60 * 30, tick(() => { const e = T.foe(); if (e && e.hp > 1) hit(e, 99999, 0); })); need(GAME.firstBlade().broke && GAME.firstBlade().shards === 3, 'she went, and it is whole'); arm('none', 'it broke'); need(until(() => i() > at, 60 * 40, tick()), 'the chapter stops there'); arm('none', 'the climb'); said(/broken my sword/, 'he didn\'t notice');
+      // a try again at the vault has it whole
+      chapter('archive', 0); arm('vibro', 'the archive again'); need(!GAME.firstBlade().shards, 'the pieces are still there');
+      GAME.keepsakes.noteSaberBuilt(); need(GAME.keepsakes.saberBuilt(), 'staged wrong'); arm('', 'built'); chapter('siege'); arm('', 'built, the siege'); r = back(true); need(r.sent, 'a lightsaber doesn\'t send it back');
+      chapter('last-lesson', 0); arm('wood', 'built, the bout'); GAME.skipObjective(); need(until(() => i() === 1 && o(), 400, tick()), 'no trials'); arm('', 'built, the trials'); fresh();
+      for (const go of [() => { GAME.setSandboxMap('room'); GAME.startSandbox(); }]){ go(); G.mode = 'play'; step(20); arm('', 'the sandbox'); }
+    },
     // THE TEMPLE STEPS: she is beside you, leaves you the third of a big one, and goes in at the gate that opens
     steps(){
       chapter('siege'); const X = GAME.steps(); need(until(() => X.st === 'first' && mate(ILSA), 600, tick()), 'it is at ' + X.st); need(mate(ILSA) && mate(VAEL), 'she isn\'t here'); const w0 = G.wave;

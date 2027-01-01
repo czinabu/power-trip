@@ -157,7 +157,7 @@ import { netted } from './player/netted.js';
 import { WAYS } from './data/ways.js';
 import { DUEL, PERFECT, FOE_CUTS, FOE_STRINGS, DUEL_PROFILES, MANDO_MELEE } from './data/duel.js';
 import * as BINDS from './data/binds.js';
-import { LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, lockPush, baitGuards } from './enemies/duel.js';
+import { LOCK, startLock, endLock, duelDefend, duelRec, netProfile, netGuardHit, chainNext, eliteRamp, lockPush, baitGuards } from './enemies/duel.js';
 import { guardMeets, guardState } from './player/jedi/guardline.js';
 import { pvpOn } from './game/pvp-rules.js';
 import { foeBlade, bossBlade, contactPoint } from './player/jedi/clash.js';
@@ -235,6 +235,7 @@ import { updateHomecoming, homeApi } from './game/homecoming.js';
 import { updateDawn, dawnApi } from './game/dawn.js';
 import { updateDocks, docksApi } from './game/docks.js';
 import { updateSteps, stepsState } from './game/steps.js';
+import { updateFirstBlade, firstBlade, stageArm } from './game/first-blade.js';
 import { updateAura, auraState, clearAura, dread, awed } from './game/aura.js';
 import { AURA } from './data/aura.js';
 import { riseApi } from './game/rise.js';
@@ -416,6 +417,7 @@ function tick(ts){
   updateRollCall(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the names in the Ledger, called (game/roll-call.js)
   updateKit(rawDt);   // what the Doorkeepers wear, told to the party (allies/kit.js)
   updateGrows(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the clones in the pens, and the crate on Jakku (game/battalion-grows.js)
+  updateFirstBlade(G.paused || G.skillSelect ? 0 : dt);   // what a Jedi holds before they have built a lightsaber (game/first-blade.js)
   updateSteps(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the temple steps: Ilsa beside you, and the gate (game/steps.js)
   updateOnSet(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the story's voice, staying on the field after a chapter's opening (game/onset.js)
   findingInScene();   // ...and Rook, who steps off it while a scene has him (game/finding.js)
@@ -496,8 +498,8 @@ window.GAME = { flight: { trip: tripNow, at: (id) => { arriveAt(id); ashore(true
   FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus, enemyDmgScale, applySwingDamage,
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
-  duel: { DUEL, BINDS, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
-  wood: { woodOn, woodWanted, setWood, woodInfo, sounds: WOOD_S },
+  duel: { DUEL, BINDS, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, netGuardHit, chainNext, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
+  firstBlade, stageArm, wood: { woodOn, woodWanted, setWood, woodInfo, sounds: WOOD_S },
   fallen: { RAG, list: FALLEN_NOW, clear: clearFallen, most: mostFallen, floor: p => groundAt(p.x, p.z, p.y + 0.3) },
   scars: { scarBody, severLimbs, applyCuts, placeAt, clear: clearSevered }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades, throwGrenade },
@@ -802,6 +804,7 @@ import { chairApi } from './game/empty-chair.js';
 import { lastLampApi } from './game/last-lamp.js';
 import { jedhaSixApi } from './game/jedha-six.js';
 import { crossedApi } from './game/crossed.js';
+import { endsState } from './game/crossed-ends.js';
 import { doorSixApi } from './game/door-six.js';
 import * as DOOR_SIX_DATA from './data/door-six.js';
 import * as LAST_DATA from './data/last-lamp.js';
@@ -825,7 +828,7 @@ import { CUT_SPOTS as QUIET_SPOTS } from './data/recuts.js';
 import { sixSaved, sixOver, latestRun as latestSaved } from './game/saved-runs.js';
 import { storeSet as storeNow } from './game/progression.js';
 import { runKind as kindOfRun } from './net/foes.js';
-Object.assign(window.GAME, { crossed: crossedApi, six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi', null) }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, stays: { ...staysApi, D: STAYS_DATA }, ships: { ...shipsApi, D: SHIPS_DATA }, nights: { ...nightsApi, D: NIGHTS_DATA }, road: { ...roadApi, D: ROAD_DATA }, chair: { ...chairApi, D: CHAIR_DATA }, last: { ...lastLampApi, D: LAST_DATA }, jedhaSix: jedhaSixApi, doorSix: { ...doorSixApi, D: DOOR_SIX_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, tove: { ...toveApi, D: TOVE_DATA }, quietHouse: { ...houseApi, D: HOUSE_DATA }, keeper: { ...keeperApi, D: KEEPER_DATA }, count: { ...countApi, D: COUNT_DATA }, thirtieth: { ...thirtiethApi, D: THIRTY_DATA }, vaelsNight: { ...vaelsNightApi, D: VNIGHT_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
+Object.assign(window.GAME, { crossed: crossedApi, crossedEnds: endsState, six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi', null) }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, stays: { ...staysApi, D: STAYS_DATA }, ships: { ...shipsApi, D: SHIPS_DATA }, nights: { ...nightsApi, D: NIGHTS_DATA }, road: { ...roadApi, D: ROAD_DATA }, chair: { ...chairApi, D: CHAIR_DATA }, last: { ...lastLampApi, D: LAST_DATA }, jedhaSix: jedhaSixApi, doorSix: { ...doorSixApi, D: DOOR_SIX_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, tove: { ...toveApi, D: TOVE_DATA }, quietHouse: { ...houseApi, D: HOUSE_DATA }, keeper: { ...keeperApi, D: KEEPER_DATA }, count: { ...countApi, D: COUNT_DATA }, thirtieth: { ...thirtiethApi, D: THIRTY_DATA }, vaelsNight: { ...vaelsNightApi, D: VNIGHT_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
 import { missionShelves, missionForHero } from './data/mission-groups.js';
 import { remixable } from './data/remixes.js';
 import * as OPEN_DOOR from './game/open-door.js';

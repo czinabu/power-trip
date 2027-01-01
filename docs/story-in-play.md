@@ -30,6 +30,7 @@ your guard when you are tired. Everything below is those two things again, and t
 | Her count | the lesson in the dojo, then the duel in the vault | learns it with the numbers called, and has nothing but the beat to know her by when she wears a mask | `game/her-run.js`, `data/ilsa.js` |
 | Vael's three trials | the rest of the lesson in the dojo | sees her yield and walk out; turns the remotes' bolts (the last with the lamps out), raises three stones (the last with Vael on it), stands still under his blade three times | `game/knighting.js`, `data/knighting.js`, `game/twists/remotes.js` |
 | Made a Knight | The Burning Archive is won | is met on the terrace by Vael, builds a lightsaber there out of their friends' pieces, and kneels among the lightsabers of seven dead friends, which hung on the dojo wall the night before and which Vael has carried out of the fire, before the Ledger | `knightFirst()` in `game/knighting.js`, `buildFirst()` in `game/ceremony.js` |
+| Before the lightsaber | `last-lesson`, `siege`, `archive` | fights the bout with practice blades, sends the remotes' bolts back with Vael's own lightsaber and hands it over again, and goes through the siege and the vault with a vibrosword, which stops a lightsaber and can't send a bolt back. It breaks as the Inquisitor goes. A Jedi who has built a lightsaber already keeps it, but for the bout | `game/first-blade.js` (`G.arm`), `game/wood.js`, `fx/wood-blade.js`, `audio/steel.js` |
 | Someone to lose | the temple steps (`siege`) | holds the first wave beside her; she leaves the third of a big one to you, and goes to a gate alone | `game/steps.js`, `world/pilgrim-gate.js`, `data/temple-steps.js` |
 | The names | the end of `archive`, before the choice | kneels over the open Ledger and turns two leaves of it: Pell, Joss, and Ilsa is the first one in it | `game/pages.js`, `world/ledger-book.js`, `data/pages.js` |
 | The names come back | `lothal`, `chains` | follows a tune to a cell and calls her by her name; tells a boy who says he is Fourteen who he is | `game/roll-call.js`, `audio/hum.js`, `data/roll-call.js` |
@@ -729,3 +730,16 @@ The last of Vexis's guard, a word with Vael and the Knight at the foot of the st
 Must stay true: Vexis came for Six and stood outside for twenty-seven nights first; what he says about Vael is right, and Vael says so; what is under the throne is not spoken of here.
 
 Test: `npm run smoke:throne-six`.
+
+### The switch: how it ends (`wall: away`, by what became of Vexis)
+
+One short place by the choice `vexis`, with EPILOGUE for a number. Then the last page, which every road of Six's story now has (`data/crossed-ends.js`, `game/crossed-ends.js`).
+
+| Chapter | When | What happens |
+| --- | --- | --- |
+| `thirty-nights` | `vexis: vael` | the cell under the temple, on the thirtieth night. Light the lamp before it is dark, and sit down |
+| `other-side` | `vexis: ended` | the back of the farmhouse, some weeks later. Vael has written the names out again, with a line through one |
+
+Must stay true: neither is the good one; what Six was called before is never said, only that there was a name.
+
+Test: `npm run smoke:crossed-ends`.

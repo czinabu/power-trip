@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // updateHud(): per-frame HUD refresh.
 
+import { solidOn, vibroOn, unarmed } from '../game/wood.js';
 import { canPay, inBlood } from '../player/jedi/blood.js';
 import { zoneDef, zoneDistrict, stonesTouched } from '../game/zone.js';
 import { zoneQuestHud } from '../game/zone-quests.js';
@@ -379,11 +380,11 @@ export function updateHud(){
       }
     } }
   if (!isGunner()){   // holstered (4): LMB is a Force strike and RMB a ward instead of saber and block
-    setText($('ab-atk').querySelector('.an'), player.holstered ? 'FORCE STRIKE' : 'SABER');
+    setText($('ab-atk').querySelector('.an'), player.holstered ? 'FORCE STRIKE' : vibroOn() ? 'SWORD' : 'SABER');
     setText($('ab-block').querySelector('.an'), player.holstered ? 'WARD' : 'BLOCK');
     setText($('ab-lit').querySelector('.an'), player.holstered ? 'DRAW + IGNITE' : player.unlit ? 'IGNITE' : 'RETRACT');   // Z or 5 (player/holster.js toggleBlade)
     $('ab-lit').classList.toggle('off', !!player.unlit || !!player.holstered);
-    { const d = shared.noBlade ? 'none' : ''; if ($('ab-lit').style.display !== d) $('ab-lit').style.display = d; }   // (nothing on the belt to draw)
+    { const d = shared.noBlade || unarmed() || solidOn() ? 'none' : ''; if ($('ab-lit').style.display !== d) $('ab-lit').style.display = d; }   // (nothing on the belt to draw)
   } else {   // the Mando's 5 works on the Darksaber in hand
     const dl = $('ab-dlit'), on = isMando() && player.weapon === 'darksaber';
     if (dl.style.display !== (on ? '' : 'none')) dl.style.display = on ? '' : 'none';

@@ -126,6 +126,7 @@ import { jedhaSix, JEDHA_ID } from './jedha-six.js';
 import { spearSix, SPEAR_ID } from './spearhead-six.js';
 import { chainsSix, CHAINS_SIX } from './chains-six.js';
 import { throneSix, THRONE_SIX } from './throne-six.js';
+import { END_MISSIONS } from './crossed-ends.js';
 import { doorSix, DOOR_ID } from './door-six.js';
 import { THIRTY_MISSION } from './thirtieth-night.js';
 import { COUNT_MISSION } from './empires-count.js';
@@ -1098,13 +1099,13 @@ export const MISSIONS = {
       { kind: 'duel', title: 'SPAR WITH ILSA', music: 'duel',
         say: 'Training blades, first to yield. Ilsa is faster than you and knows it. She likes to wait before the third cut. Turn that one aside, then answer.',
         task: 'Win the sparring match',
-        enter: 'Ilsa thumbs her training blade to life.', kicker: 'SPARRING',
+        enter: 'Ilsa turns the wooden blade over in her hand.', kicker: 'SPARRING',
         line: 'Guard up. You always drop it when you are tired.',
         foe: 'acolyte', spar: true, form: 'djemso', name: 'ILSA VENN', hp: 2, dmg: 0.45, scale: 1.0, tint: 0x4a7ad2, at: [0, -4],
         duel: { feint: 0.25, chain: 2, counter: 0.3 },
         run: { marks: [1, 0.42], teach: true },   // one, two, and wait for it: her own string, counted out loud (data/ilsa.js)
         // she thinks you're getting comfortable: two training remotes, and she stands back to watch (game/twists/remotes.js)
-        twist: { kind: 'remotes', marks: [0.64], line: 'Send their bolts back, or get close and cut them down.' } },
+        twist: { kind: 'remotes', marks: [0.64], line: 'Wood only stops a bolt. Get close, and knock them down.' } },
       // ...and Vael keeps you on the mat: three short trials (game/knighting.js, data/knighting.js)
       { kind: 'trial', trial: 'skill', title: 'THE TRIAL OF SKILL', task: 'Turn the remotes\' bolts back at them' },
       { kind: 'trial', trial: 'weight', title: 'THE TRIAL OF THE FORCE', task: 'Raise the three stones' },
@@ -2017,6 +2018,7 @@ MISSIONS[JEDHA_ID] = jedhaSix(MISSIONS);
 MISSIONS[SPEAR_ID] = spearSix(MISSIONS);
 MISSIONS[CHAINS_SIX] = chainsSix(MISSIONS);
 MISSIONS[THRONE_SIX] = throneSix(MISSIONS);
+for (const m of END_MISSIONS) MISSIONS[m.id] = m;
 MISSIONS[DOOR_ID] = doorSix(MISSIONS);   // (and the same morning, for a Six who walked away)
 
 // SIX'S WORDS in the missions that are theirs too (data/six-missions.js)

@@ -14,7 +14,8 @@ import { G, player } from '../state.js';
 import { guardState } from '../player/jedi/guardline.js';
 import { fitBlade, extShown } from '../fx/trail.js';
 import { LONG_GUNS, setLongGun, RIFLE_MOD_IDS, setRifleMod, setSaberStaff, saberIsStaff } from '../player/model/weapons.js';
-import { woodOn, asWood, matesWood } from '../game/wood.js';
+import { woodOn, vibroOn, asWood, matesWood } from '../game/wood.js';
+const MADE = ['', 'wood', 'vibro'];
 
 // the rig joints, in a fixed order (model/rig.js): their rotations travel as quaternions
 const JOINTS = ['vis', 'hips', 'torso', 'chest', 'head', 'back', 'cape', 'skirt', 'flaps.F', 'flaps.B', 'flaps.L', 'flaps.R',
@@ -53,7 +54,7 @@ export function readPose(hero){
   }
   const B = hero.blade, jet = hero.jetGlow && hero.jetGlow[0];
   const fx = {
-    wd: hero === player && woodOn() ? 1 : undefined,   // their blades are wooden (game/wood.js)
+    wd: hero !== player ? undefined : woodOn() ? 1 : vibroOn() ? 2 : undefined,   // what their blades are made of, if not light (game/wood.js)
     blade: B && B.blade.visible ? 1 : 0, bc: B ? B.glow.material.color.getHex() : 0,
     o2: hero.offLit === 0 ? 1 : undefined,   // Jar'Kai's second blade not lit yet (player/holster.js stepSecond)
     staff: saberIsStaff(hero) ? 1 : 0,   // the saber staff's long hilt and second blade (model/weapons.js)
@@ -139,7 +140,7 @@ function applyGear(hero, pose){
     m.quaternion.set(s[5], s[6], s[7], s[8]).normalize();
   });
   const fx = pose.fx || {}, B = hero.blade;
-  if (hero.group){ hero.group.userData.wood = !!fx.wd; if (fx.wd) matesWood.add(hero.group); else matesWood.delete(hero.group); }
+  if (hero.group){ hero.group.userData.wood = MADE[fx.wd | 0] || false; if (fx.wd) matesWood.add(hero.group); else matesWood.delete(hero.group); }
   hero.mug = fx.mug;   // (net/partner.js puts it on)
   if (Array.isArray(fx.gd)){ if (hero.guardAt == null) hero.guardAt = G.gt; hero.guardSeen = G.gt; } else if (G.gt - (hero.guardSeen ?? -9) > 0.8) hero.guardAt = null;   // since when it has been up (enemies/duel.js besieging)
   hero.guardNet = Array.isArray(fx.gd) ? fx.gd : null;   // their guard (jedi/guardline.js guardState): for a mode that shows or judges it
@@ -152,7 +153,7 @@ function applyGear(hero, pose){
     if (hero.offSaber){ hero.offSaber.blade.visible = hero.offSaber.glow.visible = !!fx.blade && !fx.o2; }
   }
   if (hero.darkBlades) for (const b of hero.darkBlades) b.visible = !!fx.dark;
-  asWood(fx.wd, () => bladeSound(hero, fx));
+  asWood(MADE[fx.wd | 0], () => bladeSound(hero, fx));
   if (hero.darkLight) hero.darkLight.intensity = fx.dark ? PARTNER_LIGHT * 0.8 : 0;
   if (hero.jetGlow) for (const g of hero.jetGlow){ g.material.opacity = fx.jet || 0; g.scale.y = fx.jetS || 1; }
   if (hero.jetMissileMesh) hero.jetMissileMesh.visible = !!fx.miss;

@@ -301,14 +301,14 @@ const thrownSaber = new THREE.Group();
 const thrownGlow = new THREE.Mesh(bladeGlowGeo(0.12, 0.09, 1.75, 0), bladeGlowMat(0xffffff, 0.5));   // (the blade's look: fx/blade-glow.js)
 const thrownBlade = new THREE.Mesh(bladeCoreGeo(0.045, 0.03, 1.7), bladeCoreMat(thrownGlow.material));
 thrownSaber.add(thrownBlade, thrownGlow);
-thrownGlow.userData.saberTrail = { hilt: -1 }; thrownSaber.userData.trailAlways = true;   // a streak the whole flight (fx/trail.js)
+thrownGlow.userData.saberTrail = { hilt: -1 }; thrownSaber.userData.trailAlways = thrownSaber.userData.yours = true;   // a streak the whole flight (fx/trail.js)
 thrownSaber.visible = false;
 scene.add(thrownSaber);
 // JAR'KAI: the off-hand saber has a flyer of its own, so each blade can be thrown on its own (no light: see above)
 const offThrown = new THREE.Group();
 const offThrownGlow = new THREE.Mesh(thrownGlow.geometry, bladeGlowMat(0xffffff, 0.5));
 offThrown.add(new THREE.Mesh(thrownBlade.geometry, bladeCoreMat(offThrownGlow.material)), offThrownGlow);
-offThrownGlow.userData.saberTrail = { hilt: -1 }; offThrown.userData.trailAlways = true;
+offThrownGlow.userData.saberTrail = { hilt: -1 }; offThrown.userData.trailAlways = offThrown.userData.yours = true;
 offThrown.visible = false;
 scene.add(offThrown);
 export function hideThrownSaber(){

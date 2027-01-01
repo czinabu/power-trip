@@ -20,7 +20,8 @@ import { clamp } from '../utils.js';
 import { shared, G, player, isGunner } from '../state.js';
 import { blastAt } from '../beasts/ears.js';
 import { beastSound } from './beasts.js';
-import { woodOn } from '../game/wood.js';
+import * as STEEL from './steel.js';
+import { solidOn } from '../game/wood.js';
 
 /* ---------- start-up + volume ---------- */
 
@@ -106,6 +107,7 @@ export const S = {
   retract: (kind, pos, full) => { if (!tooSoon('ret', 0.05)) SB.retract(kind, { pos, full }); },
   reignite: (kind, from) => { if (!tooSoon('ign', 0.05)) SB.reignite(kind, from); },
   // a blade dragged through a wall: first = it just bit in, stuff = what the wall is made of (fx/trail.js)
+  snapSteel: (pos) => STEEL.snap(pos), steelDrop: (pos) => STEEL.drop(pos),   // the vibrosword broken, and a piece of it landing (game/first-blade.js)
   saberWall: (pos, first, dark, stuff) => SB.wall(pos, first, dark, stuff),
   // a saber lock (enemies/duel.js; the held grind is director.js): an arc spitting out of the bind, the bind snapping apart
   lockArc: (pos, big) => { if (!tooSoon(big ? 'larcB' : 'larc', big ? 0.05 : 0.02)) SB.lockArc(pos, big); },
@@ -199,7 +201,7 @@ export const S = {
   // the riposte answer — a heavy decisive slash
   riposte: () => {
     swing(0.85, 1.3);
-    if (!woodOn()) T({ type: 'sawtooth', f: 300, f2: 70, g: 0.1, d: 0.2, filt: { type: 'lowpass', f: 1500 }, drive: 0.4 });
+    if (!solidOn()) T({ type: 'sawtooth', f: 300, f2: 70, g: 0.1, d: 0.2, filt: { type: 'lowpass', f: 1500 }, drive: 0.4 });
     T({ type: 'sine', f: 110, f2: 38, g: 0.22, d: 0.25 });
     duck(0.25, 0.08);
   },

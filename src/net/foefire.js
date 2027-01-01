@@ -25,6 +25,7 @@ import { catchCut } from '../enemies/cut-reach.js';
 import { addPosture, drainBreath, netGuardHit, skilled, parriedBlade } from '../enemies/duel.js';
 import { slipBlow, openSlipped, leaveOpen, slipOpens, noteStep } from '../player/jedi/step.js';
 import { DUEL } from '../data/duel.js';
+import { STAGGER, TIER } from '../data/heavy-stagger.js';
 import { BOSS_CUTS } from '../data/bosses.js';
 import { squadKillPerks } from '../game/creed.js';
 import { gainXp } from '../game/progression.js';
@@ -75,7 +76,7 @@ hooks.hurt = (e, dmg, pos, kind, unblockable, dx, dz, to, read) => {
   if (!slot) return false;
   const line = e !== shared.boss && e.dp && e.plan ? e.plan.side : '';   // a duellist's strike comes in on a line: their guard meets it there (player/jedi/guardline.js)
   const bcut = kind === 'bossmelee' && e === shared.boss && BOSS_CUTS.cuts[e.cut];   // (which way a duel step has to go against the boss's own cut)
-  sendTo(slot, { t: 'hurt', n: e.nid, d: r2(dmg), x: r2(pos.x), y: r2(pos.y), z: r2(pos.z), k: kind, u: unblockable ? 1 : 0, dx: dx ? r2(dx) : 0, dz: dz ? r2(dz) : 0, l: line, rd: read || undefined, w: bcut ? bcut.line : undefined });
+  sendTo(slot, { t: 'hurt', n: e.nid, d: r2(dmg), x: r2(pos.x), y: r2(pos.y), z: r2(pos.z), k: kind, u: unblockable ? 1 : 0, dx: dx ? r2(dx) : 0, dz: dz ? r2(dz) : 0, l: line, rd: read || undefined, hv: kind === 'melee' && e.struckTier || undefined, ff: kind === 'melee' && e.struckTier ? e.ff : undefined, w: bcut ? bcut.line : undefined });
   return true;
 };
 /* A GUEST'S DUEL STEP (player/jedi/step.js) is judged on the guest's own screen, like a parry. The guest says when it steps, so the
@@ -118,7 +119,7 @@ export function incomingBlow(dmg, pos, kind, unblockable, src, extra){
 on('hurt', (m) => {
   if (!asGuest()) return;
   const foe = puppetOf(m.n), slip = foe && m.k !== 'zap' && m.k !== 'ring' ? slipBlow(foe, true, m.l || null, m.rd) : null;   // (a duel step against it: slipped, or read and followed)
-  const res = incomingBlow(m.d, V3(m.x, m.y, m.z), m.k, !!m.u, foe, m.l ? { line: m.l } : m.w ? { stepLine: m.w } : undefined);   // (m.l: the line the host's duellist cut in on)
+  const res = incomingBlow(m.d, V3(m.x, m.y, m.z), m.k, !!m.u, foe, m.l ? { line: m.l, tier: m.hv, from: m.ff } : m.w ? { stepLine: m.w } : undefined);   // (m.l: the line the host's duellist cut in on)
   if (m.l && foe && (res === 'parried' || res === 'blocked')) catchCut(foe, null);   // (held on this player's blade, as on the host's screen)
   if (res === 'hit' && m.k === 'lunge'){ player.vel.x += m.dx * 9; player.vel.z += m.dz * 9; }
   if (res === 'hit' && (m.k === 'shove' || m.k === 'ring')) throwHero(m.dx, m.dz, Math.hypot(m.dx, m.dz));   // (boss/finale.js throwBack)
@@ -147,7 +148,7 @@ on('hres', (m) => {
     // the Warbringer's posture takes the parry; a full bar breaks it open (duel.js), otherwise it reels as any brute does
     // a SKILLED BLADE: the parry (or the clash) strains its guard and the duel goes on (enemies/duel.js parriedBlade)
     if (skilled(e)){ if (m.r === 'parried') parriedBlade(e, ax, az); else if (!addPosture(e, DUEL.posture.parry, ax, az)){ e.state = 'recover'; e.st = 0.5; } return; }
-    if (!(m.k === 'brace' && e.dp && e.dp.brace && addPosture(e, DUEL.posture.parry, ax, az))) staggerEnemy(e, ax, az);
+    if (!(m.k === 'brace' && e.dp && e.dp.brace && addPosture(e, DUEL.posture.parry, ax, az))){ staggerEnemy(e, ax, az); if (m.r === 'parried') e.st *= STAGGER.parried[TIER[e.struckTier]] || 1; }
     if (m.r === 'parried') drainBreath(e, DUEL.breath.parried);
   } else if (m.r === 'blocked' && m.k !== 'lunge') blockedOnBlade(e);
 });

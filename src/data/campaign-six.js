@@ -145,6 +145,15 @@ export const SIX_CHAPTERS = [
     guests: [ILSA_FIGHTS, KNIGHT_FIGHTS],
     brief: ['Everybody is out, and nobody has asked you to go back in.', 'He is sitting up there with the door open. He has been waiting for you, and he has never once told you how long.'],
     lines: { ...FIGHT, chapter: [], clear: [] } },
+  // ...and how it ends on that side, by what became of him (data/crossed-ends.js)
+  { id: 'thirty-nights', act: 2, epilogue: true, when: { wall: 'away', vexis: 'vael' }, kind: 'mission', mission: 'thirty-nights', world: 'A CELL UNDER THE TEMPLE, JEDHA',
+    title: 'THIRTY NIGHTS',
+    brief: ['Vael carried him down off the throne, and nobody helped, because he asked them not to.', 'He has a room with a door that locks, and a passage outside it. It has been thirty nights.'],
+    lines: { chapter: [], clear: [] } },
+  { id: 'other-side', act: 2, epilogue: true, when: { wall: 'away', vexis: 'ended' }, kind: 'mission', mission: 'other-side', world: 'A FARMHOUSE ON AN EMPTY ROAD',
+    title: 'THE OTHER SIDE OF THE WALL',
+    brief: ['Nobody at the temple knew where to put him, so you brought him here, and dug it yourself.', 'The nine have been in the house for a week. Somebody came up the road this afternoon with a book under his arm.'],
+    lines: { chapter: [], clear: [] } },
   // HOW IT ENDS, by the answer to the chair: no number on it, only EPILOGUE (data/last-lamp.js)
   { id: 'lamp-citadel', act: 2, epilogue: true, when: { wall: 'back', chair: 'sat' }, kind: 'mission', mission: 'lamp-citadel', world: 'THE CITADEL, EXEGOL',
     title: 'THE LAMP BY THE DOOR',

@@ -56,6 +56,7 @@ export const G = whole('G', {
   paused: false,         // true while the pause/ESC overlay is up — freezes the whole sim
   photo: false,          // photo mode is up over the pause screen (ui/photo-mode.js)
   cutscene: false,       // a cutscene is playing (game/cutscene.js): the fight holds, the lens and the input are the scene's
+  arm: '',               // what a Jedi holds in place of their own lightsaber: '' | wood | lent | vibro | none (game/wood.js, game/first-blade.js)
   duel: null,            // a duel is on (game/duel-mode.js): { rule, pvp, widen }; levels both fighters and keeps the ring
   skillSelect: false, skillPoints: 0, skillSpent: 0,   // between-wave skill-tree pause
   saberGrip: 'regular',   // player preference: 'regular' or 'reverse' lightsaber grip (visual only)

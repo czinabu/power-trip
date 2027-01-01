@@ -62,5 +62,7 @@ export function onItsWay(look){
 }
 /* before he is built for the first time */
 export const hisFirst = look => Promise.race([bringFor(partsOf(look)), new Promise(r => setTimeout(r, LATE * 1000))]);
+/* ...and before he is shown in something he has not worn yet: as soon as all of it is here */
+export const onceHere = look => onItsWay(look) ? hisFirst(look) : Promise.resolve();
 /* all he could put on, one after another */
 export function bringRest(){ if (HIS.on) rest ??= (async () => { for (const n of REST) await bring(n).catch(() => {}); })(); }

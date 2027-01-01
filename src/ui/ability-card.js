@@ -26,7 +26,7 @@ import { loadingNow } from './loading.js';
 import { doorFading } from '../world/doorway.js';
 import { keepsakeView } from './keepsake-view.js';
 import { KEEPSAKE_WORDS } from '../data/keepsakes.js';
-import { raiseStand, lowerStand, turnRaised } from './showcase.js';
+import { standFor, raiseStand, lowerStand, turnRaised } from './showcase.js';
 import { prizeShots, isWeapon } from './prize-shots.js';
 import { crestSvg } from './crest.js';
 import { svgIcon } from './icons.js';
@@ -142,10 +142,12 @@ function open(u){
 function soonDraw(u, stand, C, gifts){
   const inner = el.querySelector('.ac-inner'), here = () => shown === u;
   const draw = (list, opts) => { if (list.length) for (const [k, url] of prizeShots(G.hero, list, [], opts)){ const box = el.querySelector('[data-pic="' + k + '"]'); if (box) box.innerHTML = '<img alt="" src="' + url + '">'; } };
-  setTimeout(() => {
+  const picks = wearing ? withPick(G.hero, loadPicks(), wearing.row, wearing.id) : loadPicks();
+  setTimeout(async () => {
+    if (stand) await standFor(picks);
     if (!here()) return;
     if (stand) try {
-      raiseStand(wearing ? withPick(G.hero, loadPicks(), wearing.row, wearing.id) : loadPicks(), C.look && FROM_BACK.includes(C.look.row) ? Math.PI : 0);
+      raiseStand(picks, C.look && FROM_BACK.includes(C.look.row) ? Math.PI : 0);
       requestAnimationFrame(() => requestAnimationFrame(() => { if (here()) el.classList.add('live'); }));
     } catch(e){ console.warn('the rank card\'s figure:', e); lowerStand(); }
     setTimeout(() => {

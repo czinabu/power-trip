@@ -16,7 +16,7 @@ import { G, asSix } from '../state.js';
 import { CUSTOMIZE, wornPicks } from '../data/customize.js';
 import { packKnown } from '../game/not-yet.js';
 import { loadPicks, wornLook } from '../player/mesh.js';
-import { HERS, onItsWay, hisFirst } from '../player/model/newman/files.js';
+import { onItsWay, hisFirst } from '../player/model/newman/files.js';
 import { activeFile, onFileSwitch } from '../engine/save-files.js';
 import { qualityLevel } from '../engine/quality.js';
 import { loadingNow, portraitHooks } from './loading.js';
@@ -31,21 +31,19 @@ const failed = {};   // a look this machine couldn't take, not tried again until
 
 // (Six has the Jedi's place on the screen while in hand, and the Jedi has it back after: state.js asSix)
 const whose = (hero) => hero === 'jedi' && asSix() ? 'six' : hero;
-// (the woman on trial: model/newman/files.js. Her picture is for this visit only: whoever comes back without the link finds his)
-const isHers = (hero) => HERS.on && whose(hero) === 'jedi';
 const rowsOf = (hero) => CUSTOMIZE[whose(hero)].filter(r => !isWeapon(r.id));   // (a weapon is never in the picture)
 const plain = (o) => !o.unlock && !o.earn && !o.fork;
 // the look a hero's picture should show, or null while they are as they came: nothing picked, and nothing earned that is worn unpicked
 function sigOf(hero, picks, worn){
   const w = whose(hero), mine = picks[w] || {}, rows = rowsOf(hero);
-  if (w !== 'six' && !isHers(hero) && !rows.some(r => mine[r.id] != null || worn[hero][r.id] !== (r.options.find(plain) || r.options[0]).id)) return null;
-  return BUILD + (w === 'six' ? ' six ' : isHers(hero) ? ' her ' : ' ') + rows.map(r => r.id === 'jetpack' && !packKnown() ? 'none' : worn[w][r.id]).join(' ');
+  if (w !== 'six' && !rows.some(r => mine[r.id] != null || worn[hero][r.id] !== (r.options.find(plain) || r.options[0]).id)) return null;
+  return BUILD + (w === 'six' ? ' six ' : ' ') + rows.map(r => r.id === 'jetpack' && !packKnown() ? 'none' : worn[w][r.id]).join(' ');
 }
 const wanted = (hero) => { const p = loadPicks(); return sigOf(hero, p, wornPicks(p)); };
 const stale = (hero) => { const s = wanted(hero); return s !== have[hero] && s !== failed[hero]; };
 
 const store = (hero, rec) => boot.shelf.then(db => {
-  if (!db || isHers(hero)) return;
+  if (!db) return;
   const s = db.transaction('portraits', 'readwrite').objectStore('portraits'), k = file + ':' + hero;
   if (rec) s.put(rec, k); else s.delete(k);
 }).catch(() => {});   // (it is on the screen for this visit all the same)

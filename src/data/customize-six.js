@@ -6,7 +6,7 @@
 const pal = (palette) => ({ palette }), parts = (p) => ({ parts: p });
 
 export const SIX_TABS = [
-  { id: 'head',    label: 'FACE',    close: true, rows: ['skin', 'hair', 'hairColor', 'beard', 'eyes', 'marks'] },
+  { id: 'head',    label: 'FACE',    close: true, rows: ['body', 'skin', 'hair', 'herhair', 'hairColor', 'beard', 'eyes', 'marks'] },
   { id: 'wear',    label: 'OUTFIT',  rows: ['outfit', 'hood', 'outerRobe', 'forearms', 'build'] },
   { id: 'colours', label: 'COLOURS', rows: ['robe', 'tunic', 'leather', 'trim'] },
   { id: 'details', label: 'DETAILS', rows: ['blade', 'wear'] },
@@ -18,8 +18,10 @@ export function sixRows(jedi){
   const of = (id, own, first) => { const R = row(id), free = R.options.filter(o => !o.unlock && !o.earn);
     return { ...R, options: own ? [...own, ...free] : [free.find(o => o.id === first), ...free.filter(o => o.id !== first)] }; };
   return [
+    row('body'),
     of('skin', [{ id: 'six', name: 'Six\'s own', set: pal({ skin: 0xb98560 }) }]),
     of('hair', null, 'short'),
+    row('herhair'),
     of('hairColor', [{ id: 'soot', name: 'Soot', set: pal({ hair: 0x1e1410 }) }]),
     of('beard', null, 'none'),
     of('eyes', [{ id: 'six', name: 'Grey green', set: pal({ eyes: 0x4a5a4a }) }, { id: 'gold', name: 'Gold', set: pal({ eyes: 0xd8a020 }) }]),

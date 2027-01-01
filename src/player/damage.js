@@ -59,6 +59,8 @@ import { wardStruck } from './jedi/ward.js';
 import { heroGives, heroHolds } from '../enemies/duel-ground.js';
 import { GIVE } from '../data/duel-ground.js';
 import { woodOn } from '../game/wood.js';
+import { STAGGER, TIER } from '../data/heavy-stagger.js';
+import { heroStaggered, endStagger } from './jedi/stagger.js';
 
 /* SHIEN — pressed by several blades (STANCES crowdRiposte { n, r }): at least n duellists within r m of you, so a blow
    taken on the held guard readies its wheeling riposte, as Djem So's guard always does */
@@ -319,6 +321,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
       else if (parryOk || (guard && player.stam > 0 && meet !== 'open')) deflectAnim(contact || V3(fromPos.x, pp.y + 1.4, fromPos.z), opts && opts.line, contact, opts && opts.by, opts && opts.dir);   // (a duellist's strike: caught on its line)
       if (parryOk){
         player.parryT = 0;   // a parry consumes the window
+        endStagger();
         parryRests();        // ...and steadies a tired guard (jedi/guard-tire.js)
         if (melee) heroHolds(pp.x - fromPos.x, pp.z - fromPos.z);   // ...and holds your ground (enemies/duel-ground.js)
         player.riposteT = riposteWindow(CFG.player.riposteTime); player.fluidRip = false;
@@ -369,12 +372,14 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         player.stam = Math.max(0, player.stam - CFG.player.blockStamCost * heavy * player.up.blockStam * (stance().blockStamMul || 1) * crush * (!isGunner() && player.holstered ? CFG.holster.ward.stamMul : 1) * (GT ? GT.stam : 1) * (duelBlow && !pvpBlow ? perfectFor(opts.by, 'guardStam') : 1) * (duelBlow ? tiredCost() : 1) * second);   // (a Force ward breathes harder than a blade's guard)
         player.stamDelay = stamDelay();
         if (duelBlow) G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstopLate);   // (the two blades hold where they met for a beat)
-        if (duelBlow) tireGuard(meet, crush);   // a duellist's blow on it: your arms tire (jedi/guard-tire.js)
+        // A HEAVY CUT on it (data/heavy-stagger.js): it holds, and the blow goes up your arms
+        const tier = melee && opts && opts.tier || 0, blow = TIER[tier];
+        if (duelBlow) tireGuard(meet, crush * (STAGGER.tire[blow] || 1));   // a duellist's blow on it: your arms tire (jedi/guard-tire.js)
         const met = (behind || split) && opts && opts.by ? contactPoint(opts.by) : null;   // (out at the blade that took it)
         clashFlash(met || V3(pp.x + fwd().x * 0.8, 1.5, pp.z + fwd().z * 0.8), meet === 'beaten' ? 0xff6a3a : stance().blade, meet === 'beaten');   // the blow meets the blade
         G.shake = Math.max(G.shake, 0.15 * heavy * (meet === 'beaten' ? 2 : 1));
         // the blow drives you back a step, less if you met it square (data/duel-ground.js)
-        if (melee) heroGives(meet === 'covered' ? 'block' : meet, pp.x - fromPos.x, pp.z - fromPos.z, Math.min(GIVE.hero.heavy, heavy));
+        if (melee) heroGives(meet === 'covered' ? 'block' : meet, pp.x - fromPos.x, pp.z - fromPos.z, Math.min(GIVE.hero.heavy, heavy * (STAGGER.ground[blow] || 1)));
         else player.vel.addScaledVector(fwd(), -2.5 * heavy);
         if (behind || split) tutEvent(behind ? 'backGuard' : 'splitBlock');
         else if (melee && opts && opts.line){ guardFlash(meet); noteGuardMeet(meet); }
@@ -391,8 +396,9 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         if (melee && !isGunner() && (stance().blockRiposte || pressed(stance().crowdRiposte)) && !(player.riposteT > 0)){
           player.riposteT = riposteWindow(CFG.player.riposteTime * 0.7); player.fluidRip = true;
           player.ripLine = (opts && opts.line) || null;
-          floater(pp, stance().riposteSweep ? 'WHEELING RIPOSTE' : 'FLUID RIPOSTE', '#c9a0ff');   // (SHIEN's wheels round: jedi/combat.js)
+          if (!tier) floater(pp, stance().riposteSweep ? 'WHEELING RIPOSTE' : 'FLUID RIPOSTE', '#c9a0ff');   // (SHIEN's wheels round: jedi/combat.js)
         }
+        if (tier && heroStaggered(tier, opts.from || (opts.by && opts.by.ff), meet === 'clean', pp.x - fromPos.x, pp.z - fromPos.z)){ G.shake = Math.max(G.shake, 0.3); floater(pp, 'STAGGERED', '#ffcf7a'); tutEvent('staggered'); }
         const chipMul = !isGunner() ? stance().chipMul ?? 1 : 1;   // (Soresu's guard lets only a sliver through)
         if (melee && !duelBlow && CFG.player.blockChip > 0 && chipMul > 0) hurtPlayer(dmg * CFG.player.blockChip * chipMul * crush * (GT ? GT.chip : 1), null, true, false, true);
         addFury(stance().furyBlock);

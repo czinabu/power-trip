@@ -76,7 +76,7 @@ export const RISE = {
   said: {
     citadel: {
       fall: { who: 'GENERAL KAST', say: 'They have the Knight! Somebody get to that hill!' },
-      up: { by: 'tarn', struck: { who: 'SERA QUILL', say: 'There. That is what Vexis is afraid of.' }, else: { who: 'TARN ODO', say: 'There. That is what Vexis is afraid of.' } },   // (by whether he is alive: game/choices.js)
+      up: { by: 'tarn', struck: { by: 'sera', struck: { who: 'GENERAL KAST', say: 'There. That is what Vexis is afraid of.' }, else: { who: 'SERA QUILL', say: 'There. That is what Vexis is afraid of.' } }, else: { who: 'TARN ODO', say: 'There. That is what Vexis is afraid of.' } },   // (by whether he is alive: game/choices.js)
     },
     crossed: {   // (somebody who walked away from him: data/spearhead-six.js)
       fall: { who: 'GENERAL KAST', say: 'They\'ve got Six! Somebody get to that hill!' },

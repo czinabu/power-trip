@@ -162,18 +162,18 @@ function company(gate){
     put(F, C.rows[i], Math.PI); scene.add(F.g); F.g.userData.noBake = true; stepFigure(F, 1 / 60); F.target.vis.updateWorldMatrix(true, true); settleCloth(F.target, 1);
     kids.push({ F, i, lag: i === C.early ? 0 : 0.03 + (i * 37 % 11) * 0.012 });
   });
-  const teacher = makeFigure(D.teacher[H.way], H.A.x, H.A.z, H.A.yaw, { scene: true });
+  const nobody = !!D.gone[H.way] && answer(D.gone[H.way]) === 'struck', teacher = nobody ? null : makeFigure(D.teacher[H.way], H.A.x, H.A.z, H.A.yaw, { scene: true }), caller = nobody ? kids.find(q => q.i === C.pell).F : teacher;
   if (teacher && teacher.target){ teacher.busy = true; teacher.grip = { L: 1, R: 1 }; drawBlade(teacher.target, true); }
   for (const q of D.walk.folk){
-    const say = q.teacher ? q[H.way] : q[[answer(q.by), q.and && answer(q.and)].filter(Boolean).join('-')]; if (say == null) continue;
-    let F = teacher; if (!q.teacher){
+    const say = q.teacher ? nobody ? q.alone : q[H.way] : q[[answer(q.by), q.and && answer(q.and)].filter(Boolean).join('-')]; if (say == null) continue;
+    let F = caller; if (!q.teacher){
       if (q.gate) _q.set(gate.x + q.at[0], 0, gate.z + q.at[1]); else at(q.at[0], 0, q.at[1], _q);
       F = makeFigure(q.who, _q.x, _q.z, q.gate ? Math.PI : Math.atan2(H.A.x - _q.x, H.A.z - _q.z), { scene: true });
     }
-    if (F) folk.push({ F, q, say, who: q.teacher ? D.teacher[H.way] : q.who, x: F.g.position.x, z: F.g.position.z });
+    if (F) folk.push({ F, q, say, who: q.teacher ? nobody ? caller.name : D.teacher[H.way] : q.who, x: F.g.position.x, z: F.g.position.z });
   }
   let t = 0, mode = 'drill', R = run, lap = -1, swung = 0, face = null, lit = true;
-  const count = (k) => { if (!teacher || !teacher.g.visible) return; const p = teacher.g.position, me = playerPos(); if (Math.hypot(me.x - p.x, me.z - p.z) < 24) floater(V3(p.x, p.y + 2.6, p.z), COUNT[k], k === 3 ? '#8fd0ff' : '#ffe27a', 'key'); };
+  const count = (k) => { if (!caller || !caller.g.visible) return; const p = caller.g.position, me = playerPos(); if (Math.hypot(me.x - p.x, me.z - p.z) < 24) floater(V3(p.x, p.y + 2.6, p.z), COUNT[k], k === 3 ? '#8fd0ff' : '#ffe27a', 'key'); };
   const self = {
     kids, folk, teacher, put, get t(){ return t; }, get mode(){ return mode; },
     // drill: round and round, as they were when you came in · watch: blades down, eyes on the two of you · run: once through, from now · up/cheer/one…: that, and hold it
@@ -187,14 +187,14 @@ function company(gate){
         if (swung !== 2) SFX.swing('fast', kids[swung % kids.length].F.g.position.clone().setY(1.2)); swung++;
       }
       for (const { F, i, lag } of kids){
-        F.talk = S && S.speaker === (F.name || '-'); F.look = null; stepFigure(F, dt); const wob = Math.sin(G.gt * 23 + i * 2) * 0.014;
+        F.talk = !!F.name && commsSay(F.name); F.look = null; stepFigure(F, dt); const wob = Math.sin(G.gt * 23 + i * 2) * 0.014;
         if (going){ const early = i === C.early && H.way === 'spared' && mode === 'drill' ? { ...R, three: R.up + 0.55 } : R, [a, b, k] = runAt(t - lag, early); posed(F.target.rig, a, b, k, b === 'up' ? wob : 0); }
         else if (mode === 'cheer'){ posed(F.target.rig, 'rest', 'cheer', smooth(t / 0.25)); F.g.position.y = groundAt(F.g.position.x, F.g.position.z, 1) + Math.max(0, Math.sin(t * 9 + i * 1.3)) * 0.13 * (t < 2.4 ? 1 : 0); }
         else if (POSES[mode]) posed(F.target.rig, F.was || 'rest', mode, smooth((t - lag * 1.6) / 0.22), mode === 'up' ? wob : 0);
         if (face && F.target.rig.head){ const p = F.g.position, d = Math.atan2(face.x - p.x, face.z - p.z) - F.g.rotation.y, w = Math.atan2(Math.sin(d), Math.cos(d)); F.target.rig.head.rotation.y = clamp(w, -0.9, 0.9) * -0.8; }
       }
       const me = playerPos();
-      for (const q of folk){ const F = q.F; if (F === teacher) continue; F.talk = commsSay(q.who); F.look = Math.hypot(me.x - q.x, me.z - q.z) < 9 && H.st === WALK ? me : at(0, 1.5, 1.2, _q).clone(); stepFigure(F, dt); }
+      for (const q of folk){ const F = q.F; if (F === caller) continue; F.talk = commsSay(q.who); F.look = Math.hypot(me.x - q.x, me.z - q.z) < 9 && H.st === WALK ? me : at(0, 1.5, 1.2, _q).clone(); stepFigure(F, dt); }
       if (teacher && teacher.g.visible){ teacher.talk = commsSay(teacher.name); teacher.look = null; stepFigure(teacher, dt); if (teacher.busy){ if (going){ const [a, b, k] = runAt(t + 0.05, R); posed(teacher.target.rig, a, b, k); } else { const m = mode === 'guard' ? mode : 'rest'; posed(teacher.target.rig, m, m, 1); } } }
     },
     // your own hero, in step with the class: the same moves on the same count
@@ -207,7 +207,7 @@ function company(gate){
     // the blades of all of them, out or lit at once
     light(on, late = 0){ if (on === lit) return; lit = on; for (const { F } of kids){ const b = F.target.blade; if (b) b.blade.visible = b.glow.visible = on; } if (on && late < 0.6) SFX.ignite('ataru', kids[0].F.g.position); },
     pose(m, late = 0){ for (const q of kids) q.F.was = POSES[mode] ? mode : 'rest'; self.set(m, late); },
-    drop(){ for (const q of kids) dropFigure(q.F); for (const q of folk) if (q.F !== teacher) dropFigure(q.F); dropFigure(teacher); },
+    drop(){ for (const q of kids) dropFigure(q.F); for (const q of folk) if (q.F !== caller) dropFigure(q.F); if (teacher) dropFigure(teacher); },
   };
   return self;
 }

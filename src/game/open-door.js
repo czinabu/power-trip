@@ -217,7 +217,7 @@ sceneBook('thetone', (_, S) => {
    THE ROLL
    ============================================================ */
 const rollFrame = () => ({ x: ROLL.at.x, y: groundAt(ROLL.at.x, ROLL.at.z, 1), z: ROLL.at.z, yaw: ROLL.at.yaw });
-export const rollArg = () => ({ names: fallen(), sexton: lost('sexton'), needle: lost('needle'), wick: lost('wick'), hollis: lost('hollis'), chips: chips() });
+export const rollArg = () => ({ names: fallen(), sexton: lost('sexton'), needle: lost('needle'), wick: lost('wick'), hollis: lost('hollis'), sera: answer('sera') === 'struck', chips: chips() });
 // a helmet for every one of them, by the dyke
 function layRow(){
   const L = [...fallen().map((n, i) => [n, i]), ...['sexton', 'wick', 'hollis'].filter(lost).map(k => [k, -1])].slice(0, ROLL.row.most), n = L.length; if (N.row && N.row.n === n) return; clearRow(); N.row = { n, g: new THREE.Group() };
@@ -246,7 +246,7 @@ export const ROLL_KIND = {
 };
 sceneBook('theroll', (q, S) => {
   q = q || rollArg(); const A = rollFrame(), beats = ROLL.beats(q), D = { ...ROLL, beats, then: ROLL.then(q) }, ch = sceneChoice(ROLL.choice), W = ch && twoWays(ch, ROLL.ways);
-  const who = { cmd: q.sexton ? HINGE : SEXTON, wick: q.wick ? null : WICK, needle: q.needle ? null : NEEDLE, hinge: q.sexton ? null : HINGE, sera: SERA }, X = {};
+  const who = { cmd: q.sexton ? HINGE : SEXTON, wick: q.wick ? null : WICK, needle: q.needle ? null : NEEDLE, hinge: q.sexton ? null : HINGE, sera: q.sera ? null : SERA }, X = {};
   for (const k in who) if (who[k]){ const [x, z] = ROLL.stand[k]; inFrame(A, x, 0, z, _p); X[k] = castBody(who[k], _p.x, _p.z, A.yaw + Math.atan2(-x, 2 - z)); } unarm(X.cmd); if (X.hinge) unarm(X.hinge);
   const hilt = new THREE.Group(); { const cyl = (r, h, c, y) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 10), new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.6 })); m.position.y = y; m.castShadow = true; hilt.add(m); }; cyl(0.019, 0.22, 0x8c9096, 0); cyl(0.024, 0.06, 0x2a2622, -0.06); cyl(0.024, 0.04, 0xc9a24a, 0.11); hilt.rotation.z = 1.35; hilt.visible = false; hilt.userData.noBake = true; scene.add(hilt); }
   const light = new THREE.PointLight(0x5ad2ff, 0, 7, 1.7); scene.add(light); inFrame(A, 2.7, 1.9, 0.1, light.position);
@@ -301,7 +301,7 @@ export function updateOpenDoor(dt, def, i){
   if (host){
     if (i === HOLD || i === CHARGE) watch(dt, i === CHARGE ? 1 : 0);
     if (i === HOLD){ ships(); if (!N.told && N.t > 9){ N.told = 1; say(SIX ? SAYS.opens : OPENS.chips[chips()], { next: false }); } }
-    if (i === CHARGE && !N.told && N.t > 1.2){ N.told = 1; startCall('with'); say(lost('sexton') ? OPENS.alone : SIX ? SAYS.charge : OPENS.charge); }
+    if (i === CHARGE && !N.told && N.t > 1.2){ N.told = 1; startCall('with'); const W = !SIX && answer('sera') === 'struck' ? OPENS.noSera : OPENS; say(lost('sexton') ? W.alone : SIX ? SAYS.charge : W.charge); }
     if ((N.tellT -= dt) <= 0){ N.tellT = 1.2; tell(WIRE, [i, N.gone, bits(), N.cut]); }
   }
   // the sound, and who it stops

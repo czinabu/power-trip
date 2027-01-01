@@ -26,7 +26,7 @@ const VAEL = 'MASTER VAEL', ILSA = 'ILSA VENN', TARN = 'TARN ODO', PELL = 'PELL'
   BRISK = 'BRISK', VANT = 'SGT. VANT', KAST = 'GENERAL KAST', TAVI = 'TAVI', SERA = 'SERA QUILL', SEX = 'COMMANDER SEXTON';
 const line = (who) => (say, o) => ({ who, say, ...o });
 const you = line('YOU'), vael = line(VAEL), ilsa = line(ILSA), tarn = line(TARN), pell = line(PELL), arm = line(ARM), nell = line(NELL), brakka = line(BRAKKA),
-  brisk = line(BRISK), vant = line(VANT), kast = line(KAST), tavi = line(TAVI), sera = line(SERA), sexton = line(SEX);
+  brisk = line(BRISK), vant = line(VANT), kast = line(KAST), tavi = line(TAVI), sera = line(SERA), sexton = line(SEX), child = line('A CHILD');
 
 export const QUIET_CFG = { sun: 0.45, fill: 0.62, out: 0.9, black: 1.7, up: 1.3, away: 1.0, gap: 0.5, lost: 6, wait: 24 };   // sun, fill: how much of its own light a place keeps · s: the dark coming down · under it · coming up · going down again · between two lines · a guest without a word from the host · ...and before the host has said anything at all
 
@@ -42,7 +42,42 @@ const ACROSS = ({ eye = 1.45, mine = 1.45, x = 0.95, mid = 0.55 } = {}) => ({
 });
 const PARTY = [[-2.7, null, 1.2], [2.7, null, 1.3], [0.2, null, -2.4]];
 
-// the steps, on the night before Exegol, without Ilsa: whoever is left to sit down beside you (Tarn, or Sera if he is dead too)
+// the child from the refuge's ramp (data/tavi-meet.js), at the other end of a pipe. Two rooms, 9 m apart in the frame, and nobody is
+// ever in the other's: you at the grate in Sera's old cell, Tavi at the one it comes out of. who: who brought you to it, out of the
+// picture (Sera; or, with her dead, one of the children she was in there with)
+const PIPE = (who, W) => ({
+  where: ['TESSARIL, SERA\'S OLD CELL', 'BEFORE THE SHIP LEAVES'], place: 'field', at: [0, 1, 0],
+  with: TAVI, them: [-9, -0.3, 0.45], high: 0.3, sit: 0.36, you: [0.5, null, -0.3, -0.45], set: 'pipe',   // (backs to the wall, the grate between each of them and the lens's middle)
+  shots: {
+    wide: { from: [-0.9, 1.45, 3.3], to: [0.25, 1.0, -0.3], fov: 42, push: 0.07 },
+    you: { from: [-0.35, 1.3, 1.35], to: [0.42, 1.28, -0.25], fov: 34, push: 0.05 },
+    grate: { from: [-0.5, 1.2, 1.05], to: [0.1, 1.0, -0.5], fov: 38, push: 0.07 },
+    far: { from: [-8.0, 1.45, 3.2], to: [-8.85, 0.85, -0.3], fov: 42, push: 0.06 },
+    them: { from: [-8.25, 1.1, 1.2], to: [-8.95, 1.0, -0.25], fov: 34, push: 0.05 },
+    hers: { from: [-8.1, 1.15, 0.85], to: [-8.7, 0.95, -0.5], fov: 38, push: 0.06 },
+    out: { from: [-7.9, 1.7, 3.3], to: [-8.95, 0.8, -0.3], fov: 46, push: -0.1 } },
+  beats: [
+    { shot: 'wide', ...who(W[0], { from: 'here' }) },
+    { shot: 'grate', act: 'hark', ...tavi('Hello? What are you called?', { gap: 0.9 }) },
+    { shot: 'you', ...you('...Tavi?', { gap: 0.7 }) },
+    { shot: 'far', act: 'heard', ...tavi('You don\'t sound like a guard.') },
+    { shot: 'you', ...you('You were on the ship. I put you on it myself.') },
+    { shot: 'them', ...tavi('They stopped it. They wanted one of us, and everybody was crying.') },
+    { shot: 'them', ...tavi('So I said it was me.', { gap: 1.0 }) },
+    { shot: 'you', ...you('That was not your job.') },
+    { shot: 'them', ...tavi('It was somebody\'s.', { gap: 0.9 }) },
+    { shot: 'wide', ...who(W[1], { from: 'here', gap: 0.8 }) },
+    { shot: 'grate', ask: 'ongrate', hold: true, time: 1.6 },
+    { shot: 'you', ...you('I have to go. I will come back for you.') },
+    { shot: 'hers', act: 'hand', ...tavi('You said that last time.', { gap: 0.6 }) },
+    { shot: 'you', ...you('And here I am.') },
+    { shot: 'them', ...tavi('I still haven\'t thought of a name for you.', { gap: 0.6 }) },
+    { shot: 'you', ...you('Keep thinking.', { gap: 0.8 }) },
+    { shot: 'out', act: 'rest', for: 2.8 },
+  ],
+});
+
+// the steps, on the night before Exegol, without Ilsa: whoever is left to sit down beside you (Tarn; Sera if he is dead too; then General Kast)
 const COUNTING = (who, them, W) => ({
     where: ['THE TEMPLE STEPS, JEDHA', 'AN HOUR BEFORE THE GATE'], place: 'field', dim: false, at: [0, 10, 0],
     with: who, them: [-1.7, 1.7, 2.3], high: 0, sit: 0.36, you: [0.6, null, 0, -0.35], stand: true, set: 'steps',
@@ -100,72 +135,71 @@ export const QUIET = {
         { shot: 'out', act: 'rest', for: 2.6 },
       ],
     },
-    // the child from the refuge's ramp (data/tavi-meet.js), at the other end of a pipe. Two rooms, 9 m apart in the frame, and nobody is
-    // ever in the other's: you at the grate in Sera's old cell, Tavi at the one it comes out of
-    'trial-acrobat': {
-      where: ['TESSARIL, SERA\'S OLD CELL', 'BEFORE THE SHIP LEAVES'], place: 'field', at: [0, 1, 0],
-      with: TAVI, them: [-9, -0.3, 0.45], high: 0.3, sit: 0.36, you: [0.5, null, -0.3, -0.45], set: 'pipe',   // (backs to the wall, the grate between each of them and the lens's middle)
-      shots: {
-        wide: { from: [-0.9, 1.45, 3.3], to: [0.25, 1.0, -0.3], fov: 42, push: 0.07 },
-        you: { from: [-0.35, 1.3, 1.35], to: [0.42, 1.28, -0.25], fov: 34, push: 0.05 },
-        grate: { from: [-0.5, 1.2, 1.05], to: [0.1, 1.0, -0.5], fov: 38, push: 0.07 },
-        far: { from: [-8.0, 1.45, 3.2], to: [-8.85, 0.85, -0.3], fov: 42, push: 0.06 },
-        them: { from: [-8.25, 1.1, 1.2], to: [-8.95, 1.0, -0.25], fov: 34, push: 0.05 },
-        hers: { from: [-8.1, 1.15, 0.85], to: [-8.7, 0.95, -0.5], fov: 38, push: 0.06 },
-        out: { from: [-7.9, 1.7, 3.3], to: [-8.95, 0.8, -0.3], fov: 46, push: -0.1 } },
-      beats: [
-        { shot: 'wide', ...sera('Every night, since they brought that one in. Listen.', { from: 'here' }) },
-        { shot: 'grate', act: 'hark', ...tavi('Hello? What are you called?', { gap: 0.9 }) },
-        { shot: 'you', ...you('...Tavi?', { gap: 0.7 }) },
-        { shot: 'far', act: 'heard', ...tavi('You don\'t sound like a guard.') },
-        { shot: 'you', ...you('You were on the ship. I put you on it myself.') },
-        { shot: 'them', ...tavi('They stopped it. They wanted one of us, and everybody was crying.') },
-        { shot: 'them', ...tavi('So I said it was me.', { gap: 1.0 }) },
-        { shot: 'you', ...you('That was not your job.') },
-        { shot: 'them', ...tavi('It was somebody\'s.', { gap: 0.9 }) },
-        { shot: 'wide', ...sera('Two walls between you, and their ships land within the hour. We have a pad full of children, Knight.', { from: 'here', gap: 0.8 }) },
-        { shot: 'grate', ask: 'ongrate', hold: true, time: 1.6 },
-        { shot: 'you', ...you('I have to go. I will come back for you.') },
-        { shot: 'hers', act: 'hand', ...tavi('You said that last time.', { gap: 0.6 }) },
-        { shot: 'you', ...you('And here I am.') },
-        { shot: 'them', ...tavi('I still haven\'t thought of a name for you.', { gap: 0.6 }) },
-        { shot: 'you', ...you('Keep thinking.', { gap: 0.8 }) },
-        { shot: 'out', act: 'rest', for: 2.8 },
-      ],
-    },
+    'trial-acrobat': { by: 'sera',
+      spared: PIPE(sera, ['Every night, since they brought that one in. Listen.', 'Two walls between you, and their ships land within the hour. We have a pad full of children, Knight.']),
+      struck: PIPE(child, ['This was the lady\'s cell. She let me listen at the grate. Listen.', 'The pilot says their ships are coming. Is the lady coming with us?']) },
     // the hilt on your belt was his General's (data/after-you.js), his General was her master, and the wreck with their armour in it
     // was his ship (data/battalion-grows.js CRATE)
-    jakku: {
-      where: ['JAKKU, BY THE WRECKS', 'WHILE THE SHIP LOADS'], place: 'field', at: [0, 31, 0],
-      with: SERA, them: [-0.75, 0.1, 0.55], high: 0, you: [0.06, null, -0.48, -0.12], stand: true, set: 'hilt', party: [[3.0, null, -1.4], [-2.4, null, -1.2], [-3.0, null, 0.4]],
-      shots: {
-        wide: { from: [0.2, 2.0, 5.3], to: [0.5, 1.35, 0], fov: 40, push: 0.06 },
-        them: { from: [0.95, 2.05, 1.9], to: [-0.7, 2.08, 0.1], fov: 34, push: 0.05 },
-        you: { from: [-0.05, 2.05, 1.9], to: [0.16, 2.1, -0.4], fov: 34, push: 0.05 },
-        man: { from: [0.75, 2.0, 1.8], to: [1.85, 1.82, 0.1], fov: 32, push: 0.05 },
-        arm: { from: [0.75, 1.95, 2.5], to: [0.05, 1.78, 0], fov: 44, push: 0.06 },
-        hands: { from: [0.35, 1.95, 1.9], to: [-0.25, 1.62, 0], fov: 38, push: 0.08 },
-        out: { from: [0.3, 2.5, 6.6], to: [0.5, 1.4, 0], fov: 42, push: -0.12 } },
-      beats: [
-        { shot: 'wide', ...sera('That was my master\'s ship. Who is the clone?') },
-        { shot: 'you', ...you('Commander Sexton. He hid sixteen children from them.') },
-        { shot: 'them', ...sera('That is my master\'s lightsaber on your belt.') },
-        { shot: 'you', ...you('Yes.') },
-        { shot: 'them', ...sera('Where did you find it?') },
-        { shot: 'you', ...you('In his hand.', { gap: 0.7 }) },
-        { shot: 'arm', act: 'light', for: 1.3 },
-        { shot: 'man', ...sexton('He had his back to me. He was laughing at something I had said.', { gap: 0.7 }) },
-        { shot: 'arm', ask: 'herarm', hold: true, time: 2.2 },
-        { shot: 'them', act: 'held', ...sera('Did you have a chip?') },
-        { shot: 'man', ...sexton('I had a chip. It was my hand.', { gap: 1.0 }) },
-        { shot: 'arm', act: 'out', for: 1.2 },
-        { shot: 'hands', act: 'offer', ...you('It should be yours.') },
-        { shot: 'them', ...sera('No. You wear it, where he can see it. Every day.') },
-        { shot: 'man', act: 'back', ...sexton('Yes, General.') },
-        { shot: 'them', ...sera('I will fly on the same ship as you. I will not stand next to you.', { gap: 0.8 }) },
-        { shot: 'out', act: 'rest', for: 2.4 },
-      ],
-    },
+    jakku: { by: 'sera',
+      spared: {
+        where: ['JAKKU, BY THE WRECKS', 'WHILE THE SHIP LOADS'], place: 'field', at: [0, 31, 0],
+        with: SERA, them: [-0.75, 0.1, 0.55], high: 0, you: [0.06, null, -0.48, -0.12], stand: true, set: 'hilt', party: [[3.0, null, -1.4], [-2.4, null, -1.2], [-3.0, null, 0.4]],
+        shots: {
+          wide: { from: [0.2, 2.0, 5.3], to: [0.5, 1.35, 0], fov: 40, push: 0.06 },
+          them: { from: [0.95, 2.05, 1.9], to: [-0.7, 2.08, 0.1], fov: 34, push: 0.05 },
+          you: { from: [-0.05, 2.05, 1.9], to: [0.16, 2.1, -0.4], fov: 34, push: 0.05 },
+          man: { from: [0.75, 2.0, 1.8], to: [1.85, 1.82, 0.1], fov: 32, push: 0.05 },
+          arm: { from: [0.75, 1.95, 2.5], to: [0.05, 1.78, 0], fov: 44, push: 0.06 },
+          hands: { from: [0.35, 1.95, 1.9], to: [-0.25, 1.62, 0], fov: 38, push: 0.08 },
+          out: { from: [0.3, 2.5, 6.6], to: [0.5, 1.4, 0], fov: 42, push: -0.12 } },
+        beats: [
+          { shot: 'wide', ...sera('That was my master\'s ship. Who is the clone?') },
+          { shot: 'you', ...you('Commander Sexton. He hid sixteen children from them.') },
+          { shot: 'them', ...sera('That is my master\'s lightsaber on your belt.') },
+          { shot: 'you', ...you('Yes.') },
+          { shot: 'them', ...sera('Where did you find it?') },
+          { shot: 'you', ...you('In his hand.', { gap: 0.7 }) },
+          { shot: 'arm', act: 'light', for: 1.3 },
+          { shot: 'man', ...sexton('He had his back to me. He was laughing at something I had said.', { gap: 0.7 }) },
+          { shot: 'arm', ask: 'herarm', hold: true, time: 2.2 },
+          { shot: 'them', act: 'held', ...sera('Did you have a chip?') },
+          { shot: 'man', ...sexton('I had a chip. It was my hand.', { gap: 1.0 }) },
+          { shot: 'arm', act: 'out', for: 1.2 },
+          { shot: 'hands', act: 'offer', ...you('It should be yours.') },
+          { shot: 'them', ...sera('No. You wear it, where he can see it. Every day.') },
+          { shot: 'man', act: 'back', ...sexton('Yes, General.') },
+          { shot: 'them', ...sera('I will fly on the same ship as you. I will not stand next to you.', { gap: 0.8 }) },
+          { shot: 'out', act: 'rest', for: 2.4 },
+        ],
+      },
+      struck: {
+        // (she is dead, and he never found her: he asks. Nobody else on that field had the nerve to)
+        where: ['JAKKU, BY THE WRECKS', 'WHILE THE SHIP LOADS'], place: 'field', at: [0, 31, 0],
+        with: SEX, them: [-0.72, 0.15, 1.3], high: 0, you: [0.72, null, 0, -1.3], stand: true, set: 'asked', party: [[3.0, null, -1.4], [-2.4, null, -1.2], [-3.0, null, 0.4]],
+        shots: {
+          wide: { from: [0.2, 2.0, 5.3], to: [0, 1.35, 0], fov: 40, push: 0.06 },
+          them: { from: [0.75, 2.05, 1.7], to: [-0.72, 1.84, 0.1], fov: 34, push: 0.05 },
+          you: { from: [-0.7, 2.05, 1.7], to: [0.72, 2.04, 0], fov: 34, push: 0.05 },
+          hands: { from: [0.1, 1.95, 1.9], to: [0, 1.5, 0.05], fov: 40, push: 0.08 },
+          two: { from: [0, 1.85, 3.3], to: [0, 1.6, 0], fov: 42, push: 0.05 },
+          out: { from: [0.3, 2.5, 6.6], to: [0, 1.4, 0], fov: 42, push: -0.12 } },
+        beats: [
+          { shot: 'wide', ...sexton('That was my General\'s ship. He had a student. Sera Quill.') },
+          { shot: 'them', ...sexton('I have been looking for her for eight years, to tell her how he died. Did you ever find her, General?') },
+          { shot: 'you', ...you('Yes. In a cell on Tessaril.') },
+          { shot: 'them', ...sexton('Where is she now?', { gap: 0.9 }) },
+          { shot: 'you', ...you('She put her lightsaber down. I killed her.', { gap: 1.2 }) },
+          { shot: 'two', act: 'still', for: 1.6 },
+          { shot: 'them', ...sexton('He had his back to me. He was laughing at something I had said.', { gap: 0.7 }) },
+          { shot: 'them', ...sexton('I had a chip in my head. It was still my hand.', { gap: 0.9 }) },
+          { shot: 'them', ...sexton('What did you have?', { gap: 1.8 }) },
+          { shot: 'hands', act: 'offer', ...you('This was his. You should have it.') },
+          { shot: 'them', ...sexton('No. Keep it on your belt. I want it to be the first thing you touch.') },
+          { shot: 'hands', act: 'back', for: 1.3 },
+          { shot: 'two', ...sexton('We will go where you go, General. I will be watching your hands.', { gap: 0.8 }) },
+          { shot: 'out', act: 'rest', for: 2.4 },
+        ],
+      } },
     // thirty children out of the academy, and Vael isn't on the ship
     mustafar: {
       where: ['ABOARD THE DAWNREACH', 'THE SAME NIGHT'], place: 'ship', layout: 'shJedi', at: [0, 5.6, 0],
@@ -222,7 +256,9 @@ export const QUIET = {
       },
       struck: { by: 'tarn',
         spared: COUNTING(TARN, tarn, ['You have been out here an hour, Knight.', 'Did she count them?', 'And how many are there?', 'Then sit, and start again. I will keep the tally.', 'That one is broken.']),
-        struck: COUNTING(SERA, sera, ['They are asking for you inside. I said I had not seen you.', 'She counted them?', 'So how many is it?', 'Then sit down. Two of us might get to the end of it.', 'That one is broken.']),
+        struck: { by: 'sera',
+          spared: COUNTING(SERA, sera, ['They are asking for you inside. I said I had not seen you.', 'She counted them?', 'So how many is it?', 'Then sit down. Two of us might get to the end of it.', 'That one is broken.']),
+          struck: COUNTING(KAST, kast, ['My troopers are asking where you are. I told them you were thinking.', 'She counted them?', 'So how many is it?', 'Move over. I have not sat down since Hoth.', 'That one is broken.']) },
       } },
   },
 

@@ -59,6 +59,8 @@ import { duelHooks } from '../../game/duel-hooks.js';
 import { MOBILITY } from '../../data/mobility.js';
 import { ordinaryImpact } from '../../data/impact.js';
 import { woodOn } from '../../game/wood.js';
+import { staggered, myStagger } from './stagger.js';
+import { rockFoe } from '../../enemies/stagger.js';
 
 /* COMBO RHYTHM — fractions of a swing. No press is ever thrown away: one before `open` is too early for the rhythm, so
    its cut still comes, but at `rushed` and without the flow (`early` s: a bounce of the same click, ignored). A single
@@ -86,7 +88,7 @@ export function tryAttack(flow = false, input = null){
   // thrown away: it waits, and the cut leaves as the hold ends if that is soon (player/update.js, data/movement.js MOVE.buffer)
   // (so does one while a caught blow holds: the riposte leaves the crossed blades as they part, not before they are seen to meet)
   const met = G.hitstop > 0 && player.deflectAnim;
-  if (player.swingLock > 0 || player.flinchT > 0 || (met && met.by && !met.hold)){ player.atkBuf = G.gt; player.atkBufCut = input; return; }
+  if (player.swingLock > 0 || player.flinchT > 0 || staggered() || (met && met.by && !met.hold)){ player.atkBuf = G.gt; player.atkBufCut = input; return; }
   if (player.fin){
     // A committed execution cannot be interrupted by LMB. One press in the
     // last beat's follow-through belongs to the next attack, after it ends.
@@ -720,7 +722,7 @@ function kickCue(){
   return normal();
 }
 export function forceKick(){
-  if (G.mode !== 'play' || isGunner() || player.kickT > 0 || player.judgeT > 0 || player.mendT > 0 || player.flip || player.slamming || player.hang || player.flinchT > 0) return;
+  if (G.mode !== 'play' || isGunner() || player.kickT > 0 || player.judgeT > 0 || player.mendT > 0 || player.flip || player.slamming || player.hang || player.flinchT > 0 || staggered()) return;
   const A = JEDI_KICK;
   player.kickSide = 1;
   player.kickReply = !player.holstered && player.riposteT > 0;   // a visual reply cue; E never spends the saber riposte
@@ -739,7 +741,7 @@ export function landKick(){
   for (const e of enemies){
     const c = kickContact(e, f, pp);
     if (!c) continue;
-    if (isGuarding(e)) guardImpact(e, DUEL.posture.kick);   // a kick is the answer to a guard: it cracks posture wide
+    if (isGuarding(e)){ if (!player.holstered) rockFoe(e, myStagger(3, e.ff)); guardImpact(e, DUEL.posture.kick); }   // a kick is the answer to a guard: it jars it (data/heavy-stagger.js) and cracks posture wide
     damageEnemy(e, A.dmg, c.kd, A.knock, false, false, player.holstered ? undefined : DROPS); flinchEnemy(e, c.kd, 0.6); hit++;   // (with the saber out it is only a boot; holstered, the Force is behind it and throws whoever it kills)
   }
   if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pp) < A.reach + 1.2) damageBoss(A.dmg * 0.5);

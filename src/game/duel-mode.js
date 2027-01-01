@@ -255,7 +255,7 @@ function unlevel(){
   if (squad && !G.hub) trooperSquad();
   syncChips();
 }
-const refill = () => { player.hp = maxHp(); player.stam = maxStam(); player.force = CFG.player.maxForce; player.focus = 0; player.fury = 0; player.flinchT = 0; player.gbT = 0; };
+const refill = () => { player.hp = maxHp(); player.stam = maxStam(); player.force = CFG.player.maxForce; player.focus = 0; player.fury = 0; player.flinchT = 0; player.reelT = 0; player.reelFree = 0; player.gbT = 0; };
 
 /* ---------------- the referee ---------------- */
 function beginMatch(){

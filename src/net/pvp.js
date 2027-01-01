@@ -47,6 +47,8 @@ import { arrival } from '../enemies/duel.js';
 import { dirAt } from '../player/jedi/blockdir.js';
 import { DIR_LINE, MIRROR_DIR } from '../data/blocks.js';
 import { heroGives } from '../enemies/duel-ground.js';
+import { STAGGER, TIER } from '../data/heavy-stagger.js';
+import { cutTier } from '../player/jedi/stagger.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const fromOf = (m) => m.from || 0;   // (the host's own messages carry no seat: it is seat 0)
@@ -95,7 +97,7 @@ duelHooks.swingHit = (body, b) => {
   const sw = player.swing, pp = playerPos();
   if (sw && sw.pvpSent) return;   // one verdict per cut
   if (sw) sw.pvpSent = true;
-  send({ t: 'dhit', to: body.slot, i: sw && sw.pvpId || ++swingN, at: Math.round(performance.now()), k: Math.round(pvpLinkMs()), dm: r2(b.dmg), l: b.line || 'H', a: dirOf(sw), f: b.finisher ? 1 : 0, r: b.riposte ? 1 : 0, h: b.heavy ? 1 : 0, x: r2(pp.x), z: r2(pp.z) });
+  send({ t: 'dhit', to: body.slot, i: sw && sw.pvpId || ++swingN, at: Math.round(performance.now()), k: Math.round(pvpLinkMs()), dm: r2(b.dmg), l: b.line || 'H', a: dirOf(sw), f: b.finisher ? 1 : 0, r: b.riposte ? 1 : 0, h: b.heavy ? 1 : 0, hv: cutTier(sw) || undefined, ff: cutTier(sw) ? (isGunner() ? 'darksaber' : stance().form) : undefined, x: r2(pp.x), z: r2(pp.z) });
 };
 
 /* a push or a pull: does its cone have the other fighter in it (on this screen, where you aimed it)? */
@@ -206,9 +208,9 @@ on('dhit', (m) => {
   const P = partnerPuppet(fromOf(m)), at = P ? P.group.position : V3(+m.x, 0, +m.z);
   const dmg = Math.max(0, Math.min(DUEL_MODE.maxBlow, +m.dm || 0));
   const hp0 = player.hp;
-  const { res, rw } = judgeThen(rewindMs(m.k), () => incomingBlow(dmg, V3(at.x, at.y, at.z), 'cut', false, null, { pvp: true, line: facing(m.l) || 'H', dir: seenDir(m), heavy: !!m.h, noClash: true }));
+  const { res, rw } = judgeThen(rewindMs(m.k), () => incomingBlow(dmg, V3(at.x, at.y, at.z), 'cut', false, null, { pvp: true, line: facing(m.l) || 'H', dir: seenDir(m), heavy: !!m.h, tier: Math.min(2, m.hv | 0), from: m.ff, noClash: true }));
   const i = incoming.findIndex(c => c.id === m.i); if (i >= 0) incoming.splice(i, 1);
-  const out = { t: 'dres', to: fromOf(m), i: m.i, r: res, rw, k: 'cut', w: DUEL_MODE.points.cut, hp: r2(Math.max(0, player.hp) / maxHp()), lost: r2(Math.max(0, hp0 - player.hp)) };
+  const out = { t: 'dres', to: fromOf(m), i: m.i, r: res, rw, hv: m.hv, k: 'cut', w: DUEL_MODE.points.cut, hp: r2(Math.max(0, player.hp) / maxHp()), lost: r2(Math.max(0, hp0 - player.hp)) };
   send(out);
   verdict({ ...out, from: net.slot }, true);
 });
@@ -305,7 +307,7 @@ function verdict(m, mine){
   } else if (m.r === 'parried'){
     // parried: the cut is thrown back and you reel, open for their riposte
     if (player.swing && player.atkT > 0) recoilSwing(cp); else clashSparks(cp, 0xffe9b0, 4);
-    player.flinchT = player.flinchMax = Math.max(player.flinchT || 0, 0.5); player.flinchAt = G.gt; player.flinchHeavy = true;
+    player.flinchT = player.flinchMax = Math.max(player.flinchT || 0, 0.5 * (STAGGER.parried[TIER[m.hv]] || 1)); player.flinchAt = G.gt; player.flinchHeavy = true;
     player.queuedAtk = false;
     clashFlash(cp, 0xffd24a, true); S.parry(cp);
     heroGives('sentBack', -fwd().x, -fwd().z);   // and it drives you back (data/duel-ground.js)

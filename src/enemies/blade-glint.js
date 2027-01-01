@@ -2,6 +2,7 @@
 // THE GLINT ON A FOE'S BLADE (data/guard-rings.js GLINT): a small mark that flashes on the weapon itself at the moment
 // that matters, so a duel can be read off the blade with nothing else on screen. Each kind has its own shape as well as
 // its own colour:
+//   heavy   an amber hammer-blow wedge, point down: a heavy cut is coming (it jars a held guard: parry it, step, or cut in first)
 //   feint   two pale-blue chevrons pointing at the side the cut now comes in on (send your guard there), and a double tick
 //   parry   a white four-pointed star: a thrust or a lunge (parry it or step away, a held block fails)
 //   turn    a gold star: of the two on you, this one's turn has come
@@ -29,6 +30,7 @@ function shape(kind){
     x.beginPath();
     if (kind === 'dodge'){ x.moveTo(-34, -34); x.lineTo(34, 34); x.moveTo(34, -34); x.lineTo(-34, 34); }
     else if (kind === 'feint') for (const o of [-20, 12]){ x.moveTo(o, -32); x.lineTo(o + 26, 0); x.lineTo(o, 32); }
+    else if (kind === 'heavy'){ x.moveTo(-44, -30); x.lineTo(44, -30); x.lineTo(0, 44); x.closePath(); }
     else { for (let i = 0; i < 8; i++){ const r = i % 2 ? 11 : 56, a = i * Math.PI / 4; x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); }
   };
   // a dark edge first, so it reads on a bright sky or a white blade, then the colour, then a white heart
@@ -105,6 +107,15 @@ export function watchTurn(e, turn){
   if (!turn || was || (e.hero && e.hero !== localPlayer)) return;
   bladeGlint(e, 'turn');
   sfx(420, 0.16, 'sawtooth', 0.035, 760);   // a short rising hum
+}
+/* a HEAVY cut (data/heavy-stagger.js): as it starts to draw back. `tier`: 0 none (a host's own foe or a guest's puppet: enemies/duel.js) */
+export function watchHeavy(e, tier){
+  const on = e.state === 'windup' && tier > 0, was = e.glintHeavy; e.glintHeavy = on;
+  if (!on || was || (e.hero && e.hero !== localPlayer)) return;
+  const p = playerPos(), g = e.group.position;
+  if (Math.hypot(p.x - g.x, p.z - g.z) > GLINT.range) return;
+  bladeGlint(e, 'heavy');
+  sfx(110, 0.3, 'sawtooth', 0.05, 210);   // a low rising growl
 }
 /* a FEINT: the line of a wind-up switched in the middle of it. Read off the state and the line alone, every frame for a
    host's own duellist and a guest's puppet alike (enemies/duel.js) */

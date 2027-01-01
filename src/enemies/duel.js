@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Duelling foes: guards and posture, feints, delayed strikes, strings, counters, bolt deflection, and the saber lock.
 
-import { takePlot } from './duel-intent.js';
+import { guardHeld, takePlot } from './duel-intent.js';
 import { INTENT } from '../data/duel-intent.js';
 import * as THREE from 'three';
 import { CFG } from '../data/config.js';
@@ -46,7 +46,7 @@ import { BLOCK_ANG, DIR_LINE } from '../data/blocks.js';
 import { READY_FAR } from '../data/foe-stances.js';
 import { READY_RUN } from '../data/idles.js';
 import { ringOpacity, bladeCue, minimalCues } from './guardcue.js';
-import { watchFeint, watchTurn } from './blade-glint.js';
+import { watchFeint, watchHeavy, watchTurn } from './blade-glint.js';
 import { cutMul } from '../player/jedi/weight.js';
 import { forceCostMul } from '../data/force-level.js';
 import { updateDisarm, endDisarm } from './disarm.js';
@@ -61,6 +61,9 @@ import { strikeAt } from '../data/poses.js';
 import { foeGives, heroGives, blowMul } from './duel-ground.js';
 import { woodOn } from '../game/wood.js';
 import { cadenceOf, cadenceDraw, retreatChance } from '../data/duel-cadence.js';
+import { STAGGER, TIER } from '../data/heavy-stagger.js';
+import { blowTier, goesHeavy, rockFoe, rocked } from './stagger.js';
+import { cutTier, myStagger } from '../player/jedi/stagger.js';
 // a light cut strains a guard a little less, a heavy one far more (player/jedi/weight.js); other blows keep their own
 const weighed = kind => kind === 'cut' || kind === 'finisher' ? cutMul(player.swing, 'posture') : 1;
 
@@ -272,6 +275,7 @@ export function updateDuel(e, dt, dist){
   knockDue(e);
   if (!named(e)) watchSolo(e);
   watchTurn(e, justTurned(e)); e.aimAt = mustAim(e);
+  watchHeavy(e, blowTier(e));
   watchFeint(e, e.plan ? e.plan.side : null);   // a feint's switch flashes on its blade (enemies/blade-glint.js)
   if (e.disarm) updateDisarm(e, dt);   // MAKASHI took its blade: the hilt in flight, on the floor, or coming back (disarm.js)
   // posture drains back once the foe has been left alone for a moment
@@ -573,7 +577,7 @@ export function windupPose(e, coil){
   const w = cutFrom(e), w0 = pl.w0 || (u.staff ? [0.5, 0.3] : [-0.35, 0, 0]);
   setArm(e, (u.staff ? [0, 1] : [0, 1, 2]).map(i => lerp(w0[i] || 0, w[i] || 0, coil)));
   if (!c){ if (s === 'T') e.group.rotation.x = -coil * 0.25; return; }   // a thrust loads back onto the rear foot, low
-  e.group.rotation.x = c.lean[0] * coil;
+  e.group.rotation.x = (c.lean[0] - (pl.heavy ? STAGGER.foe.draw : 0)) * coil;
   e.cutTwist = c.twist[0] * coil;
   e.cutDrop = c.slam ? 0 : (c.drop || 0) * coil;
   e.cutYaw = c.yaw ? c.yaw[0] * coil : 0;
@@ -695,11 +699,16 @@ export function planAttack(e, quick){
     plan.chain = stringLen(e);
     if (plot && plot.cuts && !e.winded && !plan.thrust){ plan.press = plot.w; plan.chain = plot.cuts - 1; }
     if (e.winded) plan.chain = 0;
+    // or ONE HEAVY CUT, wound up long and plain to see (data/heavy-stagger.js)
+    plan.heavy = !plot && !plan.thrust && !plan.feint && !plan.hold && !e.winded && goesHeavy(e, guardHeld(e.hero || { local: true }));
+    if (plan.heavy) plan.chain = 0;
   }
   setCut(plan, plan.thrust ? 'thrust' : nextCut(e, null));
   if (plot && plot.line && plan.side !== plot.line) cutFromSide(e, plan, plot.line);
   if (!quick) cutTheStep(e, plan);
   if (plan.thrust){ plan.side = 'T'; plan.chain = 0; thrustTell(e); }
+  if (plan.heavy && plan.thrust) plan.heavy = false;   // (it read your step back, and thrusts after you)
+  if (plan.heavy){ plan.dmg *= STAGGER.foe.dmg; e.wu *= STAGGER.foe.wind; windupSound(e, e.group.position, true); }
   e.plan = plan;
   e.lastSide = plan.side;
   e.wuBase = e.wu;
@@ -785,6 +794,7 @@ export function maybeFeint(e, wk){
 // its FINISHER (the spin, the slam: FOE_STRINGS fin), wound up longer and lit amber so it reads
 export function chainNext(e){
   const pl = e.plan;
+  if (pl && pl.heavy && e.cutRes === 'blocked'){ pl.heavy = false; pl.dmg /= STAGGER.foe.dmg; pl.chain = STAGGER.foe.follow; }   // its heavy jarred your guard: it comes on
   if (!pl || pl.chain <= 0 || e.dead) return false;
   pl.chain--;
   if (!spend(e, DUEL.breath.chain)){ pl.chain = 0; return false; }   // out of breath: the string ends here
@@ -847,6 +857,7 @@ export function duelDefend(e, line, kind, heavy, at, unmet = false){
   if (front && openWide(e)) return null;   // knocked WIDE by a run of different cuts (pressGuard): this one lands
   if (sk && front && !e.disarm && !(e.stunT > 0)){
     if (e.dodgeT > 0) return 'dodge';
+    if (cutsOff(e)){ breakHeavy(e, at, dx / dl, dz / dl); return unmet ? slipIn(e, line, true) : 'block'; }
     if (e.state === 'windup' || (e.state === 'strike' && !e.struck)) return unmet ? slipIn(e, line, true) : beatAside(e, at, dx / dl, dz / dl, kind, heavy);
   }
   if (sk && front && e.state === 'cast' && !e.disarm) return slipIn(e, line, true);   // his hand is out and his blade isn't on guard: cut through, not the whole duel (enemies/foe-cast.js)
@@ -916,7 +927,7 @@ export function duelDefend(e, line, kind, heavy, at, unmet = false){
   // the flash goes where the blades cross (`at`, from player/jedi/clash.js), else just in front of the foe
   const cp = at || V3(g.position.x + dx / dl * 0.7, g.position.y + 1.5, g.position.z + dz / dl * 0.7);
   if (addPosture(e, cost, dx / dl, dz / dl)) return 'break';
-  foeGives(e, 'block', -dx, -dz, blowMul(kind, blowWeight(heavy)));   // the guard holds, and the blow drives it back a step
+  foeGives(e, 'block', -dx, -dz, blowMul(kind, blowWeight(heavy)) * pushedBy(kind));   // the guard holds, and the blow drives it back a step
   e.arcFlash = 0.6;
   clashFlash(cp, isGunner() ? 0xffd28a : stance().blade, false);
   clashSparks(cp, 0xffe9b0, 4);
@@ -924,6 +935,7 @@ export function duelDefend(e, line, kind, heavy, at, unmet = false){
   G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstop); G.shake = Math.max(G.shake, 0.2);
   if (p.tire && !isGunner()){ player.stam = Math.max(0, player.stam - p.tire); player.stamDelay = stamDelay(); }   // SORESU: the wall wears you out
   if (pressed) return throwWide(e, cp);
+  if (rockedBy(e, kind)) return 'block';   // a heavy one: no answer to it
   if (e.lineStreak >= DUEL.adaptAfter) floater(V3(g.position.x, g.position.y + 1.3, g.position.z), 'READ YOU', '#ffb35a');
   // (a cut back in on the line you just faked: the guard you fooled is standing right there)
   else callout(V3(g.position.x, g.position.y + 2.2, g.position.z), e.baitLine === line && G.gt < (e.baitUntil || 0) ? 'SAME SIDE' : 'BLOCKED', '#c8d4e0');
@@ -972,7 +984,7 @@ function lateBlock(e, line, kind, heavy, at, ax, az, mul){
   e.blockLine = line; e.blockAt = G.gt; e.blockLate = false;   // its weapon whips over onto the line (guardPose)
   const cp = at || V3(g.position.x + ax * 0.7, g.position.y + 1.5, g.position.z + az * 0.7);
   if (addPosture(e, strainFor(e, kind, heavy) * mul * (kind === 'cut' || kind === 'finisher' ? freshMul(e) : 1), ax, az)) return 'break';
-  foeGives(e, 'late', -ax, -az, blowMul(kind, blowWeight(heavy)));
+  foeGives(e, 'late', -ax, -az, blowMul(kind, blowWeight(heavy)) * pushedBy(kind));
   e.arcFlash = 0.6;
   clashFlash(cp, isGunner() ? 0xffd28a : stance().blade, true);
   clashSparks(cp, 0xffe9b0, 6);
@@ -980,7 +992,28 @@ function lateBlock(e, line, kind, heavy, at, ax, az, mul){
   G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstopLate); G.shake = Math.max(G.shake, 0.28);
   if (e.dp.tire && !isGunner()){ player.stam = Math.max(0, player.stam - e.dp.tire); player.stamDelay = stamDelay(); }
   if (pressed) return throwWide(e, cp);
+  rockedBy(e, kind);
   return 'block';
+}
+/* A HEAVY CUT (data/heavy-stagger.js) on its guard jars it: it can't answer. So does a heavy punch, as long as a kick does. */
+const rockedBy = (e, kind) => rockFoe(e, kind === 'punchHeavy' ? myStagger(3, e.ff) : isCut(kind) ? myStagger(cutTier(player.swing), e.ff) : 0);
+const pushedBy = kind => isCut(kind) ? STAGGER.ground[TIER[cutTier(player.swing)]] || 1 : 1;   // × the step back it costs
+// a cut you aimed, into the wind-up of its HEAVY and there in good time: the heavy is broken off
+const cutsOff = e => e.state === 'windup' && (e.net ? netTier(e) : blowTier(e)) > 0 && aimed() && (strikeEta(e) ?? 0) > STAGGER.cutOff.left;
+function breakHeavy(e, at, ax, az){
+  const g = e.group, cp = at || V3(g.position.x + ax * 0.7, g.position.y + 1.5, g.position.z + az * 0.7);
+  e.prFresh = true;
+  if (e.net){ if (hooks.guard) hooks.guard(e, 'cutoff', 1, line0(e)); } else heavyOff(e);
+  clashFlash(cp, 0xffd24a, true); clashSparks(cp, 0xffe9b0, 6); S.clash(cp, true, e.form); knockWeapon(e, 0.7);
+  G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstopLate); G.shake = Math.max(G.shake, 0.25);
+  floater(V3(g.position.x, g.position.y + 1.5, g.position.z), 'CUT OFF', '#ffd24a');
+}
+// (the host's own foe)
+function heavyOff(e){
+  if (e.state !== 'windup') return;
+  e.state = 'recover'; e.st = STAGGER.cutOff.st; e.plan = null; e.counterQueued = false; e.riposteNext = false; e.openUntil = 0;
+  e.group.userData.bodyMat.emissiveIntensity = 0;
+  if (e.token) dropToken(e, true);
 }
 /* PRESSING A GUARD (data/duel.js press) — called for each cut a guard turns. Counts the different cuts in a row, and
    says on the foe (`prFresh`) whether this one was new, which is what keeps your string going (player/jedi/clash.js
@@ -1067,6 +1100,7 @@ function beatAside(e, at, ax, az, kind, heavy){
 export function parriedBlade(e, ax, az){
   if (!skilled(e)) return false;
   drainBreath(e, DUEL.breath.parried);
+  const tier = TIER[e.struckTier || 0], longer = STAGGER.parried[tier] || 1; e.struckTier = 0;   // (a heavy one: it had everything behind it)
   if (addPosture(e, DUEL.posture.parry * perfectFor(e, 'parry') * matchup(e).posture, ax, az)) return true;
   if (e.winded){ staggerEnemy(e, ax, az); return true; }   // nothing left: the parry lays it open
   const spent = e.plan && e.plan.press ? missedYou(e, 'pressed') : 0;   // it was pressing you: it had put everything into it
@@ -1077,9 +1111,10 @@ export function parriedBlade(e, ax, az){
     knockAfter(e, 0.6);
     return true;
   }
-  if (rallyOnParry(e)){ foeGives(e, 'rally', ax, az); return true; }
+  if (!tier && rallyOnParry(e)){ foeGives(e, 'rally', ax, az); return true; }
   foeGives(e, 'parried', ax, az);
-  e.state = 'recover'; e.st = PERFECT.reset; e.plan = null; e.counterQueued = false; e.openUntil = 0;
+  if (tier) openParried(e, tier);
+  e.state = 'recover'; e.st = PERFECT.reset * longer; e.plan = null; e.counterQueued = false; e.openUntil = 0;
   e.group.userData.bodyMat.emissiveIntensity = 0;
   knockAfter(e, 0.6);
   return true;
@@ -1263,11 +1298,18 @@ export function meets(e, sw){
   return MEET;
 }
 
+// its heavy parried: its blade is far out of the way, and the first cut in lands (as after a miss, worth less than a broken guard)
+function openParried(e, tier){
+  const g = e.group;
+  e.wideUntil = e.missUntil = G.gt + PERFECT.reset * STAGGER.parried[tier]; e.wideLess = tier !== 'top'; e.blockLine = null;
+  floater(V3(g.position.x, g.position.y + 1.4, g.position.z), 'OPENING', '#ffd24a');
+}
+
 // your mashed cut is parried: the swing is thrown wide, the arm jars and the breath goes out of you
 function punishMash(cp, form){
   const R = DUEL.rhythm;
   player.stam = Math.max(0, player.stam - R.stam); player.stamDelay = stamDelay();
-  player.flinchT = player.flinchMax = Math.max(player.flinchT || 0, R.flinch);
+  player.flinchT = player.flinchMax = Math.max(player.flinchT || 0, R.flinch * (STAGGER.parried[TIER[cutTier(player.swing)]] || 1));   // (a heavy thrown off costs more)
   player.queuedAtk = false;
   clashFlash(cp, 0xff8a5a, true);
   clashSparks(cp, 0xffc890, 5);
@@ -1759,11 +1801,12 @@ export function endLock(){
    turns is sent back (hooks.guard), and the host puts the posture and breath it costs on the real foe. */
 const NG = { line: 0, up: 1, posture: 2, breath: 3, read: 4, block: 5, brace: 6, winded: 7,
   lock: 8, push: 9, deflect: 10, dodge: 11, parry: 12, flip: 13, side: 14, max: 15, elite: 16, strike: 17, shield: 18, dig: 19,
-  eta: 20, seat: 21, part: 22, plan: 23, solo: 24, miss: 25, turn: 26, cut: 28 };   // (17: the line its wind-up comes in on, for this player's guard: player/jedi/guardline.js)
+  eta: 20, seat: 21, part: 22, plan: 23, solo: 24, miss: 25, turn: 26, cut: 28, heavy: 29 };   // (17: the line its wind-up comes in on, for this player's guard: player/jedi/guardline.js)
 const STRIKE_LINES = ['L', 'R', 'H', 'Lo', 'T'];   // (8 on: its profile, for the puppet's e.dp)
 const CUT_IDS = Object.keys(FOE_CUTS);
 // the cut a duellist is winding up or making (a name in FOE_CUTS), on the host's screen or a guest's; null: none, or an older host didn't say
 export const strikeCut = e => (e.net ? (e.ng && CUT_IDS[e.ng[NG.cut] - 1]) || null : (e.plan && e.plan.cut) || null);
+const netTier = e => (e.ng && e.ng[NG.heavy]) || 0;   // (29: how heavy the blow it is making is; an older host doesn't say)
 const line0 = e => LINES[e.ng ? e.ng[NG.line] : 2] || 'H';
 // host: a duellist's guard as the snapshot sends it, or 0
 export function duelRec(e){
@@ -1780,7 +1823,8 @@ export function duelRec(e){
     // (20: ms until its strike lands · 21: the seat of the hero it is for · 22, 23: a named duel's part and plan · 24: met one on one · 25: ms it is still open for having missed, below 0 if that cut is worth less)
     e.plan && (e.state === 'windup' || e.state === 'strike') ? Math.round(strikeEta(e) * 1000) : -1, (e.hero && e.hero.slot) || 0,
     e.part || 0, e.partPlan ?? -1, solo(e) ? 1 : 0, Math.max(0, Math.round(((e.wideUntil && e.missUntil || 0) - G.gt) * 1000)) * (e.wideLess ? -1 : 1), justTurned(e) ? 1 : 0, e.state === 'stagger' ? Math.round((e.guardReel || 0) * 1000) : 0,
-    (e.state === 'windup' || e.state === 'strike') && e.plan ? CUT_IDS.indexOf(e.plan.cut) + 1 : 0];   // (28: which cut it is, 1 on, for the direction their block takes: player/jedi/blockdir.js)
+    (e.state === 'windup' || e.state === 'strike') && e.plan ? CUT_IDS.indexOf(e.plan.cut) + 1 : 0,
+    e.state === 'windup' || e.state === 'strike' ? blowTier(e) : 0];   // (28: which cut it is, 1 on, for the direction their block takes: player/jedi/blockdir.js)
      // (27: visual guard-break reel, ms; 26: of two on one hero, its turn has just come)
 }
 // s until a duellist's strike lands: the rest of the wind-up, then the strike up to the blow (enemies/ai.js)
@@ -1849,11 +1893,12 @@ function netDefend(e, line, kind, heavy, at, unmet){
     clashFlash(cp, isGunner() ? 0xffd28a : stance().blade, true); clashSparks(cp, 0xffe9b0, 6); S.clash(cp, true, e.form, strainRing(e));
     G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstopLate); G.shake = Math.max(G.shake, 0.28);
     if (pressed) return throwWide(e, cp);
+    rockedBy(e, kind);
     return 'block';
   };
-  if (sk && unmet && !n[NG.winded] && (GUARDING[e.state] || e.state === 'windup' || e.state === 'strike') || sk && e.state === 'cast') return slipIn(e, line, true);
+  if (sk && unmet && !n[NG.winded] && (GUARDING[e.state] || e.state === 'windup' || e.state === 'strike') || sk && e.state === 'cast'){ if (cutsOff(e)) breakHeavy(e, at, dx / dl, dz / dl); return slipIn(e, line, true); }
   if (unmet) return null;
-  if (sk && (e.state === 'windup' || e.state === 'strike')) return beatAside(e, at, dx / dl, dz / dl, kind, heavy);
+  if (sk && (e.state === 'windup' || e.state === 'strike')) return cutsOff(e) ? (breakHeavy(e, at, dx / dl, dz / dl), 'block') : beatAside(e, at, dx / dl, dz / dl, kind, heavy);
   if (sk && !n[NG.winded] && GUARDING[e.state] && (kind === 'riposte' || !n[NG.up]) && tooSlow(e, line, 'open')) return slipIn(e, line);
   if (!n[NG.up]) return sk && GUARDING[e.state] && !n[NG.winded] && n[NG.posture] < 100 ? late(PERFECT.open) : null;
   if (sk && kind === 'riposte') return late(PERFECT.riposte);
@@ -1893,6 +1938,7 @@ function netDefend(e, line, kind, heavy, at, unmet){
   S.clash(cp, false, e.form, strainRing(e));
   G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstop); G.shake = Math.max(G.shake, 0.2);
   if (pressed) return throwWide(e, cp);
+  if (rockedBy(e, kind)) return 'block';
   callout(V3(g.position.x, g.position.y + 2.2, g.position.z), n[NG.read] ? 'READ YOU' : 'BLOCKED', n[NG.read] ? '#ffb35a' : '#c8d4e0');
   return 'block';
 }
@@ -1903,6 +1949,8 @@ export function netGuardHit(e, kind, amt, line, ax, az){
   const p = e.dp;
   if (!p || e.dead) return;
   const P = DUEL.posture;
+  if (kind === 'rock'){ rocked(e, Math.min(0.8, amt)); return; }   // jarred by the guest's heavy cut or kick (data/heavy-stagger.js)
+  if (kind === 'cutoff'){ if (blowTier(e)) heavyOff(e); return; }   // ...and its own heavy broken off by one of theirs
   if (kind === 'impact'){ if (GUARDING[e.state]) addPosture(e, amt, ax, az); return; }
   if (kind === 'dodge'){
     if (!spend(e, DUEL.breath.dodge)) return;
@@ -1949,6 +1997,7 @@ export function updatePuppetDuel(e, dt){
   holdCut(e);
   if (!n){ if (a) a.visible = false; if (e.postBar) e.postBar.visible = false; updateFormTag(e, false); return; }
   watchTurn(e, !!n[NG.turn]); e.aimAt = mustAim(e);
+  watchHeavy(e, netTier(e));
   watchFeint(e, netStrikeLine(e));
   const pp = playerPos(), dist = Math.hypot(pp.x - g.position.x, pp.z - g.position.z);
   if (n[NG.block] >= 40){

@@ -138,6 +138,7 @@ import { CROSSED_KINDS, bindCrossed, updateCrossed, clearCrossed, skipCrossed, c
 import './spearhead-six.js';
 import './chains-six.js';
 import './throne-six.js';
+import { bindEnds, updateEnds, clearEnds, skipEnds, endsSpot } from './crossed-ends.js';
 import { JEDHASTEPS_KIND, JEDHAWINDOW_KIND, bindJedhaSix, updateJedhaSix, clearJedhaSix, skipJedhaSix, jedhaSixSpot } from './jedha-six.js';
 import { DOORROAD_KIND, DOORFIRE_KIND, bindDoorSix, updateDoorSix, clearDoorSix, skipDoorSix, doorSixSpot } from './door-six.js';
 import { LASTLAMP_KIND, bindLastLamp, updateLastLamp, clearLastLamp, skipLastLamp, lastLampSpot } from './last-lamp.js';
@@ -281,7 +282,7 @@ function clearMission(){
   clearSnatch();
   clearFinding();
   clearTrail();
-  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearWardensClerk(); clearTove(); clearQuietHouse(); clearKeeper(); clearCount(); clearVaelsNight(); clearThirtieth(); clearStays(); clearShips(); clearNights(); clearRoad(); clearChair(); clearLastLamp(); clearDoorSix(); clearJedhaSix(); clearCrossed();
+  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearWardensClerk(); clearTove(); clearQuietHouse(); clearKeeper(); clearCount(); clearVaelsNight(); clearThirtieth(); clearStays(); clearShips(); clearNights(); clearRoad(); clearChair(); clearLastLamp(); clearDoorSix(); clearJedhaSix(); clearCrossed(); clearEnds();
   clearEndings(); endMop();
   clearFront(); clearHeavyDoor();
   clearRide();
@@ -1149,6 +1150,7 @@ Object.assign(KINDS, CROSSED_KINDS);   // the chapters after the switch (game/cr
 KINDS.jedhasteps = JEDHASTEPS_KIND; KINDS.jedhawindow = JEDHAWINDOW_KIND;   // RETURN TO JEDHA, for Six (game/jedha-six.js)
 KINDS.doorroad = DOORROAD_KIND; KINDS.doorfire = DOORFIRE_KIND;   // THE OPEN DOOR, for Six (game/door-six.js)
 bindDoorSix({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR) });
+bindEnds({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR) });
 bindCrossed({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR) });
 bindJedhaSix({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR) });
 KINDS.lastlamp = LASTLAMP_KIND;   // HOW IT ENDS (game/last-lamp.js)
@@ -2012,7 +2014,8 @@ function nextSpot(o){
     case 'roadfire': case 'roadlamp': case 'roadfield': return roadSpot();
     case 'chairhall': case 'chairwake': return chairSpot();
     case 'doorroad': case 'doorfire': return doorSixSpot(o);
-    case 'spearlist': case 'spearblade': case 'chainsfreed': case 'chainscounted': case 'thronefoot': return crossedSpot(o);
+    case 'cellnight': return endsSpot();
+    case 'spearlist': case 'spearblade': case 'chainsfreed': case 'chainscounted': case 'thronefoot': case 'wallname': return crossedSpot(o);
     case 'jedhasteps': case 'jedhawindow': return jedhaSixSpot(o);
     case 'lastlamp': return lastLampSpot();
     case 'shipsroad': case 'shipsgate': case 'shipsfall': return shipsSpot();
@@ -2124,7 +2127,7 @@ function updateMissionHost(dt){
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
-  updateLamp(dt, M.def); updateQuietShip(dt, M.def, M.i); updateOtherDoor(dt, M.def, M.i); updateAshRoad(dt, M.def, M.i); updateSeven(dt, M.def, M.i); updateWardensClerk(dt, M.def, M.i); updateTove(dt, M.def, M.i); updateQuietHouse(dt, M.def, M.i); updateKeeper(dt, M.def, M.i); updateCount(dt, M.def, M.i); updateVaelsNight(dt, M.def, M.i); updateThirtieth(dt, M.def, M.i); updateStays(dt, M.def, M.i); updateShips(dt, M.def, M.i); updateNights(dt, M.def, M.i); updateRoad(dt, M.def, M.i); updateChair(dt, M.def, M.i); updateLastLamp(dt, M.def); updateDoorSix(dt, M.def, Math.max(0, M.i)); updateCrossed(dt, M.def, M.i); updateJedhaSix(dt, M.def, Math.max(0, M.i)); updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
+  updateLamp(dt, M.def); updateQuietShip(dt, M.def, M.i); updateOtherDoor(dt, M.def, M.i); updateAshRoad(dt, M.def, M.i); updateSeven(dt, M.def, M.i); updateWardensClerk(dt, M.def, M.i); updateTove(dt, M.def, M.i); updateQuietHouse(dt, M.def, M.i); updateKeeper(dt, M.def, M.i); updateCount(dt, M.def, M.i); updateVaelsNight(dt, M.def, M.i); updateThirtieth(dt, M.def, M.i); updateStays(dt, M.def, M.i); updateShips(dt, M.def, M.i); updateNights(dt, M.def, M.i); updateRoad(dt, M.def, M.i); updateChair(dt, M.def, M.i); updateLastLamp(dt, M.def); updateDoorSix(dt, M.def, Math.max(0, M.i)); updateCrossed(dt, M.def, M.i); updateEnds(dt, M.def); updateJedhaSix(dt, M.def, Math.max(0, M.i)); updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
   updateWarship(dt, M.def, M.i, M.s, !!M.o); updateKnighting(dt, M.def, M.i, false);
   updateReturns(dt, M.def, M.i, !!M.o, false);   // (a choice from an earlier chapter: game/returns.js)
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
@@ -2188,7 +2191,7 @@ export function skipObjective(){
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else if (M.o.kind === 'lastship'){ clearInHand(); completeObjective(); }
   else if (skipTrooperStory(M.o.kind)) completeObjective();
-  else if (skipLamp(M.o.kind) || skipQuietShip(M.o.kind) || skipOtherDoor(M.o.kind) || skipAshRoad(M.o.kind) || skipSeven(M.o.kind) || skipWardensClerk(M.o.kind) || skipTove(M.o.kind) || skipQuietHouse(M.o.kind) || skipKeeper(M.o.kind) || skipCount(M.o.kind) || skipVaelsNight(M.o.kind) || skipThirtieth(M.o.kind) || skipStays(M.o.kind) || skipShips(M.o.kind) || skipNights(M.o.kind) || skipRoad(M.o.kind) || skipChair(M.o.kind) || skipLastLamp(M.o.kind) || skipDoorSix(M.o.kind) || skipJedhaSix(M.o.kind) || skipCrossed(M.o.kind) || skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind) || skipFerry(M.o.kind)) completeObjective();
+  else if (skipLamp(M.o.kind) || skipQuietShip(M.o.kind) || skipOtherDoor(M.o.kind) || skipAshRoad(M.o.kind) || skipSeven(M.o.kind) || skipWardensClerk(M.o.kind) || skipTove(M.o.kind) || skipQuietHouse(M.o.kind) || skipKeeper(M.o.kind) || skipCount(M.o.kind) || skipVaelsNight(M.o.kind) || skipThirtieth(M.o.kind) || skipStays(M.o.kind) || skipShips(M.o.kind) || skipNights(M.o.kind) || skipRoad(M.o.kind) || skipChair(M.o.kind) || skipLastLamp(M.o.kind) || skipDoorSix(M.o.kind) || skipJedhaSix(M.o.kind) || skipCrossed(M.o.kind) || skipEnds(M.o.kind) || skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind) || skipFerry(M.o.kind)) completeObjective();
   else if (skipWarship(M.o.kind) || skipTrial(M.o.kind)) completeObjective();
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
@@ -2332,7 +2335,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearWardensClerk(); clearTove(); clearQuietHouse(); clearKeeper(); clearCount(); clearVaelsNight(); clearThirtieth(); clearStays(); clearShips(); clearNights(); clearRoad(); clearChair(); clearLastLamp(); clearDoorSix(); clearJedhaSix(); clearCrossed(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearWardensClerk(); clearTove(); clearQuietHouse(); clearKeeper(); clearCount(); clearVaelsNight(); clearThirtieth(); clearStays(); clearShips(); clearNights(); clearRoad(); clearChair(); clearLastLamp(); clearDoorSix(); clearJedhaSix(); clearCrossed(); clearEnds(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;

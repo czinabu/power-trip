@@ -622,4 +622,17 @@ Choice `chair`, asked after the duel and played out to the end at once (`chairas
 
 Must stay true: nobody finds out whose voice it is (that is Act IV's) or what became of Vexis (the Jedi's story says); Vexis never listened to it and slept on the steps sooner than sit; there were two at the river, One and Two, and he had two hands and the lamp was in one of them; One is alive in both; neither answer is called the good one.
 
-Test: `npm run smoke:empty-chair`, which also checks the last page there is.
+Test: `npm run smoke:empty-chair`.
+
+### How it ends: the last lamp (`wall: back`)
+
+One short place by the answer to the chair, with EPILOGUE for a number (`epilogue: true` on the chapter, `chapterNo`). The same thing in both: light a lamp, and somebody comes (`data/last-lamp.js`, `game/last-lamp.js`, one objective `lastlamp` and one scene of the same name).
+
+| Answer | Where | What comes |
+| --- | --- | --- |
+| **sat** | the Citadel, thirty nights on (chapter 14's ground) | the lamp goes by the door and the door is left open. One brings two children who asked for the place with the lamp; the voice says that you are good at this |
+| **broke** | the farmhouse (chapter 11's, `later`) | the lamp goes in the window and you sit down. A knock: One, without the mask, and never seen from the front. Eleven set out and four are at the gate |
+
+Then the last page (`LAST_PAGE`), in place of "To be continued", which only `wall: away` still has. Must stay true: neither ending is called the good one, the voice isn't named, and One's name isn't said.
+
+Test: `npm run smoke:last-lamp`.

@@ -557,8 +557,8 @@ Object.assign(window.GAME, { switchWeapon, setKit, grantGun, beskarPress });   /
 import { strikeMark } from './player/jedi/guardline.js';
 import { startParts, lastPart } from './enemies/duel-parts.js';   // (for tests and the duel sim)
 import { queueMeditation } from './game/meditation.js';
-import { queueAbilityCards, abilityCardUp } from './ui/ability-card.js';
-Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests
+import { queueAbilityCards, queueAbilityChoice, abilityCardUp } from './ui/ability-card.js';
+Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, choice: queueAbilityChoice, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests
 Object.assign(window.GAME, { finding: findingApi, word: { state: wordState } });   // the day you found Rook, and Rook himself (game/finding.js, game/rook.js), for tests
 import { knightingState } from './game/knighting.js';
 Object.assign(window.GAME, { knighting: knightingState, herRun: runState, steps: stepsState, roll: rollState, gateOpen: gateOpenness });   // the Jedi's story (game/her-run.js, game/steps.js), for tests

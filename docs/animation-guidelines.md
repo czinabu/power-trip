@@ -317,7 +317,10 @@ the pose and nothing else, kept on `player`, so an ally or a partner has his own
   as it likes, so each boot has a life of its own in the world: it pushes (stays put while the heel rolls up and the leg goes
   long), is carried (in the keys' shape, or low over the floor in a step) and lands where he will be. A boot starts from where
   it was and at the speed it was swinging, never flies backwards over the floor, and is put where the leg can reach it, or the
-  hips come down. Out of a run the lower boot pushes, and a move whose keys start on the other foot is mirrored (`wrongFoot`).
+  hips come down. How low they may come is `least`; a deep lunge with the back knee over the floor says its own with `hips` in
+  `acrobatics.js` (Makashi's balestra, Shien's spin step), or that knee goes into the floor. Every height there is over the
+  floor he stands on, never over the map's zero, so a step is the same on a roof as on the sand.
+  Out of a run the lower boot pushes, and a move whose keys start on the other foot is mirrored (`wrongFoot`).
   Held on, he runs out of it on the foot that is down; let go, he skids, and the stand takes both boots from where they are.
 - **The weight** (`dash-weight.js`). He is shown leaving the mark a moment behind where the game has him, and his trunk swings
   against the push and the landing. A flip out of the guard has his knees give and drive him off the floor the same way.

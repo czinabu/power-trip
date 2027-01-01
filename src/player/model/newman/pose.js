@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { DIM } from '../rig.js';
 import { saberFistAt } from '../weapons.js';
+import { BELT } from './hilt.js';
 
 export const HANDS = {
   flex: 62, thumb: 28, little: 42,      // how far a wrist bends: to the palm or back, to the thumb, to the little finger (degrees)
@@ -23,6 +24,7 @@ export const HANDS = {
   thigh: { from: [0.3, 1], front: [0.05, -0.005], thick: [0.15, 0.1], over: 0.034, wrist: 0.06 },      // his thigh is thicker than the hero's: from here to there along it (0 hip, 1 knee) its middle lies so far to the front, and it is so thick; and with the skirt between, a hand on it is so much further out, and a wrist
   rest: [0.03, 0.12],                   // a free hand that would be this deep in it lies on it instead, palm down: not at all, wholly
   clear: 0.03,                          // (seconds) how soon he is out of his thigh the way it goes now: in a tuck the nearest way out changes sides in one frame
+  hilt: [0.03, 0.06, 0.16],             // her free hand goes by a hilt on her belt with so much room, and how far before or behind it counts as beside it: wholly, not at all
   past: [1.5, 4],                       // a hand going by the hilt this fast (along it and away from it, per second) doesn't take it: may, never
 };
 const D = Math.PI / 180, V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), vec = a => new THREE.Vector3(a[0], a[1], a[2]), quat = a => new THREE.Quaternion(a[1], a[2], a[3], a[0]);
@@ -121,12 +123,18 @@ export function makePose(rig, bones, R, target, thick = 1, size = 1){
     m.addScaledVector(d, -(K.from[0] + (K.from[1] - K.from[0]) * k)).addScaledVector(front, -(K.front[0] + (K.front[1] - K.front[0]) * k)); const far = (K.thick[0] + (K.thick[1] - K.thick[0]) * k) * thick + over, deep = far - m.length(); if (deep <= 0) return 0;
     _out.copy(m).addScaledVector(front, 0.08 * ease(deep, 0, 0.06)).normalize().multiplyScalar(far - m.dot(_out)); return deep;
   }
+  /* how far out a hand at p has to go past a hilt that hangs on her belt there. (Hers alone: his shoulders are wide enough for his arms to hang clear of it) */
+  function pastHilt(S, p){
+    const B = state.hilts && state.hilts.find(b => b.s === S.s); if (!B || !(B.on > 0)) return 0; const [cx, cy, cz] = BELT.clip, q = _u.copy(p).sub(X[hips]).applyQuaternion(_r.copy(W[hips]).invert()), out = q.x * S.m, down = cy - q.y;
+    return Math.max(0, cx + Math.max(down, 0) * Math.tan(BELT.leans + B.lean) + BELT.thick[1] + HANDS.hilt[0] - out) * B.on * ease(out, 0.12, 0.24) * ease(down, -0.06, 0.06) * (1 - ease(down, BELT.long, BELT.long + 0.1)) * (1 - ease(Math.abs(q.z - cz - down * BELT.ahead), ...HANDS.hilt.slice(1)));
+  }
   function off(S){
     const hand = W[S.i.hand], K = HANDS.thigh, at = _spot2.copy(X[S.i.hand]), mid = () => _p.copy(S.mid).applyQuaternion(hand).add(at);
     for (const O of S === Lt ? [Lt, Rt] : [Rt, Lt]){
       const deep = deepIn(O, mid(), K.over), k = ease(deep, ...HANDS.rest); if (k > 0) hand.premultiply(share(between(_v.copy(S.palm.p).applyQuaternion(hand), _out.normalize().negate(), _q), k, _t));
       if (deepIn(O, at, K.wrist)){ at.add(_out); } if (deepIn(O, mid(), K.over)){ at.add(_out); }
     }
+    if (size !== 1){ const far = pastHilt(S, mid()); if (far > 0) at.add(_v.set(far * S.m, 0, 0).applyQuaternion(W[hips])); }
     S.goal.copy(at).sub(X[S.i.hand]).applyQuaternion(_r.copy(W[chest]).invert()); S.push.lerpVectors(S.pushWas, S.goal, easedOff); if (S.push.distanceToSquared(S.goal) > 1e-6) still = false;
     if (S.push.lengthSq() < 1e-6) return false;
     at.copy(S.push).applyQuaternion(W[chest]).add(X[S.i.hand]); bring(S, at, null, 1); return true;

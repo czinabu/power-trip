@@ -43,7 +43,7 @@ function place(mesh, key){
   const from = mesh.parent, pos = _hp.copy(mesh.position), quat = _hq.copy(mesh.quaternion);
   if (key){
     const at = STOW[key], sock = player.rig.sockets[at.socket];
-    if (mesh.parent !== sock){ sock.add(mesh); mesh.position.set(...at.pos); mesh.rotation.set(...at.rot); }
+    if (mesh.parent !== sock){ sock.add(mesh); mesh.position.set(...at.pos); mesh.rotation.set(...at.rot); if (key === 'solid' && player.man) mesh.position.z -= player.man.slung; }
   } else if (mesh.parent !== u.hand){
     u.hand.add(mesh);
     if (u.restP) mesh.position.copy(u.restP); else mesh.position.set(...FIST);   // the fist (model/weapons.js FIST)

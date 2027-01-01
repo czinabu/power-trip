@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { mergeHero, HIDDEN_LAYER, MERGE } from '../merge.js';
 import { HIS } from './files.js';
 import { makePose } from './pose.js';
-import { CLOTH, makeClothes, outfitOf, strapped } from './clothes.js';
+import { CLOTH, makeClothes, outfitOf, overOf, strapped } from './clothes.js';
 import { makeBelt } from './belt.js';
 import { ROAD } from '../../../speeder/road.js';
 import { makeHead } from './head.js';
@@ -78,6 +78,7 @@ export function newMan(target, R, S, jedi){
   const legs = pieces.find(q => q.name === 'trousers'), cloth = clothes.mesh.geometry, belt = makeBelt(rig, R, [[() => cloth.attributes.position.array, clothes.drawn.joint, clothes.drawn.part, 65535], [legs.P, legs.i, legs.w, 1]], clothes.robed && [() => clothes.outer[1].geometry.attributes.position.array, clothes.over.joint, clothes.over.part, 65535], build);
   return {
     root, rig, parts, bones, pose, clothes, belt, head, again(k){ pose.again(); clothes.again(k); },
+    slung: { up: 0.06, down: 0.09, hood: 0.045 }[overOf(jedi.look.parts)] || 0,      // (how much further out a blade across his back hangs, for what he wears over his clothes: holster.js)
     dressed(){ clothes.wornOver(); for (const p of parts) if (p.userData.mergedHero && p.material.userData.heroWear) unworn(p.material); for (const p of straps) if ((p.userData.mergedHero || !p.isSkinnedMesh) && p.material.side !== THREE.BackSide) strapped(p.material, clothes.pressed); },
     /* time goes on for his clothes (cloth.js stepCloth, which says by whose record he goes: pose.js solve) */
     tick(dt, floor, by = target){
